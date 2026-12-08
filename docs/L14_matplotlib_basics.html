@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 14 课 · Matplotlib I——NumPy 多项式、函数图像、折线图与散点图</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L14_matplotlib_basics">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" class="active" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L14_matplotlib_basics.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L14_matplotlib_basics.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 14 课：Matplotlib I——NumPy 多项式、函数图像、折线图与散点图</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>理解 Matplotlib 的两个核心对象 <code>Figure</code>（画布）和 <code>Axes</code>（坐标系），使用推荐的"面向对象"写法；</li>
+<li>用 NumPy 生成数据画函数图像，用 <code>np.polynomial.Polynomial</code> 创建、求值、求根、求导和拟合多项式；</li>
+<li>画出规范的折线图和散点图：标题、轴标签、图例、网格、颜色、线型、标记、透明度；</li>
+<li>用真实数据画趋势图、加拟合曲线、添加注释，正确处理中文显示；</li>
+<li>保存高清图片用于报告和幻灯片。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：Figure / Axes 15 分钟 → 多项式与函数图像 30 分钟 → 折线图 20 分钟 → 散点图与拟合 20 分钟 → 课堂练习 35 分钟</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+# —— 让图表正常显示中文（Colab 默认字体没有中文，只需运行一次）——
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # 负号正常显示
+BASE = &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/&quot;
+</code></pre>
+<h2 id="s1">1. Matplotlib 的结构：Figure 和 Axes</h2>
+<pre><code>Figure（整张画布）
+ └── Axes（一个坐标系，一张&quot;子图&quot;）
+      ├── 标题 title
+      ├── x 轴 / y 轴（刻度、标签）
+      ├── 图形元素：线、点、柱……
+      └── 图例 legend
+</code></pre>
+<p>两种写法：</p>
+<ul>
+<li><code>plt.plot(...)</code>：快速、简单（"状态机"写法）</li>
+<li><code>fig, ax = plt.subplots()</code> 然后 <code>ax.plot(...)</code>：<strong>推荐</strong>，多子图、精细控制时不会乱</li>
+</ul>
+<pre><code class="language-python hljs-pending">x = np.linspace(0, 2 * np.pi, 200)
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(x, np.sin(x), label=&quot;sin(x)&quot;)
+ax.plot(x, np.cos(x), label=&quot;cos(x)&quot;, linestyle=&quot;--&quot;)
+ax.set_title(&quot;正弦和余弦&quot;)
+ax.set_xlabel(&quot;x（弧度）&quot;)
+ax.set_ylabel(&quot;y&quot;)
+ax.axhline(0, color=&quot;gray&quot;, linewidth=0.8)
+ax.legend()
+ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<h2 id="s2">2. 用 NumPy 画函数图像</h2>
+<p>步骤：<code>np.linspace</code> 生成足够密的 x → 用向量化运算算出 y → <code>ax.plot(x, y)</code>。</p>
+<p><strong>例子：复利 vs 单利</strong>。本金 10,000 元，年利率 5%，30 年。</p>
+<pre><code class="language-python hljs-pending">years = np.linspace(0, 30, 301)
+simple = 10_000 * (1 + 0.05 * years)
+compound = 10_000 * (1 + 0.05) ** years
+continuous = 10_000 * np.exp(0.05 * years)
+
+fig, ax = plt.subplots(figsize=(8, 4.5))
+ax.plot(years, simple, label=&quot;单利&quot;)
+ax.plot(years, compound, label=&quot;年复利&quot;)
+ax.plot(years, continuous, label=&quot;连续复利&quot;, linestyle=&quot;:&quot;)
+ax.set(title=&quot;10,000 元在 5% 年利率下的增长&quot;, xlabel=&quot;年&quot;, ylabel=&quot;金额（元）&quot;)
+ax.legend()
+ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<h2 id="s3">3. NumPy 多项式：<code>np.polynomial.Polynomial</code></h2>
+<p>多项式 $p(x) = 2 - 3x + x^2$ 用系数 <code>[2, -3, 1]</code> 表示（<strong>从常数项开始</strong>，次数从低到高）。</p>
+<blockquote>
+<p>旧接口 <code>np.poly1d</code>、<code>np.polyfit</code> 的系数顺序是从高次到低次，容易混淆。新代码推荐用 <code>np.polynomial.Polynomial</code>。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>写法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>创建</td>
+<td><code>P = Polynomial([2, -3, 1])</code></td>
+</tr>
+<tr>
+<td>求值</td>
+<td><code>P(x)</code>（x 可以是数组）</td>
+</tr>
+<tr>
+<td>求根</td>
+<td><code>P.roots()</code></td>
+</tr>
+<tr>
+<td>求导 / 积分</td>
+<td><code>P.deriv()</code> / <code>P.integ()</code></td>
+</tr>
+<tr>
+<td>加减乘</td>
+<td><code>P + Q</code>、<code>P * Q</code></td>
+</tr>
+<tr>
+<td>拟合数据</td>
+<td><code>Polynomial.fit(x, y, deg)</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">from numpy.polynomial import Polynomial as P
+
+p = P([2, -3, 1])
+print(p)
+print(&quot;p(0), p(1), p(3) =&quot;, p(np.array([0, 1, 3])))
+print(&quot;根:&quot;, p.roots())
+print(&quot;导数:&quot;, p.deriv(), &quot;  导数为 0 的点:&quot;, p.deriv().roots())
+
+xs = np.linspace(-1, 4, 200)
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.plot(xs, p(xs), label=&quot;p(x) = x² − 3x + 2&quot;)
+ax.plot(xs, p.deriv()(xs), label=&quot;p'(x)&quot;, linestyle=&quot;--&quot;)
+ax.scatter(p.roots(), [0, 0], color=&quot;red&quot;, zorder=3, label=&quot;根&quot;)
+vertex = p.deriv().roots()[0]
+ax.scatter([vertex], [p(vertex)], color=&quot;green&quot;, zorder=3, label=&quot;最低点&quot;)
+ax.axhline(0, color=&quot;gray&quot;, linewidth=0.8)
+ax.legend(); ax.grid(alpha=0.3)
+ax.set_title(&quot;多项式、导数、根和极值&quot;)
+plt.show()
+</code></pre>
+<h3>真实例子：用多项式拟合"利润曲线"</h3>
+<p>一家咖啡店试过不同的单价，记录了每天的利润（第 4 课蒙特卡洛的思路，这次换成真实的"实验"数据）。利润和价格的关系通常是"先升后降"的抛物线。用二次多项式拟合，找出利润最高的价格。</p>
+<pre><code class="language-python hljs-pending">price = np.array([3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5])
+profit = np.array([410, 520, 600, 640, 655, 610, 560, 470])
+
+fit2 = P.fit(price, profit, deg=2)
+best_price = fit2.deriv().roots()[0]
+print(f&quot;拟合: {fit2.convert()}&quot;)
+print(f&quot;最优价格 ≈ {best_price:.2f} 元，预计利润 ≈ {fit2(best_price):.0f} 元/天&quot;)
+
+grid = np.linspace(2.8, 6.8, 200)
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.scatter(price, profit, label=&quot;实际数据&quot;, zorder=3)
+ax.plot(grid, fit2(grid), label=&quot;二次拟合&quot;, color=&quot;tab:orange&quot;)
+ax.axvline(best_price, linestyle=&quot;:&quot;, color=&quot;gray&quot;)
+ax.annotate(f&quot;最优价格 {best_price:.2f} 元&quot;, xy=(best_price, fit2(best_price)),
+            xytext=(best_price + 0.4, fit2(best_price) - 120),
+            arrowprops=dict(arrowstyle=&quot;-&gt;&quot;))
+ax.set(xlabel=&quot;单价（元）&quot;, ylabel=&quot;日利润（元）&quot;, title=&quot;价格与利润&quot;)
+ax.legend(); ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<blockquote>
+<p><code>P.fit</code> 内部会把 x 缩放到 [-1, 1] 以提高数值稳定性，所以直接打印 <code>fit2</code> 看到的系数和"原始 x"的系数不一样。用 <code>fit2.convert()</code> 可以得到原始坐标下的系数。</p>
+</blockquote>
+<h2 id="s4">4. 折线图：展示趋势</h2>
+<p>折线图适合<strong>有顺序的 x</strong>（通常是时间）。</p>
+<p><strong>真实例子：1949–1960 年国际航线乘客数</strong></p>
+<pre><code class="language-python hljs-pending">flights = pd.read_csv(BASE + &quot;flights.csv&quot;)
+flights[&quot;date&quot;] = pd.to_datetime(flights[&quot;year&quot;].astype(str) + &quot;-&quot; + flights[&quot;month&quot;], format=&quot;%Y-%B&quot;)
+
+fig, ax = plt.subplots(figsize=(10, 4))
+ax.plot(flights[&quot;date&quot;], flights[&quot;passengers&quot;], marker=&quot;o&quot;, markersize=3, linewidth=1.2)
+ax.set(title=&quot;国际航线月度乘客数（1949–1960）&quot;, xlabel=&quot;日期&quot;, ylabel=&quot;乘客数（千人）&quot;)
+ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<h3>多条线 + 线型 / 颜色 / 标记</h3>
+<p>常用参数：<code>color</code>（<code>"tab:blue"</code>、<code>"#1f77b4"</code>）、<code>linestyle</code>（<code>"-"</code>、<code>"--"</code>、<code>":"</code>、<code>"-."</code>）、<code>linewidth</code>、<code>marker</code>（<code>"o"</code>、<code>"s"</code>、<code>"^"</code>、<code>"x"</code>）、<code>alpha</code>（透明度）、<code>label</code>。</p>
+<pre><code class="language-python hljs-pending">wide = flights.pivot(index=&quot;month&quot;, columns=&quot;year&quot;, values=&quot;passengers&quot;)
+months = [&quot;January&quot;, &quot;February&quot;, &quot;March&quot;, &quot;April&quot;, &quot;May&quot;, &quot;June&quot;,
+          &quot;July&quot;, &quot;August&quot;, &quot;September&quot;, &quot;October&quot;, &quot;November&quot;, &quot;December&quot;]
+wide = wide.reindex(months)
+
+fig, ax = plt.subplots(figsize=(9, 4.5))
+for yr, style in [(1949, &quot;:&quot;), (1954, &quot;--&quot;), (1960, &quot;-&quot;)]:
+    ax.plot(range(1, 13), wide[yr], linestyle=style, marker=&quot;o&quot;, label=str(yr))
+ax.set_xticks(range(1, 13))
+ax.set_xticklabels([m[:3] for m in months])
+ax.set(title=&quot;季节性越来越明显&quot;, ylabel=&quot;乘客数（千人）&quot;)
+ax.legend(title=&quot;年份&quot;)
+ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<h3>真实例子：各国人均医疗支出（含注释）</h3>
+<pre><code class="language-python hljs-pending">health = pd.read_csv(BASE + &quot;healthexp.csv&quot;)
+fig, ax = plt.subplots(figsize=(10, 5))
+for country, g in health.groupby(&quot;Country&quot;):
+    lw = 2.5 if country == &quot;USA&quot; else 1.2
+    ax.plot(g[&quot;Year&quot;], g[&quot;Spending_USD&quot;], linewidth=lw, label=country)
+usa_2020 = health.query(&quot;Country == 'USA' and Year == 2020&quot;)[&quot;Spending_USD&quot;].item()
+ax.annotate(f&quot;美国 2020 年：${usa_2020:,.0f}&quot;, xy=(2020, usa_2020), xytext=(1995, 10500),
+            arrowprops=dict(arrowstyle=&quot;-&gt;&quot;, color=&quot;black&quot;))
+ax.set(title=&quot;人均医疗支出（美元，购买力平价）&quot;, xlabel=&quot;年份&quot;, ylabel=&quot;美元&quot;)
+ax.legend(ncol=2)
+ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<h3>对数坐标</h3>
+<p>数值跨越多个数量级时，用 <code>ax.set_yscale("log")</code>。对数坐标下，<strong>相同的增长率</strong>表现为<strong>相同的斜率</strong>。</p>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+for country, g in health.groupby(&quot;Country&quot;):
+    axes[0].plot(g[&quot;Year&quot;], g[&quot;Spending_USD&quot;], label=country)
+    axes[1].plot(g[&quot;Year&quot;], g[&quot;Spending_USD&quot;], label=country)
+axes[0].set_title(&quot;普通坐标&quot;)
+axes[1].set_yscale(&quot;log&quot;)
+axes[1].set_title(&quot;对数坐标：斜率 = 增长率&quot;)
+axes[1].legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+</code></pre>
+<h2 id="s5">5. 散点图：展示两个变量的关系</h2>
+<p><code>ax.scatter(x, y, s=大小, c=颜色, alpha=透明度)</code>。点很多时把 <code>alpha</code> 调低，可以看出密度。</p>
+<p><strong>真实例子：车重和油耗</strong></p>
+<pre><code class="language-python hljs-pending">mpg = pd.read_csv(BASE + &quot;mpg.csv&quot;).dropna()
+
+fig, ax = plt.subplots(figsize=(8, 5))
+colors = {&quot;usa&quot;: &quot;tab:blue&quot;, &quot;europe&quot;: &quot;tab:green&quot;, &quot;japan&quot;: &quot;tab:red&quot;}
+names_cn = {&quot;usa&quot;: &quot;美国&quot;, &quot;europe&quot;: &quot;欧洲&quot;, &quot;japan&quot;: &quot;日本&quot;}
+for origin, g in mpg.groupby(&quot;origin&quot;):
+    ax.scatter(g[&quot;weight&quot;], g[&quot;mpg&quot;], s=g[&quot;horsepower&quot;] / 3, alpha=0.5,
+               color=colors[origin], label=names_cn[origin], edgecolor=&quot;white&quot;)
+
+w = np.linspace(mpg[&quot;weight&quot;].min(), mpg[&quot;weight&quot;].max(), 200)
+for deg, ls in [(1, &quot;--&quot;), (2, &quot;-&quot;)]:
+    fit = P.fit(mpg[&quot;weight&quot;], mpg[&quot;mpg&quot;], deg)
+    ax.plot(w, fit(w), color=&quot;black&quot;, linestyle=ls, label=f&quot;{deg} 次多项式拟合&quot;)
+ax.set(title=&quot;车越重越费油（点的大小 = 马力）&quot;, xlabel=&quot;车重（磅）&quot;, ylabel=&quot;油耗（英里/加仑，越高越省油）&quot;)
+ax.legend()
+ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<p>二次曲线比直线贴合得更好：车重增加到一定程度后，油耗下降变缓——这种"非线性"关系是第 18 课回归模型要处理的问题。</p>
+<h3>用颜色表示第三个变量：<code>c=</code> + <code>colorbar</code></h3>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(8, 5))
+sc = ax.scatter(mpg[&quot;horsepower&quot;], mpg[&quot;mpg&quot;], c=mpg[&quot;model_year&quot;] + 1900, cmap=&quot;viridis&quot;, alpha=0.8)
+cbar = fig.colorbar(sc, ax=ax)
+cbar.set_label(&quot;年款&quot;)
+ax.set(xlabel=&quot;马力&quot;, ylabel=&quot;油耗（mpg）&quot;, title=&quot;同样马力，新车更省油&quot;)
+plt.show()
+</code></pre>
+<h2 id="s6">6. 保存图片</h2>
+<ul>
+<li><code>fig.savefig("文件名.png", dpi=200, bbox_inches="tight")</code></li>
+<li>PNG 适合网页 / PPT；PDF、SVG 是矢量图，放大不失真，适合论文和印刷</li>
+<li>在 Colab 中保存后，用左侧文件栏下载，或保存到 Google Drive</li>
+</ul>
+<pre><code class="language-python hljs-pending">fig.savefig(&quot;mpg_hp_year.png&quot;, dpi=200, bbox_inches=&quot;tight&quot;)
+fig.savefig(&quot;mpg_hp_year.pdf&quot;, bbox_inches=&quot;tight&quot;)
+print(os.path.getsize(&quot;mpg_hp_year.png&quot;) // 1024, &quot;KB&quot;)
+</code></pre>
+<h3>好图的 5 条规则</h3>
+<ol>
+<li><strong>一张图只讲一件事</strong>，标题直接写结论（"车越重越费油"比"weight vs mpg"好）；</li>
+<li>轴标签写清楚<strong>含义和单位</strong>；</li>
+<li>颜色少而有意义，强调重点、淡化背景（比如只把美国画粗）；</li>
+<li>图例不要挡住数据；</li>
+<li>不要为了好看牺牲准确（比如柱状图的 y 轴不从 0 开始会夸大差异）。</li>
+</ol>
+<hr />
+<h2 id="s7">🧪 课堂练习</h2>
+<h3>练习 1：多项式基础</h3>
+<ol>
+<li>创建多项式 $q(x) = x^3 - 6x^2 + 11x - 6$，存为 <code>q</code>；</li>
+<li>求出它的三个根 <code>q_roots</code>（从小到大排序）；</li>
+<li>求 $q$ 的极值点（导数的根）<code>q_crit</code>；</li>
+<li>在 [0, 4] 上画出 $q(x)$，用红点标出根、用绿点标出极值点，加标题和网格。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(q_roots, q_crit)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert np.allclose(q_roots, [1, 2, 3])
+assert np.allclose(q_crit, [2 - 1 / np.sqrt(3), 2 + 1 / np.sqrt(3)])
+print(&quot;✅ 练习 1 通过&quot;)
+</code></pre>
+<h3>练习 2：航班数据的趋势拟合</h3>
+<ol>
+<li>给 <code>flights</code> 加一列 <code>t</code>（从 0 开始的月份序号，0–143）；</li>
+<li>分别用 1 次和 2 次多项式拟合 <code>passengers ~ t</code>，存为 <code>fit1</code>、<code>fit2_f</code>；</li>
+<li>画出原始数据和两条拟合线，并用两条拟合线分别预测 1961 年 12 月（<code>t = 155</code>）的乘客数 <code>pred1</code>、<code>pred2</code>。哪个更合理？</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(round(pred1), round(pred2))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert 400 &lt; pred1 &lt; 520 and pred2 &gt; pred1
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：出租车散点图</h3>
+<p>用 <code>taxis = pd.read_csv(BASE + "taxis.csv")</code>：</p>
+<p>画 <code>distance</code>（x）和 <code>fare</code>（y）的散点图，要求：</p>
+<ol>
+<li>黄色出租车和绿色出租车用不同颜色（就用 <code>"gold"</code> 和 <code>"green"</code>），<code>alpha=0.4</code>，点大小 10；</li>
+<li>加一条对全部数据的一次拟合线，在图例中写出公式（例如 <code>车费 ≈ 4.6 + 2.7 × 距离</code>）；</li>
+<li>x 轴范围限制在 0–25 英里，y 轴 0–100 美元；</li>
+<li>标题写结论；保存为 <code>taxi_fare.png</code>（dpi=150）。</li>
+</ol>
+<pre><code class="language-python hljs-pending">taxis = pd.read_csv(BASE + &quot;taxis.csv&quot;)
+# TODO: 在这里写你的代码
+...
+</code></pre>
+<pre><code class="language-python hljs-pending">assert os.path.exists(&quot;taxi_fare.png&quot;)
+print(&quot;✅ 练习 3 通过&quot;)
+</code></pre>
+<hr />
+<h2 id="s8">📝 课后作业</h2>
+<h3>作业 1：全球碳排放趋势图（50 分）</h3>
+<pre><code class="language-python hljs-pending">co2 = pd.read_csv(&quot;https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv&quot;,
+                  usecols=[&quot;country&quot;, &quot;year&quot;, &quot;co2&quot;, &quot;co2_per_capita&quot;, &quot;population&quot;])
+</code></pre>
+<ol>
+<li>画一张折线图：中国、美国、印度、欧盟（<code>European Union (27)</code>）、加拿大 1950–2022 年的年排放量（<code>co2</code>，百万吨）。突出中国和美国（粗线），其余细线；在中国超过美国的那一年加注释；</li>
+<li>画第二张折线图：同样的国家，改为<strong>人均</strong>排放，并说说两张图给人的印象有什么不同；</li>
+<li>画一张散点图：2022 年所有国家的"人口"（x，对数坐标）和"人均排放"（y），点大小表示总排放量，标出排放最多的 5 个国家的名字（<code>ax.text</code>）；</li>
+<li>三张图都要有结论式标题、轴标签和单位，保存为 PNG。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：多项式外推的风险（30 分）</h3>
+<p>用 <code>flights</code> 数据，只用 <strong>1949–1958 年</strong>的数据，分别拟合 1、2、3、6 次多项式，预测 1959–1960 年，与真实值比较（画图 + 计算平均绝对误差）。用 3–4 句话回答：次数越高越好吗？什么是"过拟合"？</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 3：图表批评（20 分）</h3>
+<p>在新闻网站或社交媒体上找一张你认为<strong>有误导性</strong>的图表，截图贴在下面，说明问题在哪里（参考"好图的 5 条规则"），并描述你会怎么改。</p>
+<p><em>在这里写你的答案：</em></p>
+<hr />
+<h2 id="s9">本课小结</h2>
+<ul>
+<li><code>fig, ax = plt.subplots()</code>，然后对 <code>ax</code> 操作：<code>plot</code>、<code>scatter</code>、<code>set(title=, xlabel=, ylabel=)</code>、<code>legend</code>、<code>grid</code>、<code>annotate</code>。</li>
+<li>多项式：<code>Polynomial([常数项, 一次项, ...])</code>、求值、<code>roots</code>、<code>deriv</code>、<code>Polynomial.fit(x, y, deg)</code> + <code>convert()</code>。</li>
+<li>折线图看趋势（时间），散点图看关系；第三个变量可以用颜色（<code>c=</code> + <code>colorbar</code>）或大小（<code>s=</code>）。</li>
+<li>对数坐标：跨数量级的数据，斜率 = 增长率。</li>
+<li>中文显示：先加载中文字体；保存：<code>savefig(dpi=, bbox_inches="tight")</code>。</li>
+</ul>
+<p><strong>下节课预告</strong>：Matplotlib II——柱状图、饼图、直方图、箱线图，以及多子图排版和细节定制。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) 推荐的绘图写法是：A. 只用 <code>plt.plot</code>　B. <code>fig, ax = plt.subplots()</code> 然后 <code>ax.plot(...)</code>　C. <code>pd.plot</code>　D. 都一样</li>
+<li>(S) <code>Polynomial([2, -3, 1])</code> 表示：A. 2x² − 3x + 1　B. x² − 3x + 2　C. 2 − 3x + x²（与 B 相同）　D. B 和 C 都对</li>
+<li>(T/F) 对数坐标下，增长率相同的两条线斜率相同。</li>
+<li>(S) 散点图用颜色表示第三个数值变量，需要：A. <code>hue=</code>　B. <code>c=</code> + <code>colorbar</code>　C. <code>label=</code>　D. <code>marker=</code></li>
+<li>(C) 用 <code>Polynomial.fit</code> 对 <code>x</code>、<code>y</code> 做 2 次拟合，并求出最高点的 x。</li>
+<li>(C) 列出"好图的 5 条规则"中的任意 3 条。</li>
+</ol>
+<details><summary>查看答案</summary><p>1-B；2-D；3-T；4-B；5-<code>f = P.fit(x, y, 2); x_best = f.deriv().roots()[0]</code>；6-一张图讲一件事、结论式标题；轴标签含义和单位；颜色少而有意义、突出重点；图例不挡数据；不牺牲准确（柱状图 y 轴从 0 开始）。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L13_cleaning_large_timeseries.html">&larr; 第 13 课</a><a href="L15_matplotlib_charts_layout.html">第 15 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

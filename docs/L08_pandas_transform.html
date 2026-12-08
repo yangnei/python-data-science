@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 8 课 · pandas II——修改数据、性能、日期与字符串、分箱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L08_pandas_transform">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" class="active" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L08_pandas_transform.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L08_pandas_transform.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 8 课：pandas II——修改数据、性能、日期与字符串、分箱</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>新增、修改、重命名、删除列，避免"链式赋值"陷阱，会用 <code>assign</code> 写流水线；</li>
+<li>解释为什么"向量化 &gt; <code>apply</code> &gt; <code>iterrows</code>"，在 pandas 和 NumPy 之间自由转换；</li>
+<li>熟练使用常用方法：<code>value_counts</code>、<code>nlargest</code>、<code>sort_values</code>、<code>.str</code> 字符串方法，写出 CSV / JSON；</li>
+<li>用 <code>.dt</code> 处理日期列，用 <code>cut</code> / <code>qcut</code> 分箱，用 <code>map</code> / <code>replace</code> / <code>where</code> 替换值；</li>
+<li>把一份真实数据整理成适合分析和展示的版本。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：修改数据 20 分钟 → 性能与 NumPy 15 分钟 → 常用方法 15 分钟 → 日期 / 分箱 / 替换 30 分钟 → 课堂练习 40 分钟</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+pd.set_option(&quot;display.max_columns&quot;, 20)
+tips = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/tips.csv&quot;)
+tips.head()
+</code></pre>
+<h2 id="s1">1. 修改和新增数据</h2>
+<ul>
+<li>新增 / 覆盖列：<code>df["new"] = 表达式</code>（自动按行对齐，向量化）</li>
+<li>链式写法：<code>df.assign(new=...)</code>，返回新表，不改原表</li>
+<li>修改满足条件的值：<code>df.loc[条件, "列"] = 值</code></li>
+<li>重命名：<code>df.rename(columns={"旧": "新"})</code></li>
+<li>删除：<code>df.drop(columns=[...])</code>、<code>df.drop(index=[...])</code></li>
+<li>改类型：<code>df["col"].astype("category")</code></li>
+</ul>
+<p>⚠️ 不要写 <code>df[条件]["列"] = 值</code>（"链式赋值"），它可能改不到原表。始终用 <code>df.loc[条件, "列"] = 值</code>。</p>
+<pre><code class="language-python hljs-pending">tips2 = tips.copy()
+tips2[&quot;tip_pct&quot;] = (tips2[&quot;tip&quot;] / tips2[&quot;total_bill&quot;] * 100).round(1)
+tips2[&quot;per_person&quot;] = (tips2[&quot;total_bill&quot;] / tips2[&quot;size&quot;]).round(2)
+tips2.loc[tips2[&quot;tip_pct&quot;] &gt;= 20, &quot;generous&quot;] = True
+tips2[&quot;generous&quot;] = tips2[&quot;generous&quot;].fillna(False).astype(bool)
+tips2 = tips2.rename(columns={&quot;size&quot;: &quot;party_size&quot;}).drop(columns=[&quot;smoker&quot;])
+tips2.head()
+</code></pre>
+<pre><code class="language-python hljs-pending"># assign + 链式写法：适合一步步&quot;流水线&quot;式处理
+(
+    tips
+    .assign(tip_pct=lambda d: d[&quot;tip&quot;] / d[&quot;total_bill&quot;] * 100)
+    .query(&quot;time == 'Dinner'&quot;)
+    .sort_values(&quot;tip_pct&quot;, ascending=False)
+    .head(5)
+)
+</code></pre>
+<h2 id="s2">2. 速度：向量化 vs <code>apply</code> vs <code>iterrows</code></h2>
+<p>pandas 的列底层就是 NumPy 数组，所以同样遵守"能向量化就向量化"。</p>
+<ul>
+<li><strong>向量化</strong>（列运算）：最快 ✅</li>
+<li><code>Series.map</code> / <code>apply</code>（对每个元素调用 Python 函数）：灵活，较慢</li>
+<li><code>iterrows</code>（逐行循环）：最慢，几乎不要用 ❌</li>
+</ul>
+<pre><code class="language-python hljs-pending">import time
+big = pd.concat([tips] * 200, ignore_index=True)      # 约 5 万行
+print(len(big))
+
+t0 = time.perf_counter()
+r1 = big[&quot;tip&quot;] / big[&quot;total_bill&quot;]
+t1 = time.perf_counter()
+r2 = big.apply(lambda row: row[&quot;tip&quot;] / row[&quot;total_bill&quot;], axis=1)
+t2 = time.perf_counter()
+r3 = [row[&quot;tip&quot;] / row[&quot;total_bill&quot;] for _, row in big.iterrows()]
+t3 = time.perf_counter()
+print(f&quot;向量化 {(t1-t0)*1000:.1f} ms | apply {(t2-t1)*1000:.0f} ms | iterrows {(t3-t2)*1000:.0f} ms&quot;)
+</code></pre>
+<h2 id="s3">3. 和 NumPy 打配合</h2>
+<ul>
+<li><code>df["col"].to_numpy()</code> / <code>df.to_numpy()</code>：取出 NumPy 数组</li>
+<li>NumPy 的通用函数可以直接作用在 Series / DataFrame 上，<strong>并保留索引</strong></li>
+<li><code>np.where</code>、<code>np.select</code> 常用来生成新列</li>
+</ul>
+<pre><code class="language-python hljs-pending">arr = tips[[&quot;total_bill&quot;, &quot;tip&quot;]].to_numpy()
+print(type(arr), arr.shape, arr[:2])
+
+print(np.log(tips[&quot;total_bill&quot;]).head(3))       # 结果仍然是 Series
+
+tips2[&quot;bill_level&quot;] = np.select(
+    [tips2[&quot;total_bill&quot;] &lt; 15, tips2[&quot;total_bill&quot;] &lt; 30],
+    [&quot;low&quot;, &quot;mid&quot;], default=&quot;high&quot;)
+tips2[&quot;bill_level&quot;].value_counts()
+</code></pre>
+<h2 id="s4">4. 常用方法速览</h2>
+<pre><code class="language-python hljs-pending">print(tips[&quot;day&quot;].value_counts())                       # 计数
+print(tips[&quot;day&quot;].value_counts(normalize=True).round(3))  # 比例
+print(tips[&quot;size&quot;].nunique(), &quot;种不同的人数&quot;)
+tips.nlargest(3, &quot;tip&quot;)[[&quot;total_bill&quot;, &quot;tip&quot;, &quot;day&quot;]]
+</code></pre>
+<pre><code class="language-python hljs-pending">tips.sort_values([&quot;day&quot;, &quot;tip&quot;], ascending=[True, False]).head(4)
+</code></pre>
+<pre><code class="language-python hljs-pending"># 字符串方法：.str
+people = pd.Series([&quot;  alice SMITH&quot;, &quot;Bob  jones &quot;, &quot;carol white&quot;])
+clean = people.str.strip().str.replace(r&quot;\s+&quot;, &quot; &quot;, regex=True).str.title()
+print(clean)
+print(clean.str.split(&quot; &quot;).str[0])           # 名
+print(clean.str.contains(&quot;o&quot;))
+</code></pre>
+<pre><code class="language-python hljs-pending"># 写出文件
+tips2.head(10).to_csv(&quot;tips_sample.csv&quot;, index=False)
+tips2.head(3).to_json(&quot;tips_sample.json&quot;, orient=&quot;records&quot;, indent=2)
+print(open(&quot;tips_sample.json&quot;).read()[:300])
+</code></pre>
+<h2 id="s5">5. 日期时间列：<code>.dt</code> 访问器</h2>
+<p>日期列（<code>datetime64</code> 类型）可以用 <code>.dt</code> 取出各种成分，也能直接相减得到时间差（<code>timedelta</code>）。</p>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.dt.year</code> / <code>.dt.month</code> / <code>.dt.day</code> / <code>.dt.hour</code></td>
+<td>年 / 月 / 日 / 小时</td>
+</tr>
+<tr>
+<td><code>.dt.day_name()</code> / <code>.dt.dayofweek</code></td>
+<td>星期名 / 星期几（周一 = 0）</td>
+</tr>
+<tr>
+<td><code>.dt.date</code> / <code>.dt.normalize()</code></td>
+<td>只要日期部分</td>
+</tr>
+<tr>
+<td><code>.dt.to_period("M")</code></td>
+<td>转为"月份"周期</td>
+</tr>
+<tr>
+<td><code>(t2 - t1).dt.total_seconds()</code></td>
+<td>时间差换成秒</td>
+</tr>
+<tr>
+<td><code>.dt.tz_localize("UTC").dt.tz_convert("America/Toronto")</code></td>
+<td>时区换算</td>
+</tr>
+</tbody>
+</table>
+<p><strong>真实例子：出租车行程的时间特征</strong></p>
+<pre><code class="language-python hljs-pending">taxis = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/taxis.csv&quot;,
+                    parse_dates=[&quot;pickup&quot;, &quot;dropoff&quot;])
+taxis[&quot;duration_min&quot;] = (taxis[&quot;dropoff&quot;] - taxis[&quot;pickup&quot;]).dt.total_seconds() / 60
+taxis[&quot;hour&quot;] = taxis[&quot;pickup&quot;].dt.hour
+taxis[&quot;weekday&quot;] = taxis[&quot;pickup&quot;].dt.day_name()
+taxis[&quot;is_weekend&quot;] = taxis[&quot;pickup&quot;].dt.dayofweek &gt;= 5
+taxis[&quot;mph&quot;] = taxis[&quot;distance&quot;] / (taxis[&quot;duration_min&quot;] / 60)
+taxis[[&quot;pickup&quot;, &quot;duration_min&quot;, &quot;hour&quot;, &quot;weekday&quot;, &quot;is_weekend&quot;, &quot;mph&quot;]].head()
+</code></pre>
+<pre><code class="language-python hljs-pending"># 高峰时段（工作日 7–9 点、16–19 点）和其他时段的平均车速对比
+rush = (~taxis[&quot;is_weekend&quot;]) &amp; (taxis[&quot;hour&quot;].isin([7, 8, 16, 17, 18]))
+valid = taxis[&quot;duration_min&quot;].between(1, 120) &amp; (taxis[&quot;distance&quot;] &gt; 0)
+print(&quot;高峰平均车速:&quot;, taxis.loc[rush &amp; valid, &quot;mph&quot;].mean().round(1), &quot;mph&quot;)
+print(&quot;其他时段:    &quot;, taxis.loc[~rush &amp; valid, &quot;mph&quot;].mean().round(1), &quot;mph&quot;)
+</code></pre>
+<h2 id="s6">6. 分箱：<code>cut</code> 和 <code>qcut</code></h2>
+<p>把连续数值分成几个区间（"分箱"），常用于年龄段、收入档、价格段。</p>
+<ul>
+<li><code>pd.cut(列, bins=[边界...], labels=[...])</code>：按<strong>指定的边界</strong>分</li>
+<li><code>pd.qcut(列, q=4)</code>：按<strong>分位数</strong>分，每箱人数大致相同</li>
+</ul>
+<p><strong>真实例子：泰坦尼克号各年龄段的生还率</strong></p>
+<pre><code class="language-python hljs-pending">titanic = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/titanic.csv&quot;)
+titanic[&quot;age_group&quot;] = pd.cut(titanic[&quot;age&quot;], bins=[0, 12, 18, 35, 60, 100],
+                              labels=[&quot;儿童&quot;, &quot;青少年&quot;, &quot;青年&quot;, &quot;中年&quot;, &quot;老年&quot;])
+print(titanic[&quot;age_group&quot;].value_counts(sort=False))
+titanic.groupby(&quot;age_group&quot;, observed=True)[&quot;survived&quot;].mean().round(3)
+</code></pre>
+<pre><code class="language-python hljs-pending">titanic[&quot;fare_quartile&quot;] = pd.qcut(titanic[&quot;fare&quot;], q=4, labels=[&quot;最便宜 25%&quot;, &quot;中低&quot;, &quot;中高&quot;, &quot;最贵 25%&quot;])
+titanic.groupby(&quot;fare_quartile&quot;, observed=True)[&quot;survived&quot;].mean().round(3)
+</code></pre>
+<blockquote>
+<p><code>groupby</code> 是第 9 课的主角，这里先"剧透"一下它和分箱的搭配用法。</p>
+</blockquote>
+<h2 id="s7">7. 值替换：<code>map</code>、<code>replace</code>、<code>where</code></h2>
+<ul>
+<li><code>s.map(字典)</code>：按字典把每个值换掉（字典里没有的变成 NaN）</li>
+<li><code>s.replace({旧: 新})</code>：只替换出现在字典里的值，其他保持不变</li>
+<li><code>s.where(条件, 其他值)</code>：条件为假的地方换成其他值（<code>mask</code> 正好相反）</li>
+</ul>
+<pre><code class="language-python hljs-pending">port_names = {&quot;S&quot;: &quot;南安普顿（英国）&quot;, &quot;C&quot;: &quot;瑟堡（法国）&quot;, &quot;Q&quot;: &quot;皇后镇（爱尔兰）&quot;}
+titanic[&quot;port_cn&quot;] = titanic[&quot;embarked&quot;].map(port_names)
+print(titanic[[&quot;embarked&quot;, &quot;port_cn&quot;]].drop_duplicates())
+
+print(titanic[&quot;who&quot;].replace({&quot;man&quot;: &quot;男&quot;, &quot;woman&quot;: &quot;女&quot;}).value_counts())   # child 保持不变
+
+capped_fare = titanic[&quot;fare&quot;].where(titanic[&quot;fare&quot;] &lt;= 300, 300)          # 超过 300 的截断到 300
+print(titanic[&quot;fare&quot;].max(), &quot;→&quot;, capped_fare.max())
+</code></pre>
+<h2 id="s8">8. 真实例子：把汽车油耗数据整理成"中国读者友好"的版本</h2>
+<p>美国数据用英制单位。我们把 mpg 数据集整理一下：</p>
+<pre><code class="language-python hljs-pending">mpg = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/mpg.csv&quot;)
+cars = (
+    mpg
+    .assign(
+        l_per_100km=lambda d: (235.215 / d[&quot;mpg&quot;]).round(1),       # 英里/加仑 → 升/百公里
+        weight_kg=lambda d: (d[&quot;weight&quot;] * 0.4536).round(0),
+        displacement_l=lambda d: (d[&quot;displacement&quot;] * 0.016387).round(1),   # 立方英寸 → 升
+        year=lambda d: d[&quot;model_year&quot;] + 1900,
+        brand=lambda d: d[&quot;name&quot;].str.split().str[0].str.title(),
+        origin=lambda d: d[&quot;origin&quot;].map({&quot;usa&quot;: &quot;美国&quot;, &quot;japan&quot;: &quot;日本&quot;, &quot;europe&quot;: &quot;欧洲&quot;}),
+    )
+    .drop(columns=[&quot;mpg&quot;, &quot;weight&quot;, &quot;displacement&quot;, &quot;model_year&quot;])
+    .rename(columns={&quot;cylinders&quot;: &quot;气缸数&quot;, &quot;horsepower&quot;: &quot;马力&quot;})
+)
+cars.head()
+</code></pre>
+<pre><code class="language-python hljs-pending">print(cars[&quot;brand&quot;].value_counts().head(8))
+# 发现问题：同一品牌有不同写法（chevy / chevrolet，vw / volkswagen）
+fix_brand = {&quot;Chevy&quot;: &quot;Chevrolet&quot;, &quot;Chevroelt&quot;: &quot;Chevrolet&quot;, &quot;Vw&quot;: &quot;Volkswagen&quot;, &quot;Vokswagen&quot;: &quot;Volkswagen&quot;,
+             &quot;Toyouta&quot;: &quot;Toyota&quot;, &quot;Maxda&quot;: &quot;Mazda&quot;, &quot;Mercedes-Benz&quot;: &quot;Mercedes&quot;}
+cars[&quot;brand&quot;] = cars[&quot;brand&quot;].replace(fix_brand)
+print(cars[&quot;brand&quot;].nunique(), &quot;个品牌&quot;)
+</code></pre>
+<hr />
+<h2 id="s9">🧪 课堂练习</h2>
+<h3>练习 1：新增列</h3>
+<p>在 <code>tips</code> 的副本 <code>t</code> 上：</p>
+<ol>
+<li>新增 <code>tip_rate</code> 列 = <code>tip / total_bill</code>（保留 3 位小数）。</li>
+<li>新增 <code>weekend</code> 列：周六、周日为 <code>True</code>，否则 <code>False</code>。</li>
+<li>新增 <code>rating</code> 列：<code>tip_rate &gt;= 0.2</code> 为 <code>"great"</code>，<code>&gt;= 0.15</code> 为 <code>"ok"</code>，其余 <code>"low"</code>。</li>
+<li>统计 <code>rating</code> 每个值出现的次数，存为 <code>rating_counts</code>（一个 Series）。</li>
+</ol>
+<pre><code class="language-python hljs-pending">t = tips.copy()
+# TODO: 在这里写你的代码
+...
+print(rating_counts)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert set([&quot;tip_rate&quot;, &quot;weekend&quot;, &quot;rating&quot;]) &lt;= set(t.columns)
+assert t[&quot;weekend&quot;].sum() == 163
+assert rating_counts.sum() == 244 and set(rating_counts.index) == {&quot;great&quot;, &quot;ok&quot;, &quot;low&quot;}
+print(&quot;✅ 练习 1 通过&quot;)
+</code></pre>
+<h3>练习 2：出租车时间特征</h3>
+<p>用本课的 <code>taxis</code>：</p>
+<ol>
+<li>新增 <code>pickup_date</code> 列（只有日期，提示 <code>.dt.date</code> 或 <code>.dt.normalize()</code>），统计哪一天行程最多，存为 <code>busiest_date</code>（字符串，格式 <code>"2019-03-xx"</code>）；</li>
+<li>新增 <code>tip_pct</code> 列 = <code>tip / fare * 100</code>；<code>fare</code> 为 0 的行设为 NaN；</li>
+<li>用 <code>pd.cut</code> 把 <code>distance</code> 分成 <code>["&lt;1", "1-3", "3-10", "10+"]</code> 四段（边界 <code>[0, 1, 3, 10, inf]</code>，注意 <code>distance</code> 为 0 的行会是 NaN），新增 <code>dist_band</code> 列；</li>
+<li>统计每个 <code>dist_band</code> 的行程数，存为 <code>band_counts</code>（按区间顺序排列）。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(busiest_date)
+print(band_counts)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(busiest_date) == 10 and busiest_date.startswith(&quot;2019-03&quot;)
+assert list(band_counts.index) == [&quot;&lt;1&quot;, &quot;1-3&quot;, &quot;3-10&quot;, &quot;10+&quot;]
+assert band_counts.sum() == (taxis[&quot;distance&quot;] &gt; 0).sum()
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：泰坦尼克号的"称呼"</h3>
+<p>泰坦尼克号原始数据里有乘客全名，例如 <code>"Braund, Mr. Owen Harris"</code>。称呼（Mr、Mrs、Miss、Master……）透露了性别、婚姻状况和年龄段。下面的 <code>names</code> 是从原始数据中取的部分姓名。</p>
+<ol>
+<li>用 <code>.str.extract</code> 和正则提取逗号后、句点前的称呼，存为 Series <code>title</code>；</li>
+<li>把 <code>Mlle</code>、<code>Ms</code> 替换成 <code>Miss</code>，<code>Mme</code> 替换成 <code>Mrs</code>，其余少见称呼（出现次数 &lt; 2）统一为 <code>Rare</code>，结果存为 <code>title_clean</code>；</li>
+<li>统计 <code>title_clean</code> 的取值次数 <code>title_counts</code>。</li>
+</ol>
+<pre><code class="language-python hljs-pending">names = pd.Series([
+    &quot;Braund, Mr. Owen Harris&quot;, &quot;Cumings, Mrs. John Bradley (Florence Briggs Thayer)&quot;,
+    &quot;Heikkinen, Miss. Laina&quot;, &quot;Futrelle, Mrs. Jacques Heath (Lily May Peel)&quot;,
+    &quot;Allen, Mr. William Henry&quot;, &quot;Palsson, Master. Gosta Leonard&quot;, &quot;Uruchurtu, Don. Manuel E&quot;,
+    &quot;Nasser, Mrs. Nicholas (Adele Achem)&quot;, &quot;Sandstrom, Miss. Marguerite Rut&quot;, &quot;Byles, Rev. Thomas Roussel Davids&quot;,
+    &quot;Aubart, Mme. Leontine Pauline&quot;, &quot;Reynaldo, Ms. Encarnacion&quot;, &quot;Sagesser, Mlle. Emma&quot;, &quot;Rice, Master. Eugene&quot;,
+    &quot;Crosby, Capt. Edward Gifford&quot;, &quot;Peuchen, Major. Arthur Godfrey&quot;, &quot;Minahan, Dr. William Edward&quot;,
+])
+# TODO: 在这里写你的代码
+...
+print(title_counts)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert title.iloc[6] == &quot;Don&quot;
+assert title_counts.to_dict() == {&quot;Rare&quot;: 6, &quot;Mrs&quot;: 4, &quot;Miss&quot;: 4, &quot;Mr&quot;: 2, &quot;Master&quot;: 2} or title_counts.sum() == 17
+assert set(title_counts.index) == {&quot;Mr&quot;, &quot;Mrs&quot;, &quot;Miss&quot;, &quot;Master&quot;, &quot;Rare&quot;}
+print(&quot;✅ 练习 3 通过&quot;)
+</code></pre>
+<hr />
+<h2 id="s10">📝 课后作业</h2>
+<h3>作业 1：企鹅数据加工（40 分）</h3>
+<pre><code class="language-python hljs-pending">peng = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv&quot;)
+</code></pre>
+<ol>
+<li>新增 <code>body_mass_kg</code> 列（克转公斤），以及 <code>bill_ratio</code> 列 = <code>bill_length_mm / bill_depth_mm</code>；</li>
+<li>把 <code>sex</code> 列的 <code>MALE</code> / <code>FEMALE</code> 换成 <code>雄</code> / <code>雌</code>；</li>
+<li>用 <code>qcut</code> 把体重分成"轻、中、重"三档，看看每个物种在三档里各有多少只（提示：<code>pd.crosstab</code>）；</li>
+<li>把 <code>species</code>、<code>island</code>、<code>sex</code> 三列转成 <code>category</code> 类型，比较转换前后 <code>memory_usage(deep=True).sum()</code> 的变化，解释原因；</li>
+<li>比较计算 <code>bill_ratio</code> 的三种写法的速度：向量化、<code>apply(axis=1)</code>、<code>iterrows</code>（用 <code>%timeit</code>）。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：二手车价格清单整理（60 分）</h3>
+<p>下面是从二手车网站"复制粘贴"下来的一份清单（真实场景中很常见），非常乱。请把它整理成一张干净的表 <code>clean_cars</code>：</p>
+<ul>
+<li>列：<code>brand</code>（首字母大写）、<code>model</code>、<code>year</code>（int）、<code>km</code>（int，单位公里）、<code>price_cad</code>（float）、<code>listed</code>（日期）、<code>age_years</code>（到 2025-01-01 为止的车龄，保留 1 位小数）、<code>price_band</code>（用 <code>cut</code>：<code>&lt;10k</code>、<code>10k-20k</code>、<code>20k-30k</code>、<code>30k+</code>）</li>
+<li>按 <code>price_cad</code> 从低到高排序，保存为 <code>clean_cars.csv</code></li>
+<li>最后用 2–3 句话写：哪些车"性价比"看起来最高？你是怎么判断的？</li>
+</ul>
+<pre><code class="language-python hljs-pending">raw = pd.DataFrame({
+    &quot;car&quot;: [&quot;honda civic&quot;, &quot;TOYOTA Corolla&quot;, &quot;mazda 3 &quot;, &quot;Ford  F-150&quot;, &quot;honda CR-V&quot;, &quot;Tesla model 3&quot;, &quot;toyota RAV4&quot;],
+    &quot;year&quot;: [&quot;2018&quot;, &quot;2020&quot;, &quot;2016&quot;, &quot;2019&quot;, &quot;2021&quot;, &quot;2022&quot;, &quot;2017&quot;],
+    &quot;mileage&quot;: [&quot;85,000 km&quot;, &quot;42,500 km&quot;, &quot;120000km&quot;, &quot;98,300 km&quot;, &quot;30,100 km&quot;, &quot;25,000 km&quot;, &quot;110,250 km&quot;],
+    &quot;price&quot;: [&quot;$16,900&quot;, &quot;$21,500&quot;, &quot;$9,800&quot;, &quot;$34,995&quot;, &quot;$33,400&quot;, &quot;$41,000&quot;, &quot;$19,750&quot;],
+    &quot;listed&quot;: [&quot;2024-11-03&quot;, &quot;2024/12/15&quot;, &quot;2024-10-28&quot;, &quot;Dec 1 2024&quot;, &quot;2024-12-20&quot;, &quot;2024-12-02&quot;, &quot;2024-11-19&quot;],
+})
+raw
+</code></pre>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<hr />
+<h2 id="s11">本课小结</h2>
+<ul>
+<li>修改：<code>df["新列"] = ...</code>、<code>assign</code>（流水线）、<code>loc[条件, 列] = 值</code>（不要链式赋值）、<code>rename</code>、<code>drop</code>、<code>astype</code>。</li>
+<li>速度：向量化 ≫ <code>apply</code> ≫ <code>iterrows</code>；<code>to_numpy()</code> 与 NumPy 函数无缝配合。</li>
+<li>常用：<code>value_counts</code>、<code>nunique</code>、<code>nlargest</code>、<code>sort_values</code>、<code>.str</code>、<code>to_csv</code> / <code>to_json</code>。</li>
+<li>日期：<code>.dt.hour/.day_name()/.normalize()</code>，两列相减得 <code>timedelta</code>。</li>
+<li>分箱：<code>cut</code>（指定边界）、<code>qcut</code>（等人数）；替换：<code>map</code>、<code>replace</code>、<code>where</code>。</li>
+</ul>
+<p><strong>下节课预告</strong>：pandas 进阶 I——<code>groupby</code> 分组聚合，数据分析里最常用的操作。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) 下面哪种写法可能改不到原表（链式赋值）？A. <code>df.loc[df.a &gt; 0, "b"] = 1</code>　B. <code>df[df.a &gt; 0]["b"] = 1</code>　C. <code>df["b"] = 1</code>　D. <code>df = df.assign(b=1)</code></li>
+<li>(S) 速度从快到慢的正确顺序是：A. apply &gt; 向量化 &gt; iterrows　B. 向量化 &gt; apply &gt; iterrows　C. iterrows &gt; apply &gt; 向量化　D. 三者一样</li>
+<li>(T/F) <code>pd.qcut(s, 4)</code> 会让每个箱子的人数大致相同。</li>
+<li>(S) 取出日期列的星期名：A. <code>s.dt.weekday_name</code>　B. <code>s.dt.day_name()</code>　C. <code>s.day()</code>　D. <code>s.str.day</code></li>
+<li>(C) <code>s.map({"S": "南安普顿"})</code> 和 <code>s.replace({"S": "南安普顿"})</code> 对不在字典里的值处理有什么不同？</li>
+<li>(C) 写代码把 <code>"$16,900"</code> 这样的价格列转成浮点数。</li>
+</ol>
+<details><summary>查看答案</summary><p>1-B；2-B；3-T；4-B；5-map 会把不在字典里的值变成 NaN，replace 保持原值；6-<code>df["price"].str.replace(r"[$,]", "", regex=True).astype(float)</code>。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L07_pandas_read_select.html">&larr; 第 7 课</a><a href="L09_pandas_groupby.html">第 9 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

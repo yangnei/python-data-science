@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 13 课 · 数据清洗 II——大数据集与时间序列的缺失填补</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L13_cleaning_large_timeseries">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" class="active" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L13_cleaning_large_timeseries.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L13_cleaning_large_timeseries.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 13 课：数据清洗 II——大数据集与时间序列的缺失填补</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>估算一份数据占多少内存，用 <code>usecols</code>、<code>dtype</code>、<code>category</code>、<code>downcast</code> 让它变小；</li>
+<li>用 <code>chunksize</code> 分块读取放不进内存的大文件，并边读边汇总；</li>
+<li>用 Parquet 格式存储大数据，理解它为什么比 CSV 更快更小；</li>
+<li>发现时间序列中"看不见"的缺失（缺失的日期、"假零"），用 <code>asfreq</code> / <code>reindex</code> 补齐日期；</li>
+<li>根据数据含义选择 <code>ffill</code>、<code>bfill</code>、<code>interpolate</code>，以及 <code>limit</code> 参数；</li>
+<li>用 <code>resample</code> 和 <code>rolling</code> 平滑"周报"类数据。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：大文件 45 分钟 → 时间序列补齐与填充 45 分钟 → 课堂练习 30 分钟</p>
+<pre><code class="language-python hljs-pending">import time, os
+import numpy as np
+import pandas as pd
+pd.set_option(&quot;display.max_columns&quot;, 20)
+pd.set_option(&quot;display.width&quot;, 160)
+</code></pre>
+<h2 id="s1">0. 今天的数据：全球新冠疫情数据（Our World in Data）</h2>
+<p>OWID 汇总了全球 200 多个国家和地区 2020–2024 年每天的病例、死亡、检测、疫苗接种数据。CSV 文件约 <strong>98 MB、43 万行、67 列</strong>——对笔记本电脑来说已经算"大"了。</p>
+<p>数据来源：Our World in Data COVID-19 数据集（2024 年 8 月停止更新），CC BY 4.0 许可。</p>
+<pre><code class="language-python hljs-pending">URL = &quot;https://raw.githubusercontent.com/owid/covid-19-data/master/public/data/owid-covid-data.csv&quot;
+if not os.path.exists(&quot;covid.csv&quot;):
+    t0 = time.perf_counter()
+    import urllib.request
+    urllib.request.urlretrieve(URL, &quot;covid.csv&quot;)
+    print(f&quot;下载用时 {time.perf_counter() - t0:.1f} 秒&quot;)
+print(f&quot;文件大小: {os.path.getsize('covid.csv') / 1e6:.1f} MB&quot;)
+</code></pre>
+<h2 id="s2">1. 先"偷看"，再全读</h2>
+<p>不知道文件长什么样时，<strong>不要一上来就读全部</strong>：</p>
+<pre><code class="language-python hljs-pending">peek = pd.read_csv(&quot;covid.csv&quot;, nrows=5)
+print(len(peek.columns), &quot;列&quot;)
+print(peek.columns.tolist())
+</code></pre>
+<h2 id="s3">2. 一次读全部：看看要多少内存</h2>
+<pre><code class="language-python hljs-pending">t0 = time.perf_counter()
+full = pd.read_csv(&quot;covid.csv&quot;)
+print(f&quot;读取用时 {time.perf_counter() - t0:.1f} 秒, 形状 {full.shape}&quot;)
+print(f&quot;内存占用: {full.memory_usage(deep=True).sum() / 1e6:.0f} MB&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">mem = full.memory_usage(deep=True).sort_values(ascending=False) / 1e6
+mem.head(8).round(1)
+</code></pre>
+<p>文本列（<code>iso_code</code>、<code>continent</code>、<code>location</code>、<code>date</code>）占了大量内存：每个字符串都是一个独立的 Python 对象。</p>
+<h2 id="s4">3. 让数据变小的四招</h2>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>做法</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>只读需要的列</td>
+<td><code>usecols=[...]</code></td>
+<td>最直接</td>
+</tr>
+<tr>
+<td>重复多的文本 → 分类</td>
+<td><code>dtype={"location": "category"}</code></td>
+<td>往往省 90%+</td>
+</tr>
+<tr>
+<td>数值降精度</td>
+<td><code>float64 → float32</code>，<code>pd.to_numeric(downcast=...)</code></td>
+<td>省一半</td>
+</tr>
+<tr>
+<td>日期解析</td>
+<td><code>parse_dates=["date"]</code></td>
+<td>字符串 → 8 字节整数</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">cols = [&quot;iso_code&quot;, &quot;continent&quot;, &quot;location&quot;, &quot;date&quot;, &quot;population&quot;,
+        &quot;new_cases&quot;, &quot;new_deaths&quot;, &quot;total_vaccinations&quot;, &quot;people_fully_vaccinated_per_hundred&quot;, &quot;total_tests&quot;]
+dtypes = {&quot;iso_code&quot;: &quot;category&quot;, &quot;continent&quot;: &quot;category&quot;, &quot;location&quot;: &quot;category&quot;,
+          &quot;new_cases&quot;: &quot;float32&quot;, &quot;new_deaths&quot;: &quot;float32&quot;, &quot;total_vaccinations&quot;: &quot;float64&quot;,
+          &quot;people_fully_vaccinated_per_hundred&quot;: &quot;float32&quot;, &quot;total_tests&quot;: &quot;float64&quot;, &quot;population&quot;: &quot;float64&quot;}
+
+t0 = time.perf_counter()
+covid = pd.read_csv(&quot;covid.csv&quot;, usecols=cols, dtype=dtypes, parse_dates=[&quot;date&quot;])
+print(f&quot;读取用时 {time.perf_counter() - t0:.1f} 秒&quot;)
+print(f&quot;内存占用: {covid.memory_usage(deep=True).sum() / 1e6:.1f} MB（原来 {full.memory_usage(deep=True).sum() / 1e6:.0f} MB）&quot;)
+covid.dtypes
+</code></pre>
+<pre><code class="language-python hljs-pending">del full          # 释放大表的内存
+import gc; gc.collect();
+</code></pre>
+<p>⚠️ <code>float32</code> 大约只有 7 位有效数字。像"累计接种剂次"这种可能上亿的数，用 <code>float32</code> 会丢失精度，所以我们保留了 <code>float64</code>。<strong>降精度之前要想一想数值范围</strong>。</p>
+<h2 id="s5">4. 分块读取：文件比内存还大怎么办？</h2>
+<p><code>chunksize=n</code> 让 <code>read_csv</code> 返回一个迭代器，每次给你 n 行。思路：<strong>每块先汇总，再把小结果合起来</strong>。</p>
+<p><strong>问题</strong>：每个大洲的累计报告病例和死亡数是多少？</p>
+<pre><code class="language-python hljs-pending">t0 = time.perf_counter()
+partials = []
+for i, chunk in enumerate(pd.read_csv(&quot;covid.csv&quot;, usecols=[&quot;continent&quot;, &quot;location&quot;, &quot;new_cases&quot;, &quot;new_deaths&quot;],
+                                      chunksize=100_000)):
+    chunk = chunk.dropna(subset=[&quot;continent&quot;])        # continent 为空的是&quot;世界&quot;&quot;欧盟&quot;等汇总行
+    partials.append(chunk.groupby(&quot;continent&quot;)[[&quot;new_cases&quot;, &quot;new_deaths&quot;]].sum())
+print(f&quot;共 {i + 1} 块，用时 {time.perf_counter() - t0:.1f} 秒&quot;)
+
+by_continent = pd.concat(partials).groupby(level=0).sum()     # 把各块的小结果再汇总一次
+(by_continent / 1e6).round(2).rename(columns={&quot;new_cases&quot;: &quot;病例(百万)&quot;, &quot;new_deaths&quot;: &quot;死亡(百万)&quot;})
+</code></pre>
+<p>⚠️ 分块汇总时要小心：<code>sum</code>、<code>count</code>、<code>max</code> 可以"先分后合"，但<strong>平均数不能直接平均</strong>（每块行数不同）。正确做法是分别累加"总和"和"个数"，最后再相除。</p>
+<h2 id="s6">5. Parquet：大数据的首选格式</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>CSV</th>
+<th>Parquet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>存储方式</td>
+<td>按行、纯文本</td>
+<td>按列、二进制、压缩</td>
+</tr>
+<tr>
+<td>类型信息</td>
+<td>不保存（每次都要重新推断）</td>
+<td>保存（日期、分类都保留）</td>
+</tr>
+<tr>
+<td>只读几列</td>
+<td>也要扫整个文件</td>
+<td>只读需要的列，非常快</td>
+</tr>
+<tr>
+<td>能用 Excel 打开</td>
+<td>✅</td>
+<td>❌</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending"># 公平比较：同样的 10 列内容，分别存成 CSV 和 Parquet
+covid.to_csv(&quot;covid_10cols.csv&quot;, index=False)
+covid.to_parquet(&quot;covid.parquet&quot;, index=False)
+print(f&quot;CSV: {os.path.getsize('covid_10cols.csv') / 1e6:.1f} MB  →  Parquet: {os.path.getsize('covid.parquet') / 1e6:.1f} MB&quot;)
+
+t0 = time.perf_counter(); a = pd.read_csv(&quot;covid_10cols.csv&quot;, usecols=[&quot;location&quot;, &quot;date&quot;, &quot;new_cases&quot;]); t1 = time.perf_counter()
+b = pd.read_parquet(&quot;covid.parquet&quot;, columns=[&quot;location&quot;, &quot;date&quot;, &quot;new_cases&quot;]); t2 = time.perf_counter()
+print(f&quot;读 3 列：CSV {t1 - t0:.2f} 秒，Parquet {t2 - t1:.2f} 秒&quot;)
+print(b.dtypes)        # 日期和分类类型都保留了
+</code></pre>
+<h2 id="s7">6. 时间序列中"看不见的缺失"</h2>
+<p>时间序列的缺失有两种：</p>
+<ol>
+<li><strong>值是 NaN</strong>：这一天有记录，但某个指标没有数据——<code>isna()</code> 能看到；</li>
+<li><strong>整行不存在</strong>：这一天根本没有记录——<code>isna()</code> <strong>看不到</strong>！</li>
+</ol>
+<p>还有一种更隐蔽的："<strong>假零</strong>"——值是 0，但其实是"没报告"。</p>
+<p><strong>真实例子：加拿大的每日新增病例</strong></p>
+<pre><code class="language-python hljs-pending">ca = covid[covid[&quot;location&quot;] == &quot;Canada&quot;].set_index(&quot;date&quot;).sort_index()
+ca[&quot;new_cases&quot;].loc[&quot;2021-03-01&quot;:&quot;2021-03-21&quot;]
+</code></pre>
+<p>看到了吗？2021 年起加拿大是<strong>每周日报告一次</strong>本周的病例，其他天都是 0。如果直接画"每日病例"会得到一条锯齿线，计算"日平均"也会被误导。</p>
+<p>正确做法：按周汇总（<code>resample("W")</code>），或者用 7 日滚动平均（<code>rolling(7)</code>）。</p>
+<pre><code class="language-python hljs-pending">weekly = ca[&quot;new_cases&quot;].resample(&quot;W&quot;).sum()
+rolling7 = ca[&quot;new_cases&quot;].rolling(7).mean()
+pd.DataFrame({&quot;原始&quot;: ca[&quot;new_cases&quot;], &quot;7日平均&quot;: rolling7.round(0)}).loc[&quot;2021-03-01&quot;:&quot;2021-03-21&quot;].T
+</code></pre>
+<h3>发现缺失的日期：<code>asfreq</code> / <code>reindex</code></h3>
+<pre><code class="language-python hljs-pending">vax = ca[&quot;total_vaccinations&quot;].dropna()
+print(&quot;有接种数据的天数:&quot;, len(vax), &quot; 从&quot;, vax.index.min().date(), &quot;到&quot;, vax.index.max().date())
+full_range = pd.date_range(vax.index.min(), vax.index.max(), freq=&quot;D&quot;)
+print(&quot;这期间的总天数:&quot;, len(full_range), &quot; 缺失天数:&quot;, len(full_range) - len(vax))
+
+vax_daily = vax.reindex(full_range)       # 补齐日期，缺的天变成 NaN
+gaps = vax_daily.isna().astype(int).groupby(vax_daily.notna().cumsum()).sum()
+print(&quot;最长连续缺失:&quot;, gaps.max(), &quot;天&quot;)
+</code></pre>
+<h2 id="s8">7. 填补：<code>ffill</code>、<code>bfill</code>、<code>interpolate</code></h2>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>含义</th>
+<th>适合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ffill()</code></td>
+<td>用<strong>前一个</strong>已知值填</td>
+<td>状态类数据（价格、库存、累计值"至少是这么多"）</td>
+</tr>
+<tr>
+<td><code>bfill()</code></td>
+<td>用<strong>后一个</strong>已知值填</td>
+<td>开头的缺失；"截至某日"才报告的数据</td>
+</tr>
+<tr>
+<td><code>interpolate()</code></td>
+<td>在前后两个值之间<strong>连线</strong></td>
+<td>连续变化的量（温度、累计接种数）</td>
+</tr>
+<tr>
+<td><code>interpolate(method="time")</code></td>
+<td>按时间间隔加权插值</td>
+<td>日期不等距时</td>
+</tr>
+<tr>
+<td><code>limit=n</code></td>
+<td>最多连续填 n 个</td>
+<td>防止长时间缺失被"编造"</td>
+</tr>
+</tbody>
+</table>
+<p><strong>小例子：传感器温度</strong></p>
+<pre><code class="language-python hljs-pending">idx = pd.date_range(&quot;2025-01-01 00:00&quot;, periods=10, freq=&quot;h&quot;)
+temp = pd.Series([2.0, 2.5, np.nan, np.nan, 4.0, np.nan, np.nan, np.nan, np.nan, 1.0], index=idx)
+pd.DataFrame({
+    &quot;原始&quot;: temp,
+    &quot;ffill&quot;: temp.ffill(),
+    &quot;bfill&quot;: temp.bfill(),
+    &quot;interpolate&quot;: temp.interpolate(),
+    &quot;interpolate(limit=2)&quot;: temp.interpolate(limit=2),
+}).round(2)
+</code></pre>
+<p><strong>真实例子：加拿大累计接种数</strong></p>
+<p>累计接种数只会增加，所以：</p>
+<ul>
+<li><code>ffill</code> = "至少已经打了这么多"（保守估计，会出现平台）</li>
+<li><code>interpolate</code> = "假设缺失期间匀速增长"（更平滑，更接近真实）</li>
+</ul>
+<pre><code class="language-python hljs-pending">compare = pd.DataFrame({
+    &quot;原始&quot;: vax_daily,
+    &quot;ffill&quot;: vax_daily.ffill(),
+    &quot;interpolate&quot;: vax_daily.interpolate(method=&quot;time&quot;),
+})
+first_gap = vax_daily[vax_daily.isna()].index[0]
+compare.loc[first_gap - pd.Timedelta(days=2): first_gap + pd.Timedelta(days=4)].round(0)
+</code></pre>
+<h3>按组填补：每个国家分别填</h3>
+<p>对多个国家的长表做 <code>ffill</code>，<strong>必须先按国家分组</strong>，否则会把上一个国家的最后一个值"填"到下一个国家开头！</p>
+<pre><code class="language-python hljs-pending">g7 = [&quot;Canada&quot;, &quot;France&quot;, &quot;Germany&quot;, &quot;Italy&quot;, &quot;Japan&quot;, &quot;United Kingdom&quot;, &quot;United States&quot;]
+sub = covid[covid[&quot;location&quot;].isin(g7)].sort_values([&quot;location&quot;, &quot;date&quot;]).copy()
+sub[&quot;location&quot;] = sub[&quot;location&quot;].cat.remove_unused_categories()
+
+wrong = sub[&quot;people_fully_vaccinated_per_hundred&quot;].ffill()                                 # ❌ 跨国家填充
+right = sub.groupby(&quot;location&quot;, observed=True)[&quot;people_fully_vaccinated_per_hundred&quot;].ffill()   # ✅
+first_rows = sub.groupby(&quot;location&quot;, observed=True).head(1).index
+pd.DataFrame({&quot;location&quot;: sub.loc[first_rows, &quot;location&quot;], &quot;错误&quot;: wrong[first_rows], &quot;正确&quot;: right[first_rows]})
+</code></pre>
+<pre><code class="language-python hljs-pending">sub[&quot;fully_vax_pct&quot;] = right
+snapshot = sub[sub[&quot;date&quot;] == &quot;2021-12-31&quot;].set_index(&quot;location&quot;)[&quot;fully_vax_pct&quot;]
+snapshot.sort_values(ascending=False).round(1)
+</code></pre>
+<h2 id="s9">8. 增加和删除数据的小技巧</h2>
+<pre><code class="language-python hljs-pending">ca_small = ca[[&quot;new_cases&quot;, &quot;new_deaths&quot;]].loc[&quot;2022-01-02&quot;:&quot;2022-01-30&quot;].copy()
+ca_small.insert(0, &quot;week&quot;, ca_small.index.isocalendar().week.values)     # 在指定位置插入列
+ca_small = ca_small[ca_small[&quot;new_cases&quot;] &gt; 0]                           # 删除&quot;假零&quot;行
+ca_small[&quot;cfr_pct&quot;] = (ca_small[&quot;new_deaths&quot;] / ca_small[&quot;new_cases&quot;] * 100).round(2)
+ca_small
+</code></pre>
+<hr />
+<h2 id="s10">🧪 课堂练习</h2>
+<h3>练习 1：省内存</h3>
+<p>只读 <code>location</code>、<code>date</code>、<code>new_cases</code>、<code>new_deaths</code>、<code>population</code> 五列，把 <code>location</code> 设为 <code>category</code>，数值列设为 <code>float32</code>，日期解析为日期类型，存为 <code>small</code>。它的内存应该小于 15 MB。</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+mb = small.memory_usage(deep=True).sum() / 1e6
+print(f&quot;{mb:.1f} MB&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert small.shape[1] == 5 and str(small[&quot;location&quot;].dtype) == &quot;category&quot; and mb &lt; 15
+assert pd.api.types.is_datetime64_any_dtype(small[&quot;date&quot;])
+print(&quot;✅ 练习 1 通过&quot;)
+</code></pre>
+<h3>练习 2：分块计算平均值</h3>
+<p>用 <code>chunksize=50_000</code> 分块读取 <code>covid.csv</code>（只读 <code>location</code> 和 <code>new_cases</code>），计算<strong>日本</strong>（<code>Japan</code>）所有记录的 <code>new_cases</code> 平均值 <code>japan_mean</code>（忽略缺失值）。要求：不能把所有块拼起来再算，必须分块累加"总和"和"个数"。和直接计算的结果对比。</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+direct = covid.loc[covid[&quot;location&quot;] == &quot;Japan&quot;, &quot;new_cases&quot;].mean()
+print(round(japan_mean, 2), round(float(direct), 2))
+assert np.isclose(japan_mean, direct, rtol=1e-4)
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：西雅图天气的缺失补齐</h3>
+<p>下面我们从真实的西雅图天气数据里<strong>随机删掉</strong>了 60 天（模拟气象站故障），存为 <code>broken</code>。</p>
+<ol>
+<li>用 <code>asfreq("D")</code> 把日期补全，存为 <code>restored</code>；</li>
+<li>对 <code>temp_max</code> 分别用 <code>ffill</code> 和 <code>interpolate</code> 填补，计算两种方法相对于真实值（<code>truth</code>）的平均绝对误差 <code>mae_ffill</code>、<code>mae_interp</code>（只在被删掉的那些天上算）；</li>
+<li>哪种方法更好？为什么？</li>
+</ol>
+<pre><code class="language-python hljs-pending">weather = pd.read_csv(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/seattle-weather.csv&quot;,
+                      parse_dates=[&quot;date&quot;]).set_index(&quot;date&quot;)
+truth = weather[&quot;temp_max&quot;]
+rng = np.random.default_rng(1)
+drop_days = rng.choice(truth.index[1:-1], size=60, replace=False)
+broken = weather.drop(index=drop_days)
+print(len(weather), &quot;→&quot;, len(broken))
+# TODO: 在这里写你的代码
+...
+print(f&quot;ffill 误差 {mae_ffill:.2f}°C，interpolate 误差 {mae_interp:.2f}°C&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(restored) == len(weather) and restored[&quot;temp_max&quot;].isna().sum() == 60
+assert mae_interp &lt; mae_ffill
+print(&quot;✅ 练习 3 通过&quot;)
+</code></pre>
+<hr />
+<h2 id="s11">📝 课后作业</h2>
+<h3>作业 1：G7 疫情对比（60 分）</h3>
+<p>用 <code>covid</code>（或你在练习 1 中生成的精简版），只看 G7 国家：</p>
+<ol>
+<li>把每周报告一次的病例问题处理好：计算每个国家<strong>每周</strong>新增病例（<code>resample("W")</code>，注意要按国家分组），再换算成<strong>每百万人口</strong>；</li>
+<li>对 <code>people_fully_vaccinated_per_hundred</code> 按国家 <code>ffill</code>（限制最多连续填 14 天），得到每个国家每月最后一天的完全接种率宽表（行：月份，列：国家）；</li>
+<li>每个国家完全接种率<strong>第一次超过 50%</strong> 的日期；</li>
+<li>把清洗后的 G7 数据保存为 Parquet，和 CSV 比较文件大小和读取速度；</li>
+<li>用 3–4 句话总结，并说明你做的每个清洗决定（为什么按周、为什么 limit=14）。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：股价数据的缺口（40 分）</h3>
+<p>股票只在交易日有价格，周末和节假日没有数据。用 Vega 数据集里的真实股价（2000–2010 年 MSFT、AMZN、IBM、GOOG、AAPL 的<strong>月度</strong>收盘价）：</p>
+<pre><code class="language-python hljs-pending">stocks = pd.read_csv(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/stocks.csv&quot;, parse_dates=[&quot;date&quot;])
+</code></pre>
+<ol>
+<li>转成宽表（行：日期，列：股票代码），哪些股票在哪些月份没有数据？为什么？（提示：GOOG 2004 年才上市）</li>
+<li>把月度数据 <code>resample("D")</code> 成日度，比较 <code>ffill</code> 和 <code>interpolate</code> 两种填法。哪一种更符合"股价"的含义？</li>
+<li>计算每支股票的月收益率（<code>pct_change</code>），注意：上市前的缺失<strong>不应该</strong>被填补，为什么？</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<hr />
+<h2 id="s12">本课小结</h2>
+<ul>
+<li>大文件：先 <code>nrows</code> 偷看 → <code>usecols</code> + <code>dtype</code>（<code>category</code>、<code>float32</code>）+ <code>parse_dates</code>；用 <code>memory_usage(deep=True)</code> 检查。</li>
+<li>更大的文件：<code>chunksize</code> 分块，先分后合（平均数要分别累加总和与个数）。</li>
+<li>存储：Parquet 更小、更快、保留类型。</li>
+<li>时间序列：<code>reindex</code> / <code>asfreq</code> 让"看不见的缺失"现形；当心"假零"（周报数据），用 <code>resample</code> / <code>rolling</code> 处理。</li>
+<li>填补：<code>ffill</code>（状态）、<code>bfill</code>、<code>interpolate</code>（连续量），用 <code>limit</code> 防止编造；多个对象要 <code>groupby</code> 后再填。</li>
+</ul>
+<p><strong>下节课预告</strong>：Matplotlib——把数字变成图。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) 一列有 43 万行、只有 200 多种不同的国家名，最省内存的类型是：A. object　B. str　C. category　D. float32</li>
+<li>(S) 分块计算平均值的正确做法：A. 各块平均值再平均　B. 分别累加总和与个数，最后相除　C. 只用第一块　D. 取各块中位数</li>
+<li>(T/F) Parquet 文件可以只读取需要的列，比 CSV 快。</li>
+<li>(S) 累计接种数缺了几天，最合适的填补方法是：A. 填 0　B. <code>interpolate()</code>　C. <code>bfill()</code> 不限次数　D. 删除</li>
+<li>(C) 多个国家的长表，<code>ffill</code> 前为什么要先 <code>groupby("location")</code>？</li>
+<li>(C) 加拿大病例数据每周日才报告一次，其他天都是 0。这会造成什么问题？怎么处理？</li>
+</ol>
+<details><summary>查看答案</summary><p>1-C；2-B；3-T；4-B（累计值连续增长，插值更接近真实；或 ffill 作为保守估计）；5-否则上一个国家的最后一个值会被填到下一个国家开头；6-"假零"：每日数据呈锯齿状，日平均被误导；用 <code>resample("W").sum()</code> 或 <code>rolling(7).mean()</code> 处理。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L12_cleaning_missing_duplicates.html">&larr; 第 12 课</a><a href="L14_matplotlib_basics.html">第 14 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

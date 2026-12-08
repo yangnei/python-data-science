@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 4 课 · NumPy 进阶 II——花式索引、随机模拟与线性代数入门</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L04_numpy_indexing_random_linalg">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" class="active" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L04_numpy_indexing_random_linalg.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L04_numpy_indexing_random_linalg.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 4 课：NumPy 进阶 II——花式索引、随机模拟与线性代数入门</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>用 <code>np.genfromtxt</code> / <code>np.loadtxt</code> 直接把真实 CSV 读成数组，用 <code>np.save</code> / <code>np.load</code> 保存数组；</li>
+<li>用整数数组做<strong>花式索引</strong>（fancy indexing），对数据进行抽样、重排、查表；</li>
+<li>用 <code>np.random.default_rng</code> 生成各种分布的随机数，并用<strong>蒙特卡洛模拟</strong>和<strong>自助法（bootstrap）</strong>回答实际问题；</li>
+<li>理解矩阵乘法 <code>@</code>，用它做加权汇总；用 <code>np.linalg.solve</code> 解线性方程组、用 <code>lstsq</code> 做最小二乘拟合。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：读写数据 10 分钟 → 花式索引 20 分钟 → 随机与模拟 35 分钟 → 线性代数 25 分钟 → 课堂练习 30 分钟</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+rng = np.random.default_rng(2025)
+np.set_printoptions(suppress=True, precision=3)
+</code></pre>
+<h2 id="s1">1. 用 NumPy 读真实数据</h2>
+<p>今天用一份经典的真实数据：<strong>1970–1982 年 398 款汽车的油耗数据</strong>（UCI Auto MPG 数据集）。列包括：油耗 <code>mpg</code>（英里/加仑）、气缸数、排量、马力、车重（磅）、加速时间、年份、产地、车名。</p>
+<p><code>np.genfromtxt</code> 能处理缺失值（空格子变成 <code>nan</code>），<code>loadtxt</code> 更快但要求数据干净。NumPy 数组只能放一种类型，所以我们只读数值列。</p>
+<pre><code class="language-python hljs-pending">import urllib.request
+URL = &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/mpg.csv&quot;
+urllib.request.urlretrieve(URL, &quot;mpg.csv&quot;)
+
+with open(&quot;mpg.csv&quot;) as f:
+    header = f.readline().strip().split(&quot;,&quot;)
+print(header)
+
+cols = [0, 1, 2, 3, 4, 5, 6]               # 前 7 列是数值
+cars = np.genfromtxt(&quot;mpg.csv&quot;, delimiter=&quot;,&quot;, skip_header=1, usecols=cols)
+names = np.genfromtxt(&quot;mpg.csv&quot;, delimiter=&quot;,&quot;, skip_header=1, usecols=8, dtype=str)
+print(cars.shape, names[:3])
+print(&quot;有缺失的格子数:&quot;, np.isnan(cars).sum())
+</code></pre>
+<pre><code class="language-python hljs-pending">mpg, cyl, disp, hp, weight, accel, year = cars.T     # 按列拆成 7 个一维数组
+print(&quot;平均油耗:&quot;, np.mean(mpg).round(1), &quot;mpg&quot;)
+print(&quot;马力平均（忽略缺失）:&quot;, np.nanmean(hp).round(1))
+
+# 换算成国内常用的&quot;百公里油耗&quot;（升/100 公里）：235.215 / mpg
+l_per_100km = 235.215 / mpg
+print(&quot;最省油的车:&quot;, names[l_per_100km.argmin()], l_per_100km.min().round(2), &quot;L/100km&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending"># 保存和读取 NumPy 自己的格式（速度快、保留类型）
+np.save(&quot;cars.npy&quot;, cars)
+np.savez(&quot;cars_parts.npz&quot;, mpg=mpg, weight=weight)
+back = np.load(&quot;cars_parts.npz&quot;)
+print(back[&quot;mpg&quot;][:5], np.load(&quot;cars.npy&quot;).shape)
+</code></pre>
+<h2 id="s2">2. 花式索引（Fancy Indexing）</h2>
+<p>除了切片和布尔掩码，还可以用<strong>整数数组</strong>当下标，一次取出任意位置的元素，顺序随你定。</p>
+<ul>
+<li><code>a[[3, 0, 2]]</code>：取第 3、0、2 个</li>
+<li><code>a[np.argsort(a)]</code>：按排序后的顺序重排</li>
+<li><code>arr2d[行数组, 列数组]</code>：成对取元素</li>
+<li>花式索引返回的是<strong>副本</strong>（不是视图）</li>
+</ul>
+<pre><code class="language-python hljs-pending">idx = np.argsort(mpg)[::-1][:5]          # 油耗最好的 5 辆车的下标
+for i in idx:
+    print(f&quot;{names[i]:&lt;35} {mpg[i]:&gt;5} mpg  {int(year[i]) + 1900}&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending"># 随机抽样 5 辆车（不放回）
+sample_idx = rng.choice(len(mpg), size=5, replace=False)
+print(sample_idx, names[sample_idx])
+
+# 查表：把&quot;气缸数&quot;映射成&quot;税档&quot;，用一个数组当查找表
+tax_table = np.array([0, 0, 0, 100, 150, 200, 300, 0, 500])   # 下标 = 气缸数
+tax = tax_table[cyl.astype(int)]
+print(np.unique(cyl), &quot;→&quot;, np.unique(tax))
+</code></pre>
+<pre><code class="language-python hljs-pending"># 二维花式索引：从成绩表里取每个学生&quot;最好的那一门&quot;
+scores = rng.integers(50, 100, size=(4, 3))
+best_col = scores.argmax(axis=1)
+print(scores)
+print(&quot;每人最好成绩:&quot;, scores[np.arange(4), best_col])
+</code></pre>
+<h2 id="s3">3. 随机数与模拟</h2>
+<p><code>rng = np.random.default_rng(种子)</code> 是现在推荐的写法（旧写法 <code>np.random.seed</code> + <code>np.random.rand</code> 仍然常见，但不推荐）。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>用途</th>
+<th>现实例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rng.integers(lo, hi, size)</code></td>
+<td>均匀整数</td>
+<td>掷骰子、随机编号</td>
+</tr>
+<tr>
+<td><code>rng.random(size)</code></td>
+<td>[0, 1) 均匀小数</td>
+<td>概率事件是否发生</td>
+</tr>
+<tr>
+<td><code>rng.normal(mean, std, size)</code></td>
+<td>正态分布</td>
+<td>身高、测量误差</td>
+</tr>
+<tr>
+<td><code>rng.binomial(n, p, size)</code></td>
+<td>二项分布</td>
+<td>100 个访客里有几个下单</td>
+</tr>
+<tr>
+<td><code>rng.poisson(lam, size)</code></td>
+<td>泊松分布</td>
+<td>每小时到店人数、客服来电数</td>
+</tr>
+<tr>
+<td><code>rng.exponential(scale, size)</code></td>
+<td>指数分布</td>
+<td>两个顾客到达的间隔时间</td>
+</tr>
+<tr>
+<td><code>rng.choice(a, size, p=…)</code></td>
+<td>按概率抽样</td>
+<td>按权重抽奖</td>
+</tr>
+<tr>
+<td><code>rng.permutation(a)</code> / <code>rng.shuffle(a)</code></td>
+<td>打乱</td>
+<td>随机分组</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">print(&quot;掷骰子:&quot;, rng.integers(1, 7, 10))
+print(&quot;身高:&quot;, rng.normal(170, 8, 5).round(1))
+print(&quot;100 个访客转化 3%，5 天的下单数:&quot;, rng.binomial(100, 0.03, 5))
+print(&quot;每小时来电:&quot;, rng.poisson(12, 8))
+print(&quot;随机分 4 组:&quot;, np.array_split(rng.permutation([&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;, &quot;E&quot;, &quot;F&quot;, &quot;G&quot;, &quot;H&quot;]), 4))
+</code></pre>
+<h3>例子 1：蒙特卡洛模拟——咖啡店备货</h3>
+<p>一家咖啡店每天早上烤可颂。每天需求大致服从均值 80 的泊松分布。每个可颂成本 1.2 元、售价 3.5 元，当天卖不完全部扔掉。<strong>每天烤多少个，利润最高？</strong></p>
+<p>蒙特卡洛的思路：随机模拟 10 万天，对每种备货量算平均利润，挑最大的。</p>
+<pre><code class="language-python hljs-pending">demand = rng.poisson(80, size=100_000)          # 模拟 10 万天的需求
+stock_options = np.arange(60, 111, 5)
+
+profits = []
+for stock in stock_options:
+    sold = np.minimum(demand, stock)
+    profit = sold * 3.5 - stock * 1.2
+    profits.append(profit.mean())
+profits = np.array(profits)
+
+for s, p in zip(stock_options, profits):
+    bar = &quot;█&quot; * int((p - profits.min()) / 3)
+    print(f&quot;备 {s:&gt;3} 个: 平均利润 {p:6.1f} 元 {bar}&quot;)
+print(&quot;最优备货量:&quot;, stock_options[profits.argmax()])
+</code></pre>
+<p>用<strong>广播</strong>还能去掉这个 for 循环：把 <code>stock_options</code> 变成列 <code>(11, 1)</code>，和 <code>demand</code> <code>(100000,)</code> 一起运算得到 <code>(11, 100000)</code> 的利润表。</p>
+<pre><code class="language-python hljs-pending">profit_table = np.minimum(demand, stock_options[:, None]) * 3.5 - stock_options[:, None] * 1.2
+print(profit_table.shape, np.allclose(profit_table.mean(axis=1), profits))
+</code></pre>
+<h3>例子 2：自助法（Bootstrap）——平均值靠得住吗？</h3>
+<p>我们只有一份样本，怎么知道"平均油耗"的不确定性有多大？</p>
+<p><strong>自助法</strong>：从样本里<strong>有放回地</strong>重新抽样很多次，每次算一个平均值，这些平均值的分布就反映了估计的波动。取中间 95% 的范围，就是 95% 置信区间。</p>
+<pre><code class="language-python hljs-pending">usa = mpg[np.char.find(np.genfromtxt(&quot;mpg.csv&quot;, delimiter=&quot;,&quot;, skip_header=1, usecols=7, dtype=str), &quot;usa&quot;) &gt;= 0]
+print(&quot;美国车样本量:&quot;, len(usa), &quot; 平均油耗:&quot;, usa.mean().round(2))
+
+boot_idx = rng.integers(0, len(usa), size=(10_000, len(usa)))   # 一次生成 10000 组下标
+boot_means = usa[boot_idx].mean(axis=1)
+lo, hi = np.percentile(boot_means, [2.5, 97.5])
+print(f&quot;95% 置信区间: [{lo:.2f}, {hi:.2f}]&quot;)
+</code></pre>
+<h3>例子 3：A/B 测试——新按钮真的更好吗？</h3>
+<p>网站把访客随机分两组：A 组看旧按钮，1000 人中 52 人下单；B 组看新按钮，1000 人中 68 人下单。差异 1.6 个百分点，会不会只是运气？</p>
+<p><strong>置换检验</strong>思路：如果按钮其实没有区别，那把所有人的"下单/没下单"打乱后重新分组，差异有多大的可能达到 1.6 个百分点？</p>
+<pre><code class="language-python hljs-pending">a = np.r_[np.ones(52), np.zeros(948)]
+b = np.r_[np.ones(68), np.zeros(932)]
+observed = b.mean() - a.mean()
+pooled = np.r_[a, b]
+
+diffs = np.empty(10_000)
+for i in range(10_000):
+    perm = rng.permutation(pooled)
+    diffs[i] = perm[1000:].mean() - perm[:1000].mean()
+p_value = (diffs &gt;= observed).mean()
+print(f&quot;观察到的差异: {observed:.3f}，单侧 p 值 ≈ {p_value:.3f}&quot;)
+</code></pre>
+<p>p 值约 0.07：如果按钮其实没区别，大约有 7% 的机会仅凭运气就看到这么大的差异。按常用的 5% 标准，<strong>证据还不够充分</strong>，建议继续收集数据。</p>
+<h2 id="s4">4. 线性代数入门</h2>
+<h3>4.1 矩阵乘法 <code>@</code>：加权汇总的利器</h3>
+<p><code>A @ B</code>：A 的每一行和 B 的每一列做"对应相乘再相加"。要求 A 的列数 = B 的行数。</p>
+<p><strong>例子：计算期末总评</strong>。4 名学生 × 3 项成绩（作业、小测、期末项目），权重 40% / 20% / 40%。</p>
+<pre><code class="language-python hljs-pending">grades = np.array([[85, 78, 92],
+                   [70, 88, 65],
+                   [95, 90, 98],
+                   [60, 75, 80]])
+weights = np.array([0.4, 0.2, 0.4])
+print(&quot;总评:&quot;, grades @ weights)
+
+# 多套权重方案一起算：(4,3) @ (3,2) -&gt; (4,2)
+schemes = np.array([[0.4, 0.3],
+                    [0.2, 0.2],
+                    [0.4, 0.5]])
+print(grades @ schemes)
+</code></pre>
+<p><strong>例子：投资组合</strong>。3 支股票过去 5 天的日收益率，组合权重 50% / 30% / 20%，组合日收益 = 收益矩阵 @ 权重。</p>
+<pre><code class="language-python hljs-pending">daily_ret = np.array([[0.012, -0.004, 0.006],
+                      [-0.008, 0.010, 0.002],
+                      [0.004, 0.003, -0.011],
+                      [0.015, -0.002, 0.007],
+                      [-0.003, 0.006, 0.001]])
+w = np.array([0.5, 0.3, 0.2])
+port = daily_ret @ w
+print(&quot;组合日收益:&quot;, port)
+print(&quot;5 天累计:&quot;, (np.prod(1 + port) - 1).round(4))
+cov = np.cov(daily_ret, rowvar=False)               # 协方差矩阵 (3,3)
+print(&quot;组合波动率（日）:&quot;, np.sqrt(w @ cov @ w).round(4))
+</code></pre>
+<h3>4.2 解线性方程组 <code>np.linalg.solve</code></h3>
+<p><strong>例子：配方问题</strong>。一家饮料厂用三种原料调配果汁，每升原料的糖、维生素 C、成本如下，要求配出的 10 升果汁含糖 900 克、维生素 C 4000 毫克。每种原料各用多少升？</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>原料 A</th>
+<th>原料 B</th>
+<th>原料 C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>糖（克/升）</td>
+<td>120</td>
+<td>80</td>
+<td>60</td>
+</tr>
+<tr>
+<td>维生素 C（毫克/升）</td>
+<td>300</td>
+<td>500</td>
+<td>350</td>
+</tr>
+<tr>
+<td>体积（升）</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">A = np.array([[120, 80, 60],
+              [300, 500, 350],
+              [1, 1, 1]])
+b = np.array([900, 4000, 10])
+x = np.linalg.solve(A, b)
+print(&quot;A, B, C 各用（升）:&quot;, x.round(3))
+print(&quot;验算:&quot;, A @ x)
+</code></pre>
+<h3>4.3 最小二乘拟合 <code>np.linalg.lstsq</code></h3>
+<p>方程比未知数多时（数据点远多于参数），没有精确解，找"误差平方和最小"的解。这就是<strong>线性回归</strong>的数学核心（第 18 课会用 scikit-learn 再做一次）。</p>
+<p><strong>例子：车越重越费油吗？</strong> 用车重预测油耗：<code>mpg ≈ a + b × weight</code>。</p>
+<pre><code class="language-python hljs-pending">X = np.column_stack([np.ones_like(weight), weight / 1000])   # 加一列 1 作为截距；车重换成千磅
+coef, residuals, rank, _ = np.linalg.lstsq(X, mpg, rcond=None)
+a_hat, b_hat = coef
+print(f&quot;mpg ≈ {a_hat:.2f} + ({b_hat:.2f}) × 车重(千磅)&quot;)
+
+pred = X @ coef
+r2 = 1 - ((mpg - pred) ** 2).sum() / ((mpg - mpg.mean()) ** 2).sum()
+print(f&quot;R² = {r2:.3f}（车重能解释约 {r2:.0%} 的油耗差异）&quot;)
+print(&quot;一辆 3000 磅的车预计油耗:&quot;, round(a_hat + b_hat * 3, 1), &quot;mpg&quot;)
+</code></pre>
+<hr />
+<h2 id="s5">🧪 课堂练习</h2>
+<h3>练习 1：花式索引</h3>
+<p>用 <code>mpg</code>、<code>year</code>、<code>names</code>：</p>
+<ol>
+<li>找出<strong>油耗最差</strong>（mpg 最低）的 3 辆车的名字，按从差到好排列，存为列表 <code>worst3</code>。</li>
+<li>找出 1980 年及以后（<code>year &gt;= 80</code>）的车中油耗最好的那辆车的名字 <code>best_80s</code>。（提示：先用掩码得到下标 <code>np.nonzero</code>，或者在子数组上 <code>argmax</code> 后再映射回原数组）</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(worst3, best_80s)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(worst3) == 3 and mpg[names == worst3[0]].min() == mpg.min()
+assert best_80s == &quot;mazda glc&quot;
+print(&quot;✅ 练习 1 通过&quot;)
+</code></pre>
+<h3>练习 2：生日问题（蒙特卡洛）</h3>
+<p>一个 30 人的班级，至少有两个人生日相同的概率是多少？（忽略闰年，假设生日均匀分布在 365 天）</p>
+<p>用 <code>rng.integers</code> 模拟 20,000 个班级，估计概率 <code>p_same</code>。（提示：生成 <code>(20000, 30)</code> 的数组；对每一行排序后，看相邻元素是否有相等的：<code>np.diff(np.sort(...), axis=1) == 0</code>）</p>
+<p>理论值约 0.706。</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(f&quot;估计概率: {p_same:.3f}&quot;)
+assert abs(p_same - 0.706) &lt; 0.02
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：矩阵乘法做账</h3>
+<p>一家小超市 3 家门店本周 4 种商品的销量矩阵 <code>qty</code>（门店 × 商品），单价 <code>price</code>、成本 <code>cost</code>：</p>
+<ol>
+<li>每家门店的销售额 <code>revenue</code>（长度 3）；</li>
+<li>每家门店的毛利 <code>margin</code>（长度 3）；</li>
+<li>每种商品在所有门店的总销量 <code>total_qty</code>（长度 4，提示：可以用 <code>np.ones(3) @ qty</code>）。</li>
+</ol>
+<pre><code class="language-python hljs-pending">qty = np.array([[120, 40, 15, 60],
+                [ 90, 55, 22, 48],
+                [150, 30, 10, 75]])
+price = np.array([2.5, 6.0, 18.0, 3.2])
+cost = np.array([1.6, 4.1, 12.5, 2.0])
+# TODO: 在这里写你的代码
+...
+print(revenue, margin, total_qty)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert np.allclose(revenue, [1002.0, 1104.6, 975.0])
+assert np.allclose(margin, [338.5, 364.1, 337.0])
+assert np.allclose(total_qty, [360, 125, 47, 183])
+print(&quot;✅ 练习 3 通过&quot;)
+</code></pre>
+<h3>练习 4：多个变量的最小二乘</h3>
+<p>在车重之外再加入马力 <code>hp</code>，拟合 <code>mpg ≈ a + b × 车重(千磅) + c × 马力/100</code>。注意 <code>hp</code> 有缺失值，先用掩码去掉有缺失的行。算出系数 <code>coef2</code> 和 <code>r2_2</code>，和只用车重的 R² 比较。</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(&quot;系数:&quot;, coef2.round(3), &quot; R²:&quot;, round(r2_2, 3))
+assert len(coef2) == 3 and 0.70 &lt; r2_2 &lt; 0.72
+print(&quot;✅ 练习 4 通过&quot;)
+</code></pre>
+<hr />
+<h2 id="s6">📝 课后作业</h2>
+<h3>作业 1：排队模拟——银行要开几个窗口？（40 分）</h3>
+<p>一家银行营业厅早上 9–10 点，顾客到达间隔服从均值 1.5 分钟的指数分布（<code>rng.exponential(1.5)</code>），每位顾客办理时间服从均值 4 分钟的指数分布。</p>
+<ol>
+<li>写一个函数 <code>simulate(n_windows, rng)</code>：模拟一个小时内的顾客，按到达顺序分配给<strong>最早空闲</strong>的窗口，返回所有顾客的平均等待时间。（提示：用一个长度为 <code>n_windows</code> 的数组记录每个窗口"何时空闲"，每来一位顾客找 <code>argmin</code>）</li>
+<li>对 2、3、4、5 个窗口各模拟 500 次，比较平均等待时间。</li>
+<li>如果银行的目标是"平均等待不超过 3 分钟"，至少需要几个窗口？用一两句话写结论。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：油耗数据的"美国 vs 日本"（40 分）</h3>
+<p>用 <code>mpg.csv</code>：</p>
+<ol>
+<li>读出产地列（第 7 列，字符串），分别得到美国车和日本车的 mpg 数组；</li>
+<li>用自助法分别计算两组平均油耗的 95% 置信区间；</li>
+<li>用置换检验判断"日本车平均油耗高于美国车"是否显著（单侧 p 值）；</li>
+<li>用 3–4 句话写出结论，并说明这份数据（1970–1982 年）的局限性。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 3：思考题（20 分）</h3>
+<ol>
+<li>花式索引 <code>a[[1, 2]]</code> 返回副本，切片 <code>a[1:3]</code> 返回视图。各写一段代码证明这一点。</li>
+<li>例子 3 的 A/B 测试中，如果两组各有 10,000 人、下单率仍是 5.2% 和 6.8%，你觉得 p 值会变大还是变小？动手改代码验证。</li>
+</ol>
+<p><em>在这里写你的答案：</em></p>
+<p>1.
+2.</p>
+<hr />
+<h2 id="s7">本课小结</h2>
+<ul>
+<li>读数据：<code>genfromtxt</code>（能处理缺失）/ <code>loadtxt</code>；保存：<code>np.save</code> / <code>np.savez</code>。</li>
+<li>花式索引：用整数数组取元素，配合 <code>argsort</code>、<code>choice</code>、查找表；返回副本。</li>
+<li>随机：<code>default_rng(seed)</code>；蒙特卡洛 = 大量随机模拟取平均；自助法 = 有放回重抽样估计不确定性；置换检验 = 打乱标签看差异是否偶然。</li>
+<li>线性代数：<code>@</code> 做加权汇总；<code>solve</code> 解方程组；<code>lstsq</code> 做最小二乘拟合（线性回归）。</li>
+</ul>
+<p><strong>下节课预告</strong>：数据科学家的"工具箱"——计时、日期与时区、CSV 与 JSON。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) <code>a[np.argsort(a)[::-1][:3]]</code> 得到：A. 最小的 3 个数　B. 最大的 3 个数（从大到小）　C. 前 3 个元素　D. 最后 3 个元素</li>
+<li>(S) 模拟"每小时到店顾客数"，最合适的分布是：A. 正态　B. 均匀　C. 泊松　D. 二项</li>
+<li>(T/F) 自助法（bootstrap）是从样本中<strong>不放回</strong>地重新抽样。</li>
+<li>(S) <code>A</code> 形状 (4, 3)，<code>w</code> 形状 (3,)，<code>A @ w</code> 的形状是：A. (4,)　B. (3,)　C. (4, 3)　D. 报错</li>
+<li>(C) 用 <code>rng = np.random.default_rng(0)</code> 模拟抛 1000 次硬币，计算正面比例。</li>
+<li>(C) A/B 测试的 p 值为 0.07 时，你会怎么向老板解释？</li>
+</ol>
+<details><summary>查看答案</summary><p>1-B；2-C；3-F（有放回）；4-A；5-<code>rng.integers(0, 2, 1000).mean()</code>（或 <code>rng.random(1000) &lt; 0.5</code> 再求平均）；6-如果两个版本其实没有差别，仅凭运气看到这么大差异的概率约 7%，证据还不够充分，建议继续收集数据，而不是说"没有效果"。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L03_numpy_broadcasting.html">&larr; 第 3 课</a><a href="L05_toolbox_time_files.html">第 5 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 9 课 · pandas 进阶 I——分组聚合 groupby</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L09_pandas_groupby">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" class="active" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L09_pandas_groupby.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L09_pandas_groupby.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 9 课：pandas 进阶 I——分组聚合 groupby</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>用"拆分 → 应用 → 合并"（split-apply-combine）的思路描述一个分析问题；</li>
+<li>用 <code>groupby</code> 按一列或多列分组，计算 <code>sum</code>、<code>mean</code>、<code>size</code>、<code>count</code>、<code>nunique</code> 等统计量；</li>
+<li>用 <code>agg</code> 的<strong>命名聚合</strong>一次算出多个指标，并使用自定义函数；</li>
+<li>区分 <code>agg</code>（每组一行）、<code>transform</code>（保持原行数）、<code>filter</code>（保留/丢弃整组），并用它们解决"组内占比""组内排名""用组平均填补缺失"等实际问题；</li>
+<li>按时间分组（<code>resample</code>、<code>pd.Grouper</code>）和取每组前 N 名。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：基本分组 25 分钟 → agg 20 分钟 → transform / filter 25 分钟 → 时间分组与 Top-N 15 分钟 → 课堂练习 35 分钟</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+pd.set_option(&quot;display.max_columns&quot;, 20)
+BASE = &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/&quot;
+
+taxis = pd.read_csv(BASE + &quot;taxis.csv&quot;, parse_dates=[&quot;pickup&quot;, &quot;dropoff&quot;])
+titanic = pd.read_csv(BASE + &quot;titanic.csv&quot;)
+health = pd.read_csv(BASE + &quot;healthexp.csv&quot;)
+print(taxis.shape, titanic.shape, health.shape)
+</code></pre>
+<h2 id="s1">1. 拆分 → 应用 → 合并</h2>
+<p>问题："纽约出租车在各个区（borough）的平均车费是多少？"</p>
+<ol>
+<li><strong>拆分</strong>：按 <code>pickup_borough</code> 把所有行程分成若干组；</li>
+<li><strong>应用</strong>：对每组的 <code>fare</code> 求平均；</li>
+<li><strong>合并</strong>：把各组结果拼成一个新的 Series。</li>
+</ol>
+<pre><code class="language-python hljs-pending">df.groupby(&quot;分组列&quot;)[&quot;要算的列&quot;].聚合函数()
+</code></pre>
+<pre><code class="language-python hljs-pending">taxis.groupby(&quot;pickup_borough&quot;)[&quot;fare&quot;].mean().round(2)
+</code></pre>
+<pre><code class="language-python hljs-pending"># 看看 groupby 对象内部：每组是原表的一部分
+g = taxis.groupby(&quot;pickup_borough&quot;)
+print(g.ngroups, &quot;组&quot;)
+print(g.size())
+g.get_group(&quot;Bronx&quot;).head(3)
+</code></pre>
+<h3>常用聚合函数</h3>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>size()</code></td>
+<td>每组<strong>行数</strong>（包括缺失值）</td>
+</tr>
+<tr>
+<td><code>count()</code></td>
+<td>每组<strong>非缺失值</strong>个数</td>
+</tr>
+<tr>
+<td><code>sum</code> / <code>mean</code> / <code>median</code> / <code>min</code> / <code>max</code> / <code>std</code></td>
+<td>常规统计</td>
+</tr>
+<tr>
+<td><code>nunique()</code></td>
+<td>不同值的个数</td>
+</tr>
+<tr>
+<td><code>first()</code> / <code>last()</code></td>
+<td>第一个 / 最后一个</td>
+</tr>
+<tr>
+<td><code>quantile(0.9)</code></td>
+<td>分位数</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">print(titanic.groupby(&quot;class&quot;)[&quot;age&quot;].size())     # 每个舱位的总人数
+print(titanic.groupby(&quot;class&quot;)[&quot;age&quot;].count())    # 其中有年龄记录的人数
+</code></pre>
+<h3>按多列分组</h3>
+<p>结果的索引是<strong>多级索引</strong>（MultiIndex），第 10 课会详细讲。加上 <code>as_index=False</code> 可以得到普通表格。</p>
+<pre><code class="language-python hljs-pending"># 泰坦尼克号：舱位 × 性别 的生还率
+titanic.groupby([&quot;class&quot;, &quot;sex&quot;])[&quot;survived&quot;].mean().round(3)
+</code></pre>
+<pre><code class="language-python hljs-pending">titanic.groupby([&quot;class&quot;, &quot;sex&quot;], as_index=False)[&quot;survived&quot;].mean().round(3)
+</code></pre>
+<p><strong>结论</strong>：头等舱女性生还率 97%，三等舱男性只有 14%。"妇女儿童优先"和"舱位"共同决定了生死——数据让历史变得具体。</p>
+<h2 id="s2">2. <code>agg</code>：一次算多个指标</h2>
+<p>推荐写法是<strong>命名聚合</strong>：<code>新列名=("原列名", "函数")</code>，结果的列名清晰可控。</p>
+<pre><code class="language-python hljs-pending">by_borough = taxis.groupby(&quot;pickup_borough&quot;).agg(
+    trips=(&quot;fare&quot;, &quot;size&quot;),
+    avg_fare=(&quot;fare&quot;, &quot;mean&quot;),
+    median_distance=(&quot;distance&quot;, &quot;median&quot;),
+    total_tips=(&quot;tip&quot;, &quot;sum&quot;),
+    zones=(&quot;pickup_zone&quot;, &quot;nunique&quot;),
+).round(2).sort_values(&quot;trips&quot;, ascending=False)
+by_borough
+</code></pre>
+<pre><code class="language-python hljs-pending"># 自定义函数：比如&quot;小费为 0 的比例&quot;、&quot;极差&quot;
+def zero_share(s):
+    return (s == 0).mean()
+
+taxis.groupby(&quot;payment&quot;).agg(
+    trips=(&quot;tip&quot;, &quot;size&quot;),
+    avg_tip=(&quot;tip&quot;, &quot;mean&quot;),
+    zero_tip_share=(&quot;tip&quot;, zero_share),
+    fare_range=(&quot;fare&quot;, lambda s: s.max() - s.min()),
+).round(3)
+</code></pre>
+<p><strong>解读</strong>：现金付款几乎 100% "零小费"——再次提醒我们：现金小费不进系统，不能据此说现金乘客不给小费。</p>
+<h3>对多列同时用多个函数</h3>
+<pre><code class="language-python hljs-pending">titanic.groupby(&quot;class&quot;)[[&quot;age&quot;, &quot;fare&quot;]].agg([&quot;mean&quot;, &quot;median&quot;, &quot;max&quot;]).round(1)
+</code></pre>
+<h2 id="s3">3. <code>transform</code>：结果和原表一样长</h2>
+<p><code>agg</code> 每组压成一行；<code>transform</code> 把组内结果<strong>广播回每一行</strong>。适用于：</p>
+<ul>
+<li>占本组的百分比</li>
+<li>和本组平均的差（"高于平均多少"）</li>
+<li>组内标准化（z-score）</li>
+<li>用本组平均 / 中位数填补缺失值</li>
+</ul>
+<p><strong>真实例子：各国医疗支出</strong>。<code>healthexp</code> 是 6 个发达国家 1970–2020 年的人均医疗支出（美元，按购买力平价）和人均预期寿命（来自 OECD）。</p>
+<pre><code class="language-python hljs-pending">health.head()
+</code></pre>
+<pre><code class="language-python hljs-pending">h = health.sort_values([&quot;Country&quot;, &quot;Year&quot;]).copy()
+h[&quot;country_avg_spend&quot;] = h.groupby(&quot;Country&quot;)[&quot;Spending_USD&quot;].transform(&quot;mean&quot;)
+h[&quot;spend_vs_first_year&quot;] = h[&quot;Spending_USD&quot;] / h.groupby(&quot;Country&quot;)[&quot;Spending_USD&quot;].transform(&quot;first&quot;)
+h[&quot;yoy_growth_pct&quot;] = h.groupby(&quot;Country&quot;)[&quot;Spending_USD&quot;].pct_change() * 100
+h.query(&quot;Year in [1970, 2000, 2020]&quot;).round(2)
+</code></pre>
+<p><strong>发现</strong>：美国人均医疗支出从 1970 年到 2020 年涨了 30 多倍，远超其他国家，但预期寿命并没有领先——这是医疗经济学里非常有名的现象。</p>
+<h3>用组内统计量填补缺失值</h3>
+<p>泰坦尼克号有 177 人缺年龄。比起用全体平均年龄填补，用"同舱位、同性别"的<strong>中位数</strong>填补更合理：</p>
+<pre><code class="language-python hljs-pending">t = titanic.copy()
+t[&quot;age_filled&quot;] = t[&quot;age&quot;].fillna(t.groupby([&quot;class&quot;, &quot;sex&quot;])[&quot;age&quot;].transform(&quot;median&quot;))
+print(&quot;填补前缺失:&quot;, t[&quot;age&quot;].isna().sum(), &quot; 填补后缺失:&quot;, t[&quot;age_filled&quot;].isna().sum())
+print(t.groupby([&quot;class&quot;, &quot;sex&quot;])[&quot;age&quot;].median())
+</code></pre>
+<h3>组内排名</h3>
+<pre><code class="language-python hljs-pending">taxis[&quot;fare_rank_in_borough&quot;] = taxis.groupby(&quot;pickup_borough&quot;)[&quot;fare&quot;].rank(ascending=False, method=&quot;first&quot;)
+taxis.loc[taxis[&quot;fare_rank_in_borough&quot;] &lt;= 2, [&quot;pickup_borough&quot;, &quot;pickup_zone&quot;, &quot;dropoff_zone&quot;, &quot;distance&quot;, &quot;fare&quot;]].sort_values(&quot;pickup_borough&quot;)
+</code></pre>
+<h2 id="s4">4. <code>filter</code>：按组的条件保留或丢弃整组</h2>
+<p>例子：只分析行程数 ≥ 50 的上车区域（样本太少的区域，平均值不可靠）。</p>
+<pre><code class="language-python hljs-pending">busy_zones = taxis.groupby(&quot;pickup_zone&quot;).filter(lambda g: len(g) &gt;= 50)
+print(taxis[&quot;pickup_zone&quot;].nunique(), &quot;个区域 →&quot;, busy_zones[&quot;pickup_zone&quot;].nunique(), &quot;个繁忙区域&quot;)
+busy_zones.groupby(&quot;pickup_zone&quot;)[&quot;tip&quot;].mean().sort_values(ascending=False).head(5).round(2)
+</code></pre>
+<h2 id="s5">5. 每组前 N 名</h2>
+<ul>
+<li><code>df.sort_values(...).groupby(...).head(n)</code>：排序后每组取前 n 行</li>
+<li><code>df.groupby(...)["列"].nlargest(n)</code>：每组最大的 n 个值</li>
+</ul>
+<pre><code class="language-python hljs-pending"># 每个区（borough）车费最高的 2 趟行程
+(taxis.sort_values(&quot;fare&quot;, ascending=False)
+      .groupby(&quot;pickup_borough&quot;)
+      .head(2)[[&quot;pickup_borough&quot;, &quot;pickup_zone&quot;, &quot;dropoff_zone&quot;, &quot;fare&quot;]]
+      .sort_values(&quot;pickup_borough&quot;))
+</code></pre>
+<h2 id="s6">6. 按时间分组</h2>
+<ul>
+<li><code>df.resample("D", on="日期列")</code>：按天 / 周（<code>W</code>）/ 月（<code>MS</code> 月初）重采样</li>
+<li><code>pd.Grouper(key="日期列", freq="W")</code>：可以和其他列一起分组</li>
+<li>也可以先用 <code>.dt</code> 取出小时、星期，再 <code>groupby</code></li>
+</ul>
+<pre><code class="language-python hljs-pending">daily = taxis.resample(&quot;D&quot;, on=&quot;pickup&quot;).agg(trips=(&quot;fare&quot;, &quot;size&quot;), revenue=(&quot;total&quot;, &quot;sum&quot;))
+daily.head(7)
+</code></pre>
+<pre><code class="language-python hljs-pending">weekly_color = taxis.groupby([pd.Grouper(key=&quot;pickup&quot;, freq=&quot;W&quot;), &quot;color&quot;])[&quot;fare&quot;].size()
+weekly_color.head(6)
+</code></pre>
+<pre><code class="language-python hljs-pending"># 每周几、每小时的平均行程数：先算每天每小时的行程数，再按 星期×小时 平均
+hourly = taxis.set_index(&quot;pickup&quot;).resample(&quot;h&quot;)[&quot;fare&quot;].size().to_frame(&quot;trips&quot;)
+hourly[&quot;weekday&quot;] = hourly.index.day_name()
+hourly[&quot;hour&quot;] = hourly.index.hour
+hourly.groupby(&quot;hour&quot;)[&quot;trips&quot;].mean().round(1).sort_values(ascending=False).head(5)
+</code></pre>
+<hr />
+<h2 id="s7">🧪 课堂练习</h2>
+<h3>练习 1：泰坦尼克号分组统计</h3>
+<ol>
+<li>每个登船港口（<code>embark_town</code>）的乘客数、生还率、平均票价，用命名聚合，列名为 <code>n</code>、<code>survival</code>、<code>avg_fare</code>，存为 <code>by_port</code>；</li>
+<li>按 <code>who</code>（man / woman / child）和 <code>class</code> 分组，计算生还率，存为 Series <code>who_class</code>。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(by_port.round(3))
+print(who_class.round(3))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert list(by_port.columns) == [&quot;n&quot;, &quot;survival&quot;, &quot;avg_fare&quot;] and by_port[&quot;n&quot;].sum() == 889
+assert np.isclose(who_class.loc[(&quot;child&quot;, &quot;First&quot;)], titanic.query(&quot;who == 'child' and `class` == 'First'&quot;)[&quot;survived&quot;].mean())
+print(&quot;✅ 练习 1 通过&quot;)
+</code></pre>
+<h3>练习 2：出租车各区占比</h3>
+<ol>
+<li>给 <code>taxis</code> 新增 <code>fare_share_in_borough</code>：每趟车费占该上车区（<code>pickup_borough</code>）全部车费的比例；</li>
+<li>新增 <code>above_borough_avg</code>：车费是否高于该区平均车费（布尔值）；</li>
+<li>统计每个区"高于本区平均"的行程比例，存为 <code>above_ratio</code>。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(above_ratio.round(3))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert np.allclose(taxis.groupby(&quot;pickup_borough&quot;)[&quot;fare_share_in_borough&quot;].sum(), 1)
+assert above_ratio.between(0, 1).all() and len(above_ratio) == taxis[&quot;pickup_borough&quot;].nunique()
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：医疗支出增长</h3>
+<p>用 <code>health</code>：</p>
+<ol>
+<li>计算每个国家 1970–2020 年间人均支出的<strong>年均复合增长率</strong>（CAGR）：<code>(最后一年 / 第一年) ** (1 / 年数) - 1</code>，存为 Series <code>cagr</code>（提示：先排序，再 <code>agg(first=..., last=..., years=...)</code> 或用 <code>apply</code>）；</li>
+<li>找出每个国家预期寿命最高的那一年，存为 DataFrame <code>best_year</code>，列为 <code>Country</code>、<code>Year</code>、<code>Life_Expectancy</code>。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print((cagr * 100).round(2).sort_values())
+best_year
+</code></pre>
+<pre><code class="language-python hljs-pending">assert cagr.idxmax() == &quot;Great Britain&quot; and len(best_year) == 6
+print(&quot;✅ 练习 3 通过&quot;)
+</code></pre>
+<h3>练习 4：只看"够样本"的区域</h3>
+<p>找出行程数 ≥ 100 的上车区域（<code>pickup_zone</code>），计算它们的平均行程距离，取最远的 3 个区域，存为 Series <code>far_zones</code>。</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+far_zones
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(far_zones) == 3 and (taxis[&quot;pickup_zone&quot;].value_counts()[far_zones.index] &gt;= 100).all()
+print(&quot;✅ 练习 4 通过&quot;)
+</code></pre>
+<hr />
+<h2 id="s8">📝 课后作业</h2>
+<h3>作业 1：小费数据深挖（50 分）</h3>
+<pre><code class="language-python hljs-pending">tips = pd.read_csv(BASE + &quot;tips.csv&quot;)
+</code></pre>
+<ol>
+<li>新增 <code>tip_pct</code>（小费占账单百分比）。按 <code>day</code> 和 <code>time</code> 分组，计算平均 <code>tip_pct</code>、平均人数、记录数（命名聚合），哪个组合最"大方"？样本量够吗？</li>
+<li>用 <code>transform</code> 新增 <code>vs_day_avg</code>：每条记录的 <code>tip_pct</code> 减去<strong>当天</strong>平均 <code>tip_pct</code>。哪条记录比当天平均高得最多？它有什么特别之处？</li>
+<li>每种 <code>size</code>（就餐人数）的平均账单和平均人均消费；人多的桌人均消费更高还是更低？</li>
+<li>用 2–3 句话写下你的发现，并指出至少一个"不能下结论"的地方。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：全球碳排放分析（50 分）</h3>
+<p>Our World in Data 的碳排放数据（每个国家每年一行）：</p>
+<pre><code class="language-python hljs-pending">co2 = pd.read_csv(&quot;https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv&quot;,
+                  usecols=[&quot;country&quot;, &quot;year&quot;, &quot;iso_code&quot;, &quot;population&quot;, &quot;gdp&quot;, &quot;co2&quot;, &quot;co2_per_capita&quot;])
+co2 = co2[co2[&quot;iso_code&quot;].notna() &amp; ~co2[&quot;iso_code&quot;].str.startswith(&quot;OWID&quot;, na=False)]   # 去掉&quot;世界&quot;&quot;亚洲&quot;等汇总行
+</code></pre>
+<ol>
+<li>新增 <code>decade</code> 列（如 1990、2000、2010），只看 1960 年以后，计算每个国家每个年代的<strong>平均年排放量</strong>；</li>
+<li>找出 2010 年代平均排放量最大的 10 个国家；</li>
+<li>对每个国家，计算 2022 年排放量占其<strong>历史最高年份排放量</strong>的比例（<code>transform("max")</code>），哪些大国已经明显"过峰"（比例 &lt; 0.8）？</li>
+<li>用 <code>filter</code> 只保留 2000 年以后<strong>每年都有数据</strong>的国家，计算它们 2000–2022 年人均排放的变化（最后一年 − 第一年），变化最大的增加和减少各 5 个国家。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<hr />
+<h2 id="s9">本课小结</h2>
+<ul>
+<li><code>groupby</code> = 拆分 → 应用 → 合并；<code>size</code> 数行、<code>count</code> 数非缺失。</li>
+<li><code>agg</code> 命名聚合：<code>新列=("原列", 函数)</code>，函数可以是字符串、自定义函数或 <code>lambda</code>。</li>
+<li><code>transform</code> 保持行数：组内占比、和组平均比较、组内填补缺失、<code>rank</code>、<code>pct_change</code>。</li>
+<li><code>filter</code> 按组条件保留整组；排序 + <code>groupby().head(n)</code> 取每组前 N。</li>
+<li>时间分组：<code>resample(on=...)</code>、<code>pd.Grouper(key=..., freq=...)</code>、<code>.dt.hour</code>。</li>
+</ul>
+<p><strong>下节课预告</strong>：多级索引、<code>stack</code> / <code>unstack</code>、透视表——把分组结果变成一目了然的报表。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) 每组的行数（包括缺失值）用：A. <code>count()</code>　B. <code>size()</code>　C. <code>nunique()</code>　D. <code>len()</code></li>
+<li>(S) 想新增一列"每笔订单占该顾客总消费的比例"，应该用：A. <code>agg</code>　B. <code>transform</code>　C. <code>filter</code>　D. <code>apply</code></li>
+<li>(T/F) <code>groupby(...).filter(lambda g: len(g) &gt;= 50)</code> 返回的行数可能比原表少。</li>
+<li>(S) 命名聚合的正确写法：A. <code>agg(total="amount.sum")</code>　B. <code>agg(total=("amount", "sum"))</code>　C. <code>agg({"total": sum})</code>　D. <code>agg("amount", "sum", name="total")</code></li>
+<li>(C) 用同舱位、同性别乘客的年龄中位数填补泰坦尼克号的缺失年龄。</li>
+<li>(C) 为什么按国家计算增长率时要先 <code>groupby("Country")</code> 再 <code>pct_change()</code>？</li>
+</ol>
+<details><summary>查看答案</summary><p>1-B；2-B；3-T；4-B；5-<code>t["age"].fillna(t.groupby(["class", "sex"])["age"].transform("median"))</code>；6-否则会用上一个国家的最后一年和下一个国家的第一年相比，算出错误的"增长率"。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L08_pandas_transform.html">&larr; 第 8 课</a><a href="L10_pandas_reshape_pivot.html">第 10 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

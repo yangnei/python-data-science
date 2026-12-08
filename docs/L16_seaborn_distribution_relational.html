@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 16 课 · Seaborn I——分布图与关系图</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L16_seaborn_distribution_relational">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" class="active" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L16_seaborn_distribution_relational.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L16_seaborn_distribution_relational.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 16 课：Seaborn I——分布图与关系图</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>说出 Seaborn 和 Matplotlib 的关系，以及 Seaborn 的核心思想：<strong>长表 + 映射</strong>（<code>x</code>、<code>y</code>、<code>hue</code>、<code>size</code>、<code>style</code>）；</li>
+<li>用 <code>histplot</code>、<code>kdeplot</code>、<code>ecdfplot</code>、<code>rugplot</code> 展示和比较分布，理解 <code>stat</code>、<code>common_norm</code>、<code>multiple</code> 等参数；</li>
+<li>用 <code>scatterplot</code>、<code>lineplot</code> 展示两个变量的关系，理解 <code>lineplot</code> 自动计算的置信区间；</li>
+<li>用 <code>displot</code>、<code>relplot</code> 做<strong>分面图</strong>（按类别拆成多个子图）；</li>
+<li>区分"坐标轴级函数"和"图形级函数"，知道怎么分别定制它们。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：Seaborn 思想 15 分钟 → 分布图 40 分钟 → 关系图 35 分钟 → 课堂练习 30 分钟</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+# —— 让图表正常显示中文（Colab 默认字体没有中文，只需运行一次）——
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # 负号正常显示
+import seaborn as sns
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+print(&quot;seaborn&quot;, sns.__version__)
+</code></pre>
+<h2 id="s1">1. 为什么用 Seaborn？</h2>
+<p>Seaborn 建立在 Matplotlib 之上，专门用来画<strong>统计图</strong>：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Matplotlib</th>
+<th>Seaborn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td>数组</td>
+<td><strong>DataFrame + 列名</strong></td>
+</tr>
+<tr>
+<td>分组上色</td>
+<td>自己写循环</td>
+<td><code>hue="列名"</code> 一个参数</td>
+</tr>
+<tr>
+<td>统计计算</td>
+<td>自己算（分箱、平均、置信区间）</td>
+<td>自动完成</td>
+</tr>
+<tr>
+<td>外观</td>
+<td>需要调</td>
+<td>默认就不错</td>
+</tr>
+<tr>
+<td>精细控制</td>
+<td>✅ 强</td>
+<td>通过 Matplotlib 完成</td>
+</tr>
+</tbody>
+</table>
+<p>对比一下：上节课画"三种企鹅鳍长分布"要写一个循环，Seaborn 只要一行：</p>
+<pre><code class="language-python hljs-pending">peng = sns.load_dataset(&quot;penguins&quot;)          # 等价于 pd.read_csv(&quot;.../penguins.csv&quot;)
+sns.histplot(data=peng, x=&quot;flipper_length_mm&quot;, hue=&quot;species&quot;)
+plt.show()
+</code></pre>
+<h3>Seaborn 的核心：把列"映射"到视觉元素</h3>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>映射到</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x</code>、<code>y</code></td>
+<td>位置</td>
+<td><code>x="bill_length_mm"</code></td>
+</tr>
+<tr>
+<td><code>hue</code></td>
+<td>颜色</td>
+<td><code>hue="species"</code></td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td>点的大小</td>
+<td><code>size="body_mass_g"</code></td>
+</tr>
+<tr>
+<td><code>style</code></td>
+<td>点的形状 / 线型</td>
+<td><code>style="sex"</code></td>
+</tr>
+<tr>
+<td><code>col</code>、<code>row</code></td>
+<td>拆成多个子图（只有图形级函数有）</td>
+<td><code>col="island"</code></td>
+</tr>
+</tbody>
+</table>
+<p>数据需要是<strong>长表</strong>（每行一个观测）——第 10 课学的 <code>melt</code> 在这里非常有用。</p>
+<h2 id="s2">2. 分布图</h2>
+<h3>2.1 直方图 <code>histplot</code></h3>
+<p>重要参数：</p>
+<ul>
+<li><code>bins</code> / <code>binwidth</code>：箱数 / 箱宽</li>
+<li><code>stat</code>：<code>"count"</code>（默认）、<code>"percent"</code>、<code>"density"</code>（面积为 1）、<code>"probability"</code></li>
+<li><code>multiple</code>：多组时怎么摆——<code>"layer"</code>（叠加）、<code>"stack"</code>（堆叠）、<code>"dodge"</code>（并排）、<code>"fill"</code>（填满，看比例）</li>
+<li><code>common_norm=False</code>：每组单独归一化（组的人数差别大时很重要）</li>
+<li><code>kde=True</code>：加一条平滑曲线</li>
+<li><code>log_scale=True</code>：对数坐标</li>
+</ul>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(2, 2, figsize=(13, 8))
+for ax, m in zip(axes.flat, [&quot;layer&quot;, &quot;stack&quot;, &quot;dodge&quot;, &quot;fill&quot;]):
+    sns.histplot(data=peng, x=&quot;body_mass_g&quot;, hue=&quot;species&quot;, multiple=m, bins=20, ax=ax)
+    ax.set_title(f'multiple=&quot;{m}&quot;')
+plt.tight_layout()
+plt.show()
+</code></pre>
+<p><strong>真实例子：钻石价格</strong>（约 54,000 颗钻石的价格、克拉、切工、颜色、净度）。价格跨度很大（几百到近 2 万美元），用对数坐标看得更清楚。</p>
+<pre><code class="language-python hljs-pending">diamonds = sns.load_dataset(&quot;diamonds&quot;)
+print(diamonds.shape)
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 4))
+sns.histplot(data=diamonds, x=&quot;price&quot;, ax=axes[0])
+axes[0].set_title(&quot;普通坐标：极度右偏&quot;)
+sns.histplot(data=diamonds, x=&quot;price&quot;, log_scale=True, kde=True, ax=axes[1])
+axes[1].set_title(&quot;对数坐标：出现两个「峰」&quot;)
+plt.show()
+</code></pre>
+<h3>2.2 核密度估计 <code>kdeplot</code></h3>
+<p>KDE 用一条<strong>平滑曲线</strong>估计分布的形状，比直方图更适合<strong>叠加比较多个组</strong>。</p>
+<ul>
+<li><code>bw_adjust</code>：平滑程度（越小越"抖"，越大越平滑）</li>
+<li><code>fill=True</code>：填充</li>
+<li><code>common_norm=False</code>：每组曲线下面积都是 1</li>
+</ul>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 3, figsize=(16, 4))
+for ax, bw in zip(axes, [0.3, 1, 3]):
+    sns.kdeplot(data=peng, x=&quot;flipper_length_mm&quot;, hue=&quot;species&quot;, fill=True, bw_adjust=bw, ax=ax)
+    ax.set_title(f&quot;bw_adjust = {bw}&quot;)
+plt.tight_layout()
+plt.show()
+</code></pre>
+<p><strong>真实例子：钻石切工等级越高，价格越高吗？</strong></p>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(10, 4.5))
+sns.kdeplot(data=diamonds, x=&quot;price&quot;, hue=&quot;cut&quot;, log_scale=True, common_norm=False, ax=ax)
+ax.set_title(&quot;意外：最好的切工（Ideal）反而集中在低价区&quot;)
+plt.show()
+</code></pre>
+<p>这是一个经典的<strong>辛普森悖论</strong>式陷阱：Ideal 切工的钻石往往<strong>克拉更小</strong>，而克拉才是决定价格的最主要因素。比较价格之前，要先控制克拉数（下面会用散点图验证）。</p>
+<h3>2.3 经验累积分布 <code>ecdfplot</code></h3>
+<p>ECDF 回答："有多大比例的数据 ≤ x？" 它不需要选择箱数或带宽，<strong>没有任何调参</strong>，比较多组时非常清楚。</p>
+<pre><code class="language-python hljs-pending">taxis = sns.load_dataset(&quot;taxis&quot;)
+fig, ax = plt.subplots(figsize=(9, 4.5))
+sns.ecdfplot(data=taxis, x=&quot;distance&quot;, hue=&quot;color&quot;, ax=ax)
+ax.set(xlim=(0, 15), title=&quot;绿色出租车的行程更长：一半行程超过约 2 英里&quot;, xlabel=&quot;距离（英里）&quot;, ylabel=&quot;累计比例&quot;)
+ax.axhline(0.5, color=&quot;gray&quot;, linestyle=&quot;:&quot;)
+plt.show()
+</code></pre>
+<h3>2.4 二维分布</h3>
+<p>两个数值变量的分布：<code>histplot(x=, y=)</code> 画二维直方图（热力格子），<code>kdeplot(x=, y=)</code> 画等高线。点很多时（几万个）比散点图更清楚。</p>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+sns.histplot(data=diamonds, x=&quot;carat&quot;, y=&quot;price&quot;, bins=60, log_scale=(False, True), cmap=&quot;mako&quot;, ax=axes[0])
+axes[0].set_title(&quot;二维直方图：克拉 vs 价格&quot;)
+sns.kdeplot(data=peng, x=&quot;bill_length_mm&quot;, y=&quot;bill_depth_mm&quot;, hue=&quot;species&quot;, ax=axes[1])
+axes[1].set_title(&quot;二维 KDE：三种企鹅的嘴峰形状&quot;)
+plt.show()
+</code></pre>
+<h3>2.5 图形级函数 <code>displot</code>：一键分面</h3>
+<p><code>displot</code> 能做上面所有分布图（<code>kind="hist"/"kde"/"ecdf"</code>），并支持 <code>col</code> / <code>row</code> 拆子图。</p>
+<pre><code class="language-python hljs-pending">g = sns.displot(data=peng, x=&quot;flipper_length_mm&quot;, hue=&quot;sex&quot;, col=&quot;species&quot;,
+                kind=&quot;kde&quot;, fill=True, height=3.5, aspect=1.1)
+g.set_axis_labels(&quot;鳍长（mm）&quot;, &quot;密度&quot;)
+g.set_titles(&quot;{col_name}&quot;)
+g.figure.suptitle(&quot;每种企鹅里，雄性的鳍都更长&quot;, y=1.05)
+plt.show()
+</code></pre>
+<h2 id="s3">3. 关系图</h2>
+<h3>3.1 散点图 <code>scatterplot</code></h3>
+<pre><code class="language-python hljs-pending">mpg = sns.load_dataset(&quot;mpg&quot;).dropna()
+fig, ax = plt.subplots(figsize=(9, 5.5))
+sns.scatterplot(data=mpg, x=&quot;horsepower&quot;, y=&quot;mpg&quot;, hue=&quot;origin&quot;, size=&quot;weight&quot;,
+                sizes=(20, 200), alpha=0.6, ax=ax)
+ax.set(title=&quot;马力越大越费油；日本车集中在小马力、高油耗效率区&quot;, xlabel=&quot;马力&quot;, ylabel=&quot;油耗（mpg）&quot;)
+ax.legend(bbox_to_anchor=(1.02, 1), loc=&quot;upper left&quot;)
+plt.show()
+</code></pre>
+<p><strong>回到钻石问题</strong>：控制克拉数之后，切工好的钻石确实更贵吗？</p>
+<pre><code class="language-python hljs-pending">sub = diamonds[diamonds[&quot;carat&quot;].between(0.9, 1.1)]
+fig, axes = plt.subplots(1, 2, figsize=(15, 5))
+sns.scatterplot(data=diamonds.sample(5000, random_state=0), x=&quot;carat&quot;, y=&quot;price&quot;, hue=&quot;cut&quot;,
+                alpha=0.5, s=10, ax=axes[0])
+axes[0].set(yscale=&quot;log&quot;, title=&quot;价格主要由克拉决定&quot;)
+sns.kdeplot(data=sub, x=&quot;price&quot;, hue=&quot;cut&quot;, common_norm=False, ax=axes[1])
+axes[1].set_title(&quot;只看 0.9–1.1 克拉：切工越好，价格分布越靠右&quot;)
+plt.show()
+</code></pre>
+<h3>3.2 折线图 <code>lineplot</code>：自动聚合 + 置信区间</h3>
+<p>当同一个 x 有<strong>多个 y 值</strong>时，<code>lineplot</code> 会自动画出<strong>平均值</strong>的线，以及 <strong>95% 置信区间</strong>的阴影（用 bootstrap 计算，第 4 课讲过）。</p>
+<ul>
+<li><code>errorbar=("ci", 95)</code>：置信区间（默认）</li>
+<li><code>errorbar="sd"</code>：标准差（描述数据离散程度）</li>
+<li><code>errorbar=None</code>：不画</li>
+<li><code>estimator="median"</code>：改用中位数</li>
+</ul>
+<p><strong>真实例子：航班乘客数</strong>。每年 12 个月，<code>lineplot</code> 自动算每年平均：</p>
+<pre><code class="language-python hljs-pending">flights = sns.load_dataset(&quot;flights&quot;)
+fig, axes = plt.subplots(1, 2, figsize=(15, 4.5))
+sns.lineplot(data=flights, x=&quot;year&quot;, y=&quot;passengers&quot;, ax=axes[0])
+axes[0].set_title(&quot;年均乘客数（阴影 = 95% 置信区间）&quot;)
+sns.lineplot(data=flights, x=&quot;year&quot;, y=&quot;passengers&quot;, errorbar=&quot;sd&quot;, ax=axes[1])
+axes[1].set_title(&quot;阴影 = ±1 个标准差（反映月份间的波动）&quot;)
+plt.show()
+</code></pre>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(11, 5))
+sns.lineplot(data=flights, x=&quot;month&quot;, y=&quot;passengers&quot;, hue=&quot;year&quot;, palette=&quot;viridis&quot;, marker=&quot;o&quot;, ax=ax)
+ax.set_title(&quot;每一年都在 7、8 月达到高峰&quot;)
+ax.legend(ncol=2, bbox_to_anchor=(1.02, 1), loc=&quot;upper left&quot;)
+plt.show()
+</code></pre>
+<p><strong>真实例子：脑成像实验（fMRI）</strong>。<code>fmri</code> 数据集记录了 14 名受试者在两种刺激下，大脑两个区域的信号随时间的变化。同一时间点有 14 个人的数据，<code>lineplot</code> 会自动算平均和置信区间：</p>
+<pre><code class="language-python hljs-pending">fmri = sns.load_dataset(&quot;fmri&quot;)
+print(fmri.head())
+fig, ax = plt.subplots(figsize=(10, 5))
+sns.lineplot(data=fmri, x=&quot;timepoint&quot;, y=&quot;signal&quot;, hue=&quot;event&quot;, style=&quot;region&quot;, ax=ax)
+ax.set(title=&quot;刺激（stim）后约 5 秒信号达到峰值，顶叶（parietal）反应更强&quot;, xlabel=&quot;时间点（秒）&quot;, ylabel=&quot;信号&quot;)
+plt.show()
+</code></pre>
+<h3>3.3 图形级函数 <code>relplot</code>：关系图 + 分面</h3>
+<p><code>relplot(kind="scatter"/"line", col=, row=)</code></p>
+<pre><code class="language-python hljs-pending">health = sns.load_dataset(&quot;healthexp&quot;)
+g = sns.relplot(data=health, x=&quot;Spending_USD&quot;, y=&quot;Life_Expectancy&quot;, hue=&quot;Country&quot;,
+                kind=&quot;line&quot;, sort=False, marker=&quot;o&quot;, markersize=3, height=5, aspect=1.4)
+g.set_axis_labels(&quot;人均医疗支出（美元）&quot;, &quot;预期寿命（岁）&quot;)
+g.figure.suptitle(&quot;花得更多 ≠ 活得更久：美国是明显的例外&quot;, y=1.02)
+plt.show()
+</code></pre>
+<pre><code class="language-python hljs-pending">g = sns.relplot(data=taxis, x=&quot;distance&quot;, y=&quot;fare&quot;, col=&quot;pickup_borough&quot;, col_wrap=2,
+                hue=&quot;payment&quot;, alpha=0.4, height=3.5, aspect=1.3)
+g.set(xlim=(0, 25), ylim=(0, 90))
+g.set_titles(&quot;上车区：{col_name}&quot;)
+plt.show()
+</code></pre>
+<h2 id="s4">4. 坐标轴级 vs 图形级函数</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>坐标轴级（axes-level）</th>
+<th>图形级（figure-level）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>例子</td>
+<td><code>histplot</code>、<code>kdeplot</code>、<code>scatterplot</code>、<code>lineplot</code></td>
+<td><code>displot</code>、<code>relplot</code>、<code>catplot</code>、<code>jointplot</code>、<code>pairplot</code></td>
+</tr>
+<tr>
+<td>画在哪里</td>
+<td>一个 <code>ax</code> 上，可以 <code>ax=</code> 指定</td>
+<td>自己创建整张图</td>
+</tr>
+<tr>
+<td>分面 <code>col</code>/<code>row</code></td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>控制大小</td>
+<td><code>plt.subplots(figsize=...)</code></td>
+<td><code>height=</code>、<code>aspect=</code></td>
+</tr>
+<tr>
+<td>设标题 / 轴标签</td>
+<td><code>ax.set(...)</code></td>
+<td><code>g.set_axis_labels</code>、<code>g.set_titles</code>、<code>g.figure.suptitle</code></td>
+</tr>
+<tr>
+<td>返回</td>
+<td><code>Axes</code></td>
+<td><code>FacetGrid</code> 等对象（<code>g.axes</code> 是子图数组）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>经验</strong>：要和其他图拼在一起 → 坐标轴级；要按类别拆子图 → 图形级。</p>
+<hr />
+<h2 id="s5">🧪 课堂练习</h2>
+<h3>练习 1：分布对比</h3>
+<p>用 <code>tips = sns.load_dataset("tips")</code>：</p>
+<ol>
+<li>画 <code>total_bill</code> 的直方图，按 <code>time</code>（Lunch / Dinner）上色，<code>stat="density"</code>、<code>common_norm=False</code>，加 KDE 曲线；</li>
+<li>画 <code>tip</code> 的 ECDF，按 <code>day</code> 上色；</li>
+<li>两张图左右并排，各有标题。你的结论是什么？</li>
+</ol>
+<pre><code class="language-python hljs-pending">tips = sns.load_dataset(&quot;tips&quot;)
+# TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>练习 2：用 <code>displot</code> 分面</h3>
+<p>用 <code>diamonds</code>，画 <code>displot</code>：x 是 <code>price</code>（对数坐标），<code>kind="hist"</code>，按 <code>color</code>（钻石颜色等级 D–J）分 7 个子图（<code>col="color", col_wrap=4</code>），每个子图高 2.5。总标题写出你的发现（提示：D 是最好的颜色）。</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>练习 3：关系图</h3>
+<p>用 <code>mpg</code>：</p>
+<ol>
+<li>画 <code>lineplot</code>：x 是 <code>model_year</code>，y 是 <code>mpg</code>，按 <code>origin</code> 上色，显示 95% 置信区间。标题写结论；</li>
+<li>画 <code>relplot</code>：x 是 <code>weight</code>，y 是 <code>acceleration</code>，按 <code>cylinders</code> 上色、按 <code>origin</code> 分列。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<hr />
+<h2 id="s6">📝 课后作业</h2>
+<h3>作业 1：钻石定价分析（50 分）</h3>
+<p>你在一家珠宝电商做数据分析，老板问："钻石的价格由什么决定？"请用 Seaborn 回答（至少 4 张图）：</p>
+<ol>
+<li>价格的整体分布（选择合适的坐标和图表类型）；</li>
+<li>克拉和价格的关系（点太多，考虑二维直方图或抽样 + 透明度）；</li>
+<li>控制克拉数（例如只看 0.95–1.05 克拉）后，<code>cut</code>、<code>color</code>、<code>clarity</code> 分别对价格有什么影响？（KDE 或 ECDF，<code>common_norm=False</code>）</li>
+<li>用 <code>relplot</code> 分面展示：不同 <code>clarity</code> 下，克拉 vs 价格的关系；</li>
+<li>写一段 100 字左右的结论给老板（不要用术语）。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：世界发展趋势（50 分）</h3>
+<p>用 OWID 碳排放数据（第 14 课作业用过）或你自己的数据：</p>
+<ol>
+<li>选 6–8 个国家，用 <code>relplot(kind="line")</code> 画人均 GDP（<code>gdp / population</code>）和人均排放的关系随时间的轨迹（<code>sort=False</code>，类似上面医疗支出的图）；</li>
+<li>用 <code>displot</code> 画 2022 年各国人均排放的分布（对数坐标），并标出中国、美国、加拿大、印度的位置（<code>ax.axvline</code> + 文字）；</li>
+<li>两张图都要有结论式标题。你看到了"环境库兹涅茨曲线"（先升后降）吗？</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<hr />
+<h2 id="s7">本课小结</h2>
+<ul>
+<li>Seaborn = DataFrame + 列名映射（<code>x</code>、<code>y</code>、<code>hue</code>、<code>size</code>、<code>style</code>），自动完成统计计算。</li>
+<li>分布：<code>histplot</code>（<code>stat</code>、<code>multiple</code>、<code>common_norm</code>、<code>log_scale</code>）、<code>kdeplot</code>（<code>bw_adjust</code>、<code>fill</code>）、<code>ecdfplot</code>（无需调参）、二维 <code>histplot</code> / <code>kdeplot</code>。</li>
+<li>关系：<code>scatterplot</code>；<code>lineplot</code> 自动聚合并画置信区间（<code>errorbar=</code>）。</li>
+<li>图形级 <code>displot</code> / <code>relplot</code> 支持 <code>col</code>、<code>row</code> 分面，用 <code>height</code>、<code>aspect</code> 控制大小。</li>
+<li>比较之前先想"有没有混杂因素"（钻石的切工 vs 克拉）。</li>
+</ul>
+<p><strong>下节课预告</strong>：Seaborn II——类别数据的图（柱状、计数、箱线、小提琴）、联合分布图、配对图、热力图，以及主题和配色定制。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) 按物种分别上色，参数是：A. <code>color=</code>　B. <code>hue=</code>　C. <code>style=</code>　D. <code>col=</code></li>
+<li>(S) 两组人数差别很大时比较分布形状，<code>histplot</code> 应设置：A. <code>multiple="stack"</code>　B. <code>common_norm=False</code>　C. <code>kde=False</code>　D. <code>bins=5</code></li>
+<li>(T/F) <code>lineplot</code> 遇到同一个 x 有多个 y 时，会画平均值和 95% 置信区间。</li>
+<li>(S) 能使用 <code>col=</code> 分面的函数是：A. <code>histplot</code>　B. <code>scatterplot</code>　C. <code>relplot</code>　D. <code>kdeplot</code></li>
+<li>(C) 为什么"Ideal 切工的钻石价格反而偏低"？应该怎么正确比较？</li>
+<li>(C) ECDF 图相比直方图有什么优点？</li>
+</ol>
+<details><summary>查看答案</summary><p>1-B；2-B；3-T；4-C（以及 displot、catplot）；5-Ideal 切工的钻石普遍克拉更小，而克拉决定价格；应控制克拉（如只比 0.9–1.1 克拉）或用模型同时考虑多个因素；6-不需要选择箱数或带宽，没有调参带来的主观性，多组比较清楚。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L15_matplotlib_charts_layout.html">&larr; 第 15 课</a><a href="L17_seaborn_categorical_advanced.html">第 17 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

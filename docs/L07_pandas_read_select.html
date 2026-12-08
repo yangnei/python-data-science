@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 7 课 · pandas I——Series、DataFrame、读取与选取数据</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L07_pandas_read_select">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" class="active" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L07_pandas_read_select.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L07_pandas_read_select.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 7 课：pandas I——Series、DataFrame、读取与选取数据</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>解释 <code>Series</code> 和 <code>DataFrame</code> 是什么，以及它们和 NumPy 数组、Python 字典的关系；</li>
+<li>用 <code>read_csv</code>（及其常用参数）、<code>read_json</code>、<code>read_html</code> 读入各种来源的真实数据；</li>
+<li>用 <code>head</code> / <code>info</code> / <code>describe</code> / <code>value_counts</code> 快速了解一份新数据；</li>
+<li>用 <code>[]</code>、<code>loc</code>、<code>iloc</code>、布尔条件、<code>query</code>、<code>isin</code>、<code>between</code> 选取行和列，设置有意义的索引。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：对象与读取 35 分钟 → 了解数据 15 分钟 → 选取与筛选 35 分钟（含泰坦尼克号案例）→ 课堂练习 35 分钟</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+pd.set_option(&quot;display.max_columns&quot;, 20)
+print(&quot;pandas&quot;, pd.__version__)
+</code></pre>
+<h2 id="s1">1. 两个核心对象</h2>
+<ul>
+<li><strong>Series</strong>：带"标签（index）"的一维数组。可以理解为"NumPy 数组 + 字典的键"。</li>
+<li><strong>DataFrame</strong>：一张表。每一列都是一个 Series，所有列共用同一个行索引（index）。</li>
+</ul>
+<pre><code class="language-python hljs-pending">s = pd.Series([3.2, 4.8, 2.1], index=[&quot;北京&quot;, &quot;上海&quot;, &quot;广州&quot;], name=&quot;GDP增速&quot;)
+print(s)
+print(s[&quot;上海&quot;], s.values, s.index.tolist())
+
+df = pd.DataFrame({
+    &quot;city&quot;: [&quot;Toronto&quot;, &quot;Waterloo&quot;, &quot;Ottawa&quot;, &quot;Montreal&quot;],
+    &quot;province&quot;: [&quot;ON&quot;, &quot;ON&quot;, &quot;ON&quot;, &quot;QC&quot;],
+    &quot;population_k&quot;: [2794, 121, 1017, 1762],
+    &quot;area_km2&quot;: [631, 64, 2790, 365],
+})
+df
+</code></pre>
+<h2 id="s2">2. 读入真实数据并"看一眼"</h2>
+<p><code>pd.read_csv</code> 可以直接读网址。我们使用 Seaborn 公开的示例数据 <strong>tips</strong>（餐厅小费记录，244 行）。</p>
+<p>拿到新数据的"三板斧"：</p>
+<ol>
+<li><code>df.head()</code> / <code>df.sample()</code>：看几行长什么样</li>
+<li><code>df.info()</code>：有多少行、每列什么类型、有没有缺失</li>
+<li><code>df.describe()</code>：数值列的统计摘要</li>
+</ol>
+<pre><code class="language-python hljs-pending">URL = &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/tips.csv&quot;
+tips = pd.read_csv(URL)
+tips.head()
+</code></pre>
+<pre><code class="language-python hljs-pending">tips.info()
+</code></pre>
+<pre><code class="language-python hljs-pending">tips.describe()
+</code></pre>
+<pre><code class="language-python hljs-pending">print(tips.shape, tips.columns.tolist())
+print(tips[&quot;day&quot;].unique())
+tips.describe(include=&quot;object&quot;)
+</code></pre>
+<h3><code>read_csv</code> 的常用参数</h3>
+<p>真实世界的 CSV 很少"刚刚好"。这些参数能解决大部分问题：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>作用</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sep</code></td>
+<td>分隔符</td>
+<td><code>sep=";"</code>（欧洲常见）、<code>sep="\t"</code></td>
+</tr>
+<tr>
+<td><code>usecols</code></td>
+<td>只读需要的列</td>
+<td><code>usecols=["date", "fare"]</code></td>
+</tr>
+<tr>
+<td><code>parse_dates</code></td>
+<td>把列解析成日期</td>
+<td><code>parse_dates=["pickup"]</code></td>
+</tr>
+<tr>
+<td><code>index_col</code></td>
+<td>指定索引列</td>
+<td><code>index_col="id"</code></td>
+</tr>
+<tr>
+<td><code>na_values</code></td>
+<td>哪些值当作缺失</td>
+<td><code>na_values=["N/A", "-", "?"]</code></td>
+</tr>
+<tr>
+<td><code>dtype</code></td>
+<td>指定类型</td>
+<td><code>dtype={"zip": str}</code>（邮编前导 0 不丢）</td>
+</tr>
+<tr>
+<td><code>nrows</code> / <code>skiprows</code></td>
+<td>只读前 n 行 / 跳过某些行</td>
+<td><code>nrows=1000</code> 先试读</td>
+</tr>
+<tr>
+<td><code>encoding</code></td>
+<td>文件编码</td>
+<td><code>encoding="gbk"</code>（中文 Windows 导出的文件）</td>
+</tr>
+<tr>
+<td><code>thousands</code></td>
+<td>千分位符号</td>
+<td><code>thousands=","</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>真实例子：纽约出租车行程</strong>。只读需要的列，并把上下车时间解析成日期：</p>
+<pre><code class="language-python hljs-pending">taxis = pd.read_csv(
+    &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/taxis.csv&quot;,
+    usecols=[&quot;pickup&quot;, &quot;dropoff&quot;, &quot;distance&quot;, &quot;fare&quot;, &quot;tip&quot;, &quot;payment&quot;, &quot;pickup_borough&quot;],
+    parse_dates=[&quot;pickup&quot;, &quot;dropoff&quot;],
+)
+taxis.info()
+</code></pre>
+<p><strong>真实例子：读 JSON</strong>。<code>pd.read_json</code> 能直接把"字典列表"格式的 JSON 读成表格——对比上节课手写循环的做法：</p>
+<pre><code class="language-python hljs-pending">flights = pd.read_json(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/flights-2k.json&quot;)
+flights[&quot;date&quot;] = pd.to_datetime(flights[&quot;date&quot;], format=&quot;%Y/%m/%d %H:%M&quot;)
+print(flights.dtypes)
+flights.head()
+</code></pre>
+<p><strong>真实例子：读网页上的表格</strong>。<code>pd.read_html</code> 能把网页里的 <code>&lt;table&gt;</code> 直接读成 DataFrame 列表（需要 <code>lxml</code>，Colab 已预装）。下面用一个小的 HTML 字符串演示，实际使用时传网址即可。</p>
+<blockquote>
+<p>读网页时请遵守网站的使用条款，不要高频抓取。</p>
+</blockquote>
+<pre><code class="language-python hljs-pending">from io import StringIO
+html = &quot;&quot;&quot;&lt;table&gt;
+&lt;tr&gt;&lt;th&gt;Province&lt;/th&gt;&lt;th&gt;Capital&lt;/th&gt;&lt;th&gt;Population (2021)&lt;/th&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Ontario&lt;/td&gt;&lt;td&gt;Toronto&lt;/td&gt;&lt;td&gt;14,223,942&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Quebec&lt;/td&gt;&lt;td&gt;Quebec City&lt;/td&gt;&lt;td&gt;8,501,833&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;British Columbia&lt;/td&gt;&lt;td&gt;Victoria&lt;/td&gt;&lt;td&gt;5,000,879&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;&quot;&quot;&quot;
+provinces = pd.read_html(StringIO(html), thousands=&quot;,&quot;)[0]
+print(provinces.dtypes)
+provinces
+</code></pre>
+<p>其他常用读取函数：<code>pd.read_excel</code>（Excel）、<code>pd.read_parquet</code>（大数据常用的列式格式，第 13 课会讲）、<code>pd.read_sql</code>（数据库）、<code>pd.read_clipboard</code>（直接读你复制的表格，本地 Jupyter 可用）。</p>
+<h2 id="s3">3. 在 DataFrame 中"导航"：选列、选行</h2>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>df["col"]</code></td>
+<td>选一列（得到 Series）</td>
+</tr>
+<tr>
+<td><code>df[["a", "b"]]</code></td>
+<td>选多列（得到 DataFrame）</td>
+</tr>
+<tr>
+<td><code>df.loc[行标签, 列标签]</code></td>
+<td><strong>按标签</strong>选取，切片<strong>包含</strong>终点</td>
+</tr>
+<tr>
+<td><code>df.iloc[行位置, 列位置]</code></td>
+<td><strong>按位置</strong>（整数）选取，切片不含终点</td>
+</tr>
+<tr>
+<td><code>df[布尔条件]</code> / <code>df.loc[布尔条件, 列]</code></td>
+<td>按条件筛选行</td>
+</tr>
+<tr>
+<td><code>df.query("条件字符串")</code></td>
+<td>用字符串写条件，更易读</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">print(tips[&quot;total_bill&quot;].head(3))
+tips[[&quot;total_bill&quot;, &quot;tip&quot;]].head(3)
+</code></pre>
+<pre><code class="language-python hljs-pending">print(tips.loc[0, &quot;tip&quot;])               # 行标签 0，列 tip
+print(tips.iloc[0, 1])                  # 第 0 行，第 1 列
+tips.loc[2:4, &quot;total_bill&quot;:&quot;sex&quot;]       # 注意：loc 切片包含 4 和 &quot;sex&quot;
+</code></pre>
+<pre><code class="language-python hljs-pending">tips.iloc[-3:, :3]                      # 最后 3 行，前 3 列
+</code></pre>
+<pre><code class="language-python hljs-pending"># 条件筛选：周末晚餐、账单超过 40 美元
+big_weekend = tips[(tips[&quot;day&quot;].isin([&quot;Sat&quot;, &quot;Sun&quot;])) &amp; (tips[&quot;total_bill&quot;] &gt; 40)]
+big_weekend
+</code></pre>
+<pre><code class="language-python hljs-pending"># 同样的筛选用 query 写
+tips.query(&quot;day in ['Sat', 'Sun'] and total_bill &gt; 40&quot;)[[&quot;total_bill&quot;, &quot;tip&quot;, &quot;size&quot;]]
+</code></pre>
+<h3>设置有意义的索引</h3>
+<p>默认索引是 0, 1, 2…。如果某一列本身就是唯一标识（比如城市名、学号），可以把它设为索引，方便 <code>loc</code> 查找。</p>
+<pre><code class="language-python hljs-pending">cities = df.set_index(&quot;city&quot;)
+print(cities.loc[&quot;Waterloo&quot;])
+print(cities.loc[[&quot;Toronto&quot;, &quot;Ottawa&quot;], &quot;population_k&quot;])
+cities.reset_index().head(2)    # 再变回普通列
+</code></pre>
+<h3>真实例子：泰坦尼克号乘客数据</h3>
+<p>1912 年泰坦尼克号 891 名乘客的记录：是否生还、舱位等级、性别、年龄、同行亲属数、票价、登船港口等。这是数据科学最经典的入门数据集之一。</p>
+<p>我们用"选取 + 筛选"回答几个问题：</p>
+<pre><code class="language-python hljs-pending">titanic = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/titanic.csv&quot;)
+titanic.head()
+</code></pre>
+<pre><code class="language-python hljs-pending"># Q1：整体生还率？女性和男性分别是多少？
+print(&quot;整体:&quot;, titanic[&quot;survived&quot;].mean().round(3))
+print(&quot;女性:&quot;, titanic.loc[titanic[&quot;sex&quot;] == &quot;female&quot;, &quot;survived&quot;].mean().round(3))
+print(&quot;男性:&quot;, titanic.loc[titanic[&quot;sex&quot;] == &quot;male&quot;, &quot;survived&quot;].mean().round(3))
+</code></pre>
+<pre><code class="language-python hljs-pending"># Q2：头等舱的儿童（&lt; 12 岁）有多少人？生还了几个？
+kids_first = titanic.query(&quot;pclass == 1 and age &lt; 12&quot;)
+print(len(kids_first), &quot;人，生还&quot;, kids_first[&quot;survived&quot;].sum(), &quot;人&quot;)
+kids_first[[&quot;sex&quot;, &quot;age&quot;, &quot;fare&quot;, &quot;survived&quot;]]
+</code></pre>
+<pre><code class="language-python hljs-pending"># Q3：票价最高的 5 位乘客是谁？他们从哪里登船？
+titanic.sort_values(&quot;fare&quot;, ascending=False).head(5)[[&quot;pclass&quot;, &quot;sex&quot;, &quot;age&quot;, &quot;fare&quot;, &quot;embark_town&quot;, &quot;alive&quot;]]
+</code></pre>
+<pre><code class="language-python hljs-pending"># Q4：年龄缺失的乘客多吗？主要在哪个舱位？
+missing_age = titanic[titanic[&quot;age&quot;].isna()]
+print(&quot;年龄缺失:&quot;, len(missing_age), &quot;人&quot;)
+print(missing_age[&quot;class&quot;].value_counts())
+</code></pre>
+<p><strong>观察</strong>："妇女和儿童优先"在数据里清楚可见；三等舱乘客的年龄缺失最多——这说明<strong>缺失本身也可能带有信息</strong>（三等舱的登记可能更粗糙），第 12 课会继续讨论。</p>
+<h3><code>between</code>、<code>isin</code>、<code>str.contains</code>：常用的筛选辅助</h3>
+<pre><code class="language-python hljs-pending">print(len(titanic[titanic[&quot;age&quot;].between(20, 30)]))           # 含两端
+print(len(titanic[titanic[&quot;embark_town&quot;].isin([&quot;Cherbourg&quot;, &quot;Queenstown&quot;])]))
+print(len(taxis[taxis[&quot;pickup_borough&quot;].str.contains(&quot;Man&quot;, na=False)]))   # na=False：缺失值当作不匹配
+</code></pre>
+<hr />
+<h2 id="s4">🧪 课堂练习</h2>
+<p>继续使用 <code>tips</code> 数据。</p>
+<h3>练习 1：数据概览</h3>
+<p>用代码回答（结果存进对应变量）：</p>
+<ol>
+<li>一共多少行 <code>n_rows</code>、多少列 <code>n_cols</code>？</li>
+<li>小费 <code>tip</code> 的平均值 <code>tip_mean</code>（保留 2 位小数）。</li>
+<li>吸烟者（<code>smoker == "Yes"</code>）的记录有多少条 <code>n_smoker</code>？</li>
+<li>哪一天的记录最多 <code>busiest_day</code>？</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(n_rows, n_cols, tip_mean, n_smoker, busiest_day)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert (n_rows, n_cols) == (244, 7) and tip_mean == 3.0
+assert n_smoker == 93 and busiest_day == &quot;Sat&quot;
+print(&quot;✅ 练习 1 通过&quot;)
+</code></pre>
+<h3>练习 2：选择与筛选</h3>
+<ol>
+<li>用 <code>iloc</code> 取出第 10 到第 14 行（共 5 行）的前 3 列，存为 <code>block</code>。</li>
+<li>找出<strong>午餐</strong>（<code>time == "Lunch"</code>）中，人数 <code>size</code> 大于等于 4 的记录，只保留 <code>total_bill</code>、<code>tip</code>、<code>size</code> 三列，存为 <code>big_lunch</code>。</li>
+<li>用 <code>query</code> 找出女性（<code>sex == "Female"</code>）且小费超过 5 美元的记录，存为 <code>generous_f</code>。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(block.shape, big_lunch.shape, generous_f.shape)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert block.shape == (5, 3) and block.index.tolist() == [10, 11, 12, 13, 14]
+assert big_lunch.shape == (9, 3) and list(big_lunch.columns) == [&quot;total_bill&quot;, &quot;tip&quot;, &quot;size&quot;]
+assert len(generous_f) == 4
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：泰坦尼克号小侦探</h3>
+<p>用 <code>titanic</code> 回答（结果存进对应变量）：</p>
+<ol>
+<li>从 Cherbourg 登船（<code>embark_town == "Cherbourg"</code>）的乘客生还率 <code>p_cherbourg</code>（保留 3 位小数）；</li>
+<li>独自出行（<code>alone == True</code>）的三等舱男性有多少人 <code>n_alone_3m</code>；</li>
+<li>票价在 50 到 100 之间（含两端）的乘客，按票价从高到低排列，取前 3 名的 <code>age</code>、<code>fare</code>、<code>class</code>，存为 <code>top_mid_fare</code>；</li>
+<li>用 <code>iloc</code> 取出第 100 行（位置）的乘客，存为 Series <code>p100</code>，并说说 TA 生还了吗？</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(p_cherbourg, n_alone_3m)
+print(top_mid_fare)
+print(p100[[&quot;sex&quot;, &quot;age&quot;, &quot;class&quot;, &quot;alive&quot;]])
+</code></pre>
+<pre><code class="language-python hljs-pending">assert p_cherbourg == 0.554 and n_alone_3m == 264
+assert len(top_mid_fare) == 3 and top_mid_fare[&quot;fare&quot;].iloc[0] &lt;= 100
+assert p100[&quot;age&quot;] == 28.0
+print(&quot;✅ 练习 3 通过&quot;)
+</code></pre>
+<h3>练习 4：出租车数据</h3>
+<p>用本课读入的 <code>taxis</code>：</p>
+<ol>
+<li>曼哈顿（<code>pickup_borough == "Manhattan"</code>）上车、用信用卡（<code>payment == "credit card"</code>）付款的行程有多少 <code>n_mc</code>；</li>
+<li>把 <code>pickup</code> 设为索引得到 <code>tx</code>，再用 <code>loc</code> 取出 2019-03-15 这一天的所有行程（提示：日期索引可以直接用 <code>tx.loc["2019-03-15"]</code>），存为 <code>day15</code>；</li>
+<li><code>day15</code> 中车费最高的行程距离是多少英里 <code>far15</code>？</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(n_mc, len(day15), far15)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert n_mc == ((taxis[&quot;pickup_borough&quot;] == &quot;Manhattan&quot;) &amp; (taxis[&quot;payment&quot;] == &quot;credit card&quot;)).sum()
+assert day15.index.min().day == 15 and day15.index.max().day == 15
+print(&quot;✅ 练习 4 通过&quot;)
+</code></pre>
+<hr />
+<h2 id="s5">📝 课后作业</h2>
+<h3>作业 1：企鹅数据初探（50 分）</h3>
+<p>读入 Seaborn 的 <strong>penguins</strong> 数据（南极帕尔默群岛 3 种企鹅的测量数据，来自 Palmer LTER 长期生态研究站）：</p>
+<pre><code class="language-python hljs-pending">peng = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv&quot;)
+</code></pre>
+<ol>
+<li>数据有多少行、列？哪些列有缺失值、各缺多少？（提示：<code>isna().sum()</code>）</li>
+<li>一共有几种企鹅（<code>species</code>）、几个岛（<code>island</code>）？每种企鹅各有多少只？每个岛上分别有哪些企鹅？</li>
+<li>找出体重最重的 5 只企鹅，显示物种、岛屿、性别、体重。</li>
+<li>找出 Biscoe 岛上、体重超过 5000 克的雄性企鹅，一共有几只？（先看看 <code>sex</code> 列里的值到底是怎么写的！）</li>
+<li>把 <code>species</code> 设为索引，用 <code>loc</code> 取出所有 Chinstrap 企鹅的嘴峰长度（<code>bill_length_mm</code>），算平均值。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：找一份你自己的数据（50 分）</h3>
+<p>到下面任一网站找一份你感兴趣的 CSV 数据（行数 ≥ 200），在 Colab 中读入，完成：</p>
+<ul>
+<li>推荐来源：<a href="https://ourworldindata.org" target="_blank" rel="noopener">Our World in Data</a>（每张图下方都有 Download → CSV）、<a href="https://www.kaggle.com/datasets" target="_blank" rel="noopener">Kaggle Datasets</a>、<a href="https://open.canada.ca" target="_blank" rel="noopener">加拿大开放数据</a>、<a href="https://open.toronto.ca" target="_blank" rel="noopener">多伦多开放数据</a>、<a href="https://data.stats.gov.cn" target="_blank" rel="noopener">国家统计局</a></li>
+<li>也可以直接用：<code>https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv</code>（各国历年碳排放）</li>
+</ul>
+<ol>
+<li>用 Markdown 写清楚：数据来源链接、每行代表什么、你关心的 3 个列是什么意思；</li>
+<li>读取时至少用到 <code>read_csv</code> 的 2 个参数（如 <code>usecols</code>、<code>parse_dates</code>、<code>na_values</code>）；</li>
+<li><code>info()</code>、<code>describe()</code>，写下你发现的 2 个"可疑"之处（缺失、异常值、类型不对……）；</li>
+<li>用 <code>loc</code> / <code>query</code> 筛选回答 2 个你感兴趣的问题。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<hr />
+<h2 id="s6">本课小结</h2>
+<ul>
+<li><code>Series</code> = 带标签的一维数组；<code>DataFrame</code> = 共享行索引的多个 Series。</li>
+<li>读取：<code>read_csv</code>（<code>usecols</code>、<code>parse_dates</code>、<code>na_values</code>、<code>dtype</code>、<code>sep</code>、<code>encoding</code>…）、<code>read_json</code>、<code>read_html</code>、<code>read_excel</code>。</li>
+<li>新数据三板斧：<code>head</code> → <code>info</code> → <code>describe</code>（再加 <code>value_counts</code>）。</li>
+<li>选取：<code>[]</code> 选列；<code>loc</code> 按标签（切片含终点）；<code>iloc</code> 按位置；布尔条件 / <code>query</code> / <code>isin</code> / <code>between</code> 筛行；<code>set_index</code> 让查找更方便。</li>
+</ul>
+<p><strong>下节课预告</strong>：pandas II——修改和新增数据、向量化的速度、日期和字符串处理、分箱。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) <code>df.loc[2:4]</code> 和 <code>df.iloc[2:4]</code>（默认整数索引）分别返回几行？A. 3 和 2　B. 2 和 3　C. 3 和 3　D. 2 和 2</li>
+<li>(S) 读取 CSV 时让 <code>"N/A"</code> 和 <code>"-"</code> 变成缺失值的参数是：A. <code>usecols</code>　B. <code>na_values</code>　C. <code>dtype</code>　D. <code>parse_dates</code></li>
+<li>(T/F) <code>df["a", "b"]</code> 可以同时选出 a、b 两列。</li>
+<li>(S) 了解新数据的类型和缺失情况，最直接的是：A. <code>df.head()</code>　B. <code>df.info()</code>　C. <code>df.describe()</code>　D. <code>df.shape</code></li>
+<li>(C) 用 <code>query</code> 写出：泰坦尼克号中头等舱、年龄小于 18 岁的乘客。</li>
+<li>(C) 读取邮编列时，为什么要写 <code>dtype={"zip": str}</code>？</li>
+</ol>
+<details><summary>查看答案</summary><p>1-A（loc 含终点）；2-B；3-F（要写 <code>df[["a", "b"]]</code>）；4-B；5-<code>titanic.query("pclass == 1 and age &lt; 18")</code>；6-否则会被读成数字，丢失前导 0（如 <code>02134</code> 变成 <code>2134</code>）。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L06_toolbox_regex_logging_testing.html">&larr; 第 6 课</a><a href="L08_pandas_transform.html">第 8 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

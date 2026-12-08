@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 12 课 · 数据清洗 I——缺失值、重复值、错误值与异常值</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L12_cleaning_missing_duplicates">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" class="active" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L12_cleaning_missing_duplicates.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L12_cleaning_missing_duplicates.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 12 课：数据清洗 I——缺失值、重复值、错误值与异常值</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>系统地"体检"一份数据：缺失、重复、类型错误、取值不一致、异常值；</li>
+<li>识别各种伪装的缺失值（<code>"N/A"</code>、<code>"-"</code>、<code>-999</code>、空字符串），统一转成 <code>NaN</code>；</li>
+<li>根据场景选择缺失值处理策略：删除、填常数、填统计量、按组填补，并说明理由；</li>
+<li>找出并处理重复记录（完全重复、按关键列重复）；</li>
+<li>用 <code>to_numeric</code> / <code>to_datetime</code> 修正类型，用字符串方法统一类别；</li>
+<li>用 IQR 和 z-score 找异常值，区分"错误"和"真实的极端值"。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：数据体检 15 分钟 → 缺失值 35 分钟 → 重复值 15 分钟 → 类型与类别 15 分钟 → 异常值 15 分钟 → 课堂练习 25 分钟</p>
+<blockquote>
+<p>一句老话：数据科学家 80% 的时间在清洗数据。清洗不是"把数据弄干净"这么简单，每个决定都会影响结论，所以<strong>每一步都要能说出理由</strong>。</p>
+</blockquote>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+pd.set_option(&quot;display.max_columns&quot;, 30)
+BASE = &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/&quot;
+</code></pre>
+<h2 id="s1">0. 今天的数据：一份"真实感"很强的脏数据</h2>
+<p>我们拿真实的企鹅数据，<strong>模拟</strong>一份从多个研究员手工录入、再合并起来的表格——真实项目里非常常见的情况。下面的代码故意加入了几类常见问题（这些问题是我们模拟加入的，但每一种都是现实中真会遇到的）：</p>
+<pre><code class="language-python hljs-pending">peng = pd.read_csv(BASE + &quot;penguins.csv&quot;)
+rng = np.random.default_rng(12)
+
+messy = peng.copy()
+messy.insert(0, &quot;record_id&quot;, np.arange(1001, 1001 + len(messy)))
+messy[&quot;observer&quot;] = rng.choice([&quot;Dr. Gorman&quot;, &quot;dr gorman&quot;, &quot;Gorman &quot;, &quot;K. Gorman&quot;, &quot;B. Smith&quot;], len(messy))
+messy[&quot;date&quot;] = pd.date_range(&quot;2007-11-01&quot;, periods=len(messy), freq=&quot;D&quot;).strftime(&quot;%Y-%m-%d&quot;)
+# 伪装的缺失值和录入错误
+messy[&quot;body_mass_g&quot;] = messy[&quot;body_mass_g&quot;].astype(object)
+messy.loc[[5, 40, 77], &quot;body_mass_g&quot;] = &quot;N/A&quot;
+messy.loc[[12, 150], &quot;body_mass_g&quot;] = -999
+messy.loc[[200], &quot;body_mass_g&quot;] = &quot;4,350&quot;
+messy.loc[[30], &quot;flipper_length_mm&quot;] = 2010.0          # 多打了一个 0
+messy.loc[[60, 61], &quot;island&quot;] = [&quot;biscoe&quot;, &quot;Torgersen &quot;]
+messy.loc[[90], &quot;sex&quot;] = &quot;.&quot;
+messy.loc[[100, 101, 102], &quot;date&quot;] = [&quot;2008/01/15&quot;, &quot;15-01-2008&quot;, &quot;unknown&quot;]
+# 重复记录：同一条记录被录入了两次
+messy = pd.concat([messy, messy.iloc[[3, 50, 51]]], ignore_index=True)
+messy.to_csv(&quot;penguins_messy.csv&quot;, index=False)
+print(messy.shape)
+</code></pre>
+<p>从这里开始，假装你刚收到 <code>penguins_messy.csv</code>，不知道里面有什么问题。</p>
+<h2 id="s2">1. 数据体检清单</h2>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>工具</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>形状、类型</td>
+<td><code>shape</code>、<code>dtypes</code>、<code>info()</code></td>
+</tr>
+<tr>
+<td>缺失</td>
+<td><code>isna().sum()</code>、<code>isna().mean()</code></td>
+</tr>
+<tr>
+<td>重复</td>
+<td><code>duplicated().sum()</code>、按关键列 <code>duplicated(subset=...)</code></td>
+</tr>
+<tr>
+<td>类别取值</td>
+<td><code>value_counts(dropna=False)</code>、<code>unique()</code></td>
+</tr>
+<tr>
+<td>数值范围</td>
+<td><code>describe()</code>、<code>min/max</code>、分位数</td>
+</tr>
+<tr>
+<td>类型不符</td>
+<td>数值列是 <code>object</code>？日期列是字符串？</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">df = pd.read_csv(&quot;penguins_messy.csv&quot;)
+df.info()
+</code></pre>
+<pre><code class="language-python hljs-pending">print(df.isna().sum())
+print(&quot;\n重复行:&quot;, df.duplicated().sum())
+print(&quot;\nrecord_id 重复:&quot;, df[&quot;record_id&quot;].duplicated().sum())
+</code></pre>
+<pre><code class="language-python hljs-pending">for col in [&quot;island&quot;, &quot;sex&quot;, &quot;observer&quot;]:
+    print(df[col].value_counts(dropna=False), &quot;\n&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">df.describe()
+</code></pre>
+<p><strong>体检报告</strong>（这就是你要写给同事 / 老板看的东西）：</p>
+<ol>
+<li><code>body_mass_g</code> 是 <code>object</code> 类型——里面混了文字（<code>N/A</code>）和带逗号的数字；还有 <code>-999</code> 这种"哨兵值"；</li>
+<li><code>flipper_length_mm</code> 最大值 2010，企鹅鳍长不可能 2 米，是录入错误；</li>
+<li><code>island</code> 有大小写和空格不一致；<code>sex</code> 有一个 <code>"."</code>；<code>observer</code> 同一个人有多种写法；</li>
+<li>有完全重复的行；</li>
+<li><code>date</code> 列有不同的日期格式，还有 <code>"unknown"</code>。</li>
+</ol>
+<h2 id="s3">2. 伪装的缺失值</h2>
+<p>最好在<strong>读取时</strong>就处理：<code>na_values</code> 参数告诉 pandas 哪些值算缺失。</p>
+<pre><code class="language-python hljs-pending">df = pd.read_csv(&quot;penguins_messy.csv&quot;, na_values=[&quot;N/A&quot;, &quot;.&quot;, &quot;unknown&quot;, -999, &quot;-999&quot;])
+print(df[&quot;body_mass_g&quot;].isna().sum(), df[&quot;sex&quot;].isna().sum(), df[&quot;date&quot;].isna().sum())
+print(df[&quot;body_mass_g&quot;].dtype)        # 还是 object：因为有 &quot;4,350&quot;
+</code></pre>
+<h3>修正数值类型：<code>pd.to_numeric</code></h3>
+<ul>
+<li><code>errors="coerce"</code>：转换不了的变成 NaN（<strong>先看看是哪些值转换失败，不要盲目 coerce</strong>）</li>
+</ul>
+<pre><code class="language-python hljs-pending">mass_raw = df[&quot;body_mass_g&quot;]
+mass_num = pd.to_numeric(mass_raw, errors=&quot;coerce&quot;)
+print(&quot;转换失败的原值:&quot;, mass_raw[mass_num.isna() &amp; mass_raw.notna()].tolist())
+
+df[&quot;body_mass_g&quot;] = pd.to_numeric(mass_raw.str.replace(&quot;,&quot;, &quot;&quot;, regex=False) if mass_raw.dtype == object else mass_raw,
+                                  errors=&quot;coerce&quot;)
+print(df[&quot;body_mass_g&quot;].dtype, df[&quot;body_mass_g&quot;].isna().sum())
+</code></pre>
+<h2 id="s4">3. 缺失值：先理解，再处理</h2>
+<h3>3.1 缺失有多少？在哪里？是不是"一起缺"？</h3>
+<pre><code class="language-python hljs-pending">print((df.isna().mean() * 100).round(1).sort_values(ascending=False))
+
+# 缺失的模式：哪些行同时缺多列？
+print(df.isna().sum(axis=1).value_counts().sort_index())
+df[df.isna().sum(axis=1) &gt;= 4]
+</code></pre>
+<p>有几行几乎所有测量值都缺失（其中有的还是重复录入的）——很可能那天根本没测量。这种行<strong>删掉</strong>是合理的。</p>
+<h3>3.2 处理策略</h3>
+<table>
+<thead>
+<tr>
+<th>策略</th>
+<th>代码</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>删除行</td>
+<td><code>dropna()</code>、<code>dropna(subset=[...])</code>、<code>dropna(thresh=n)</code></td>
+<td>缺失很少；或整行都没用</td>
+</tr>
+<tr>
+<td>删除列</td>
+<td><code>drop(columns=...)</code></td>
+<td>某列大部分缺失，又不重要</td>
+</tr>
+<tr>
+<td>填常数</td>
+<td><code>fillna(0)</code>、<code>fillna("Unknown")</code></td>
+<td>缺失有明确含义（例如"没有购买" = 0）</td>
+</tr>
+<tr>
+<td>填统计量</td>
+<td><code>fillna(df[col].median())</code></td>
+<td>数值列，缺失随机且不多</td>
+</tr>
+<tr>
+<td>按组填补</td>
+<td><code>groupby(...).transform("median")</code></td>
+<td>不同组差异很大时（更准）</td>
+</tr>
+<tr>
+<td>保留并标记</td>
+<td>新增 <code>col_missing</code> 列</td>
+<td>缺失本身可能有信息</td>
+</tr>
+<tr>
+<td>时间序列填补</td>
+<td><code>ffill</code>、<code>interpolate</code></td>
+<td>第 13 课</td>
+</tr>
+</tbody>
+</table>
+<p><strong>没有万能的方法</strong>。关键问题："为什么会缺？" 如果缺失与结果有关（例如病情越重越不来复诊），随便填补会带来偏差。</p>
+<pre><code class="language-python hljs-pending">clean = df.dropna(thresh=len(df.columns) - 3).copy()       # 至少要有 (总列数 - 3) 个非空值
+print(len(df), &quot;→&quot;, len(clean))
+
+# 方法对比：全体中位数 vs 按物种+性别的中位数
+overall = clean[&quot;body_mass_g&quot;].fillna(clean[&quot;body_mass_g&quot;].median())
+by_group = clean[&quot;body_mass_g&quot;].fillna(clean.groupby(&quot;species&quot;)[&quot;body_mass_g&quot;].transform(&quot;median&quot;))
+missing_rows = clean[&quot;body_mass_g&quot;].isna()
+pd.DataFrame({&quot;species&quot;: clean.loc[missing_rows, &quot;species&quot;],
+              &quot;全体中位数填补&quot;: overall[missing_rows],
+              &quot;按物种中位数填补&quot;: by_group[missing_rows]})
+</code></pre>
+<p>Gentoo 企鹅比其他两种重 1 公斤以上，用全体中位数填补会系统性地低估它们——<strong>按组填补</strong>更合理。</p>
+<pre><code class="language-python hljs-pending">clean[&quot;mass_imputed&quot;] = clean[&quot;body_mass_g&quot;].isna()           # 先标记，再填补
+clean[&quot;body_mass_g&quot;] = by_group
+clean[&quot;sex&quot;] = clean[&quot;sex&quot;].fillna(&quot;Unknown&quot;)
+print(clean[[&quot;body_mass_g&quot;, &quot;sex&quot;]].isna().sum())
+</code></pre>
+<h2 id="s5">4. 重复值</h2>
+<ul>
+<li><code>df.duplicated()</code>：完全重复的行（默认第一次出现的不算重复）</li>
+<li><code>df.duplicated(subset=["key"], keep=False)</code>：按关键列判断，<code>keep=False</code> 把所有重复的都标出来</li>
+<li><code>df.drop_duplicates(subset=..., keep="first"/"last")</code></li>
+</ul>
+<p><strong>判断标准要和业务确认</strong>：两条记录所有字段都一样，可能是重复录入；也可能是真的发生了两次（比如同一个人一天买了两杯同样的咖啡）。</p>
+<pre><code class="language-python hljs-pending">dups = clean[clean.duplicated(subset=[&quot;record_id&quot;], keep=False)].sort_values(&quot;record_id&quot;)
+dups[[&quot;record_id&quot;, &quot;species&quot;, &quot;island&quot;, &quot;body_mass_g&quot;, &quot;observer&quot;]]
+</code></pre>
+<pre><code class="language-python hljs-pending">before = len(clean)
+clean = clean.drop_duplicates(subset=[&quot;record_id&quot;], keep=&quot;first&quot;)
+print(before, &quot;→&quot;, len(clean))
+</code></pre>
+<h2 id="s6">5. 统一类别和格式</h2>
+<pre><code class="language-python hljs-pending">clean[&quot;island&quot;] = clean[&quot;island&quot;].str.strip().str.title()
+print(clean[&quot;island&quot;].value_counts())
+
+# 观察者姓名：先标准化，再用映射表统一
+obs = clean[&quot;observer&quot;].str.strip().str.lower().str.replace(&quot;.&quot;, &quot;&quot;, regex=False)
+print(obs.value_counts())
+clean[&quot;observer&quot;] = obs.replace({&quot;dr gorman&quot;: &quot;K. Gorman&quot;, &quot;gorman&quot;: &quot;K. Gorman&quot;, &quot;k gorman&quot;: &quot;K. Gorman&quot;, &quot;b smith&quot;: &quot;B. Smith&quot;})
+print(clean[&quot;observer&quot;].value_counts())
+</code></pre>
+<pre><code class="language-python hljs-pending"># 混合格式的日期：format=&quot;mixed&quot; 让 pandas 逐个推断（pandas 2.0+）
+# ⚠️ 不要随手加 dayfirst=True：它会把 &quot;2007-11-01&quot; 也按&quot;日在前&quot;理解成 1 月 11 日！
+# &quot;15-01-2008&quot; 中 15 不可能是月份，pandas 能自动识别为 1 月 15 日
+clean[&quot;date&quot;] = pd.to_datetime(clean[&quot;date&quot;], format=&quot;mixed&quot;, errors=&quot;coerce&quot;)
+print(clean[&quot;date&quot;].isna().sum(), clean[&quot;date&quot;].min(), clean[&quot;date&quot;].max())
+</code></pre>
+<h2 id="s7">6. 异常值</h2>
+<h3>常用识别方法</h3>
+<ul>
+<li><strong>业务规则</strong>：企鹅鳍长不可能超过 300 mm，年龄不可能是负数</li>
+<li><strong>IQR 法则</strong>：低于 Q1 − 1.5×IQR 或高于 Q3 + 1.5×IQR（箱线图的"须"之外）</li>
+<li><strong>z-score</strong>：离平均值超过 3 个标准差</li>
+</ul>
+<h3>处理方式</h3>
+<ul>
+<li>明确是<strong>错误</strong> → 修正（如果知道正确值）或设为 NaN</li>
+<li>是<strong>真实的极端值</strong> → 保留！（例如亿万富翁的收入、超级大单）可以考虑对数变换或分开分析</li>
+<li>不确定 → 标记出来，分析时做"包含 / 排除"两个版本对比</li>
+</ul>
+<pre><code class="language-python hljs-pending">def iqr_bounds(s, k=1.5):
+    q1, q3 = s.quantile([0.25, 0.75])
+    iqr = q3 - q1
+    return q1 - k * iqr, q3 + k * iqr
+
+lo, hi = iqr_bounds(clean[&quot;flipper_length_mm&quot;])
+print(f&quot;IQR 范围: [{lo:.1f}, {hi:.1f}]&quot;)
+clean.loc[~clean[&quot;flipper_length_mm&quot;].between(lo, hi) &amp; clean[&quot;flipper_length_mm&quot;].notna(),
+          [&quot;record_id&quot;, &quot;species&quot;, &quot;flipper_length_mm&quot;]]
+</code></pre>
+<pre><code class="language-python hljs-pending"># 2010 很可能是 201.0 多打了一个 0。知道规律可以修正，但要记录下来
+clean.loc[clean[&quot;flipper_length_mm&quot;] &gt; 1000, &quot;flipper_length_mm&quot;] /= 10
+clean[&quot;flipper_length_mm&quot;].describe()
+</code></pre>
+<h3>真实例子：出租车数据里的异常行程</h3>
+<pre><code class="language-python hljs-pending">taxis = pd.read_csv(BASE + &quot;taxis.csv&quot;, parse_dates=[&quot;pickup&quot;, &quot;dropoff&quot;])
+taxis[&quot;duration_min&quot;] = (taxis[&quot;dropoff&quot;] - taxis[&quot;pickup&quot;]).dt.total_seconds() / 60
+taxis[&quot;mph&quot;] = taxis[&quot;distance&quot;] / (taxis[&quot;duration_min&quot;] / 60)
+
+checks = {
+    &quot;距离为 0&quot;: taxis[&quot;distance&quot;] == 0,
+    &quot;时长 &lt; 1 分钟&quot;: taxis[&quot;duration_min&quot;] &lt; 1,
+    &quot;时长 &gt; 3 小时&quot;: taxis[&quot;duration_min&quot;] &gt; 180,
+    &quot;车速 &gt; 60 mph（城市里不太可能）&quot;: taxis[&quot;mph&quot;] &gt; 60,
+    &quot;总价 &lt; 车费&quot;: taxis[&quot;total&quot;] &lt; taxis[&quot;fare&quot;],
+}
+for name, mask in checks.items():
+    print(f&quot;{name:&lt;25} {mask.sum():&gt;4} 条&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">taxis[checks[&quot;车速 &gt; 60 mph（城市里不太可能）&quot;]][[&quot;pickup&quot;, &quot;dropoff&quot;, &quot;distance&quot;, &quot;duration_min&quot;, &quot;mph&quot;, &quot;fare&quot;]].head()
+</code></pre>
+<p>这些都是<strong>可疑</strong>记录：可能是 GPS 漂移、计价器操作失误，也可能是真实的特殊情况（比如乘客上车后马上取消）。分析"正常行程的平均车费"时应该排除它们，但要在报告里说明排除了多少、为什么。</p>
+<h2 id="s8">7. 把清洗过程写成函数</h2>
+<p>清洗步骤应该<strong>可重复</strong>：明天来了新数据，运行同一个函数就能得到同样干净的结果。</p>
+<pre><code class="language-python hljs-pending">def clean_penguins(path):
+    d = pd.read_csv(path, na_values=[&quot;N/A&quot;, &quot;.&quot;, &quot;unknown&quot;, -999, &quot;-999&quot;])
+    d[&quot;body_mass_g&quot;] = pd.to_numeric(d[&quot;body_mass_g&quot;].astype(str).str.replace(&quot;,&quot;, &quot;&quot;, regex=False), errors=&quot;coerce&quot;)
+    d = d.dropna(thresh=len(d.columns) - 3).drop_duplicates(subset=[&quot;record_id&quot;])
+    d[&quot;island&quot;] = d[&quot;island&quot;].str.strip().str.title()
+    d.loc[d[&quot;flipper_length_mm&quot;] &gt; 1000, &quot;flipper_length_mm&quot;] /= 10
+    d[&quot;mass_imputed&quot;] = d[&quot;body_mass_g&quot;].isna()
+    d[&quot;body_mass_g&quot;] = d[&quot;body_mass_g&quot;].fillna(d.groupby(&quot;species&quot;)[&quot;body_mass_g&quot;].transform(&quot;median&quot;))
+    d[&quot;sex&quot;] = d[&quot;sex&quot;].fillna(&quot;Unknown&quot;)
+    d[&quot;date&quot;] = pd.to_datetime(d[&quot;date&quot;], format=&quot;mixed&quot;, errors=&quot;coerce&quot;)
+    return d.reset_index(drop=True)
+
+final = clean_penguins(&quot;penguins_messy.csv&quot;)
+print(final.shape)
+final.isna().sum()
+</code></pre>
+<hr />
+<h2 id="s9">🧪 课堂练习</h2>
+<h3>练习 1：泰坦尼克号的缺失值</h3>
+<pre><code class="language-python hljs-pending">titanic = pd.read_csv(BASE + &quot;titanic.csv&quot;)
+</code></pre>
+<ol>
+<li>计算每列缺失比例，存为 Series <code>miss_pct</code>（百分比，按从高到低排序）；</li>
+<li><code>deck</code> 缺失 77%，删除这一列；<code>embark_town</code> 只缺 2 个，用众数（<code>mode()[0]</code>）填补；</li>
+<li><code>age</code> 用"按 <code>class</code> 和 <code>sex</code> 分组的中位数"填补，并新增 <code>age_missing</code> 标记列。结果存为 <code>t</code>。</li>
+</ol>
+<pre><code class="language-python hljs-pending">titanic = pd.read_csv(BASE + &quot;titanic.csv&quot;)
+# TODO: 在这里写你的代码
+...
+print(miss_pct.head(4).round(1))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert miss_pct.index[0] == &quot;deck&quot; and &quot;deck&quot; not in t.columns
+assert t[&quot;age&quot;].isna().sum() == 0 and t[&quot;age_missing&quot;].sum() == 177
+assert t[&quot;embark_town&quot;].isna().sum() == 0
+print(&quot;✅ 练习 1 通过&quot;)
+</code></pre>
+<h3>练习 2：清洗一份调查问卷</h3>
+<p>下面是一份线上问卷的导出结果（模拟数据，问题都是真实问卷里常见的）。请清洗成 <code>survey_clean</code>：</p>
+<ol>
+<li><code>age</code>：转成数字，不合理的年龄（&lt; 10 或 &gt; 100）设为 NaN；</li>
+<li><code>city</code>：去空格、统一大小写（Title Case），<code>"TO"</code>、<code>"Tor."</code> 都是 Toronto；</li>
+<li><code>satisfaction</code>：只允许 1–5 的整数，其他设为 NaN；</li>
+<li><code>email</code>：转小写、去空格，按 <code>email</code> 去重，保留<strong>最后</strong>一次提交（<code>submitted</code> 最晚的）。</li>
+</ol>
+<pre><code class="language-python hljs-pending">survey = pd.DataFrame({
+    &quot;email&quot;: [&quot;a@x.com&quot;, &quot;B@X.com &quot;, &quot;c@y.org&quot;, &quot;a@x.com&quot;, &quot;d@z.net&quot;, &quot;e@z.net&quot;],
+    &quot;submitted&quot;: pd.to_datetime([&quot;2025-03-01 10:00&quot;, &quot;2025-03-01 11:00&quot;, &quot;2025-03-02 09:00&quot;,
+                                 &quot;2025-03-03 08:00&quot;, &quot;2025-03-03 12:00&quot;, &quot;2025-03-04 15:00&quot;]),
+    &quot;age&quot;: [&quot;25&quot;, &quot;thirty&quot;, &quot;41&quot;, &quot;26&quot;, &quot;230&quot;, &quot;19&quot;],
+    &quot;city&quot;: [&quot; toronto&quot;, &quot;TO&quot;, &quot;Waterloo&quot;, &quot;Toronto&quot;, &quot;tor.&quot;, &quot;ottawa &quot;],
+    &quot;satisfaction&quot;: [5, 4, 7, 4, 3, &quot;N/A&quot;],
+})
+# TODO: 在这里写你的代码
+...
+survey_clean
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(survey_clean) == 5
+assert survey_clean.loc[survey_clean[&quot;email&quot;] == &quot;a@x.com&quot;, &quot;age&quot;].item() == 26
+assert set(survey_clean[&quot;city&quot;]) == {&quot;Toronto&quot;, &quot;Waterloo&quot;, &quot;Ottawa&quot;}
+assert survey_clean[&quot;satisfaction&quot;].isna().sum() == 2 and survey_clean[&quot;age&quot;].isna().sum() == 2
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：异常值检查</h3>
+<p>用 <code>taxis</code>：</p>
+<ol>
+<li>用 IQR 法则（k=1.5）找出 <code>fare</code> 的异常值个数 <code>n_fare_outliers</code>；</li>
+<li>用 z-score（|z| &gt; 3）找出 <code>tip</code> 的异常值个数 <code>n_tip_outliers</code>；</li>
+<li>构造 <code>taxis_ok</code>：排除距离为 0、时长不在 1–180 分钟、车速 &gt; 60 mph 的行程。比较排除前后 <code>fare</code> 的平均值。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(n_fare_outliers, n_tip_outliers, len(taxis), &quot;→&quot;, len(taxis_ok))
+print(taxis[&quot;fare&quot;].mean().round(2), &quot;→&quot;, taxis_ok[&quot;fare&quot;].mean().round(2))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert n_fare_outliers &gt; 0 and n_tip_outliers &gt; 0
+assert len(taxis_ok) &lt; len(taxis) and (taxis_ok[&quot;mph&quot;] &lt;= 60).all()
+print(&quot;✅ 练习 3 通过&quot;)
+</code></pre>
+<hr />
+<h2 id="s10">📝 课后作业</h2>
+<h3>作业 1：汽车油耗数据的清洗报告（50 分）</h3>
+<p>UCI 汽车油耗数据的<strong>原始版本</strong>和 Seaborn 里清洗过的版本不同：原始文件用空格分隔、没有表头、缺失的马力写成 <code>?</code>。</p>
+<pre><code class="language-python hljs-pending">URL = &quot;https://archive.ics.uci.edu/ml/machine-learning-databases/auto-mpg/auto-mpg.data&quot;
+cols = [&quot;mpg&quot;, &quot;cylinders&quot;, &quot;displacement&quot;, &quot;horsepower&quot;, &quot;weight&quot;, &quot;acceleration&quot;, &quot;model_year&quot;, &quot;origin&quot;, &quot;car_name&quot;]
+</code></pre>
+<ol>
+<li>用 <code>read_csv</code> 正确读入（提示：<code>sep=r"\s+"</code>、<code>header=None</code>、<code>names=cols</code>、<code>na_values="?"</code>）。如果 UCI 网站暂时打不开，用 <code>BASE + "mpg.csv"</code> 代替，并说明区别；</li>
+<li>写一份<strong>体检报告</strong>（Markdown）：缺失、重复、类型、异常（例如用 IQR 检查每个数值列）；</li>
+<li><code>origin</code> 是 1/2/3 编码，映射为 usa/europe/japan；<code>car_name</code> 中的品牌拼写错误统一（参考第 8 课）；</li>
+<li><code>horsepower</code> 的缺失值：比较"删除""全体中位数""按气缸数分组的中位数"三种处理方法对"马力平均值"的影响；</li>
+<li>把清洗过程写成函数 <code>clean_auto_mpg(url)</code>，返回干净的 DataFrame。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：你的数据，你的清洗（50 分）</h3>
+<p>继续使用第 7 课作业 2 中你自己找的数据：</p>
+<ol>
+<li>完整做一次"体检"，列出发现的所有问题；</li>
+<li>对每个问题给出处理方式<strong>和理由</strong>（写成表格：问题 / 影响行数 / 处理方式 / 理由）；</li>
+<li>把清洗过程封装成一个函数，输出干净数据并保存为 CSV；</li>
+<li>对比清洗前后某个关键指标（如平均值、行数）的变化。</li>
+</ol>
+<hr />
+<h2 id="s11">本课小结</h2>
+<ul>
+<li>先体检、写报告，再动手清洗；每个决定都要能说出理由。</li>
+<li>伪装的缺失值：读取时用 <code>na_values</code>；数字中的逗号、单位要先去掉再 <code>to_numeric</code>。</li>
+<li>缺失值：删除 / 填常数 / 填统计量 / <strong>按组填补</strong> / 标记；先问"为什么缺"。</li>
+<li>重复值：<code>duplicated(subset=..., keep=...)</code>，判断标准和业务确认。</li>
+<li>类别统一：<code>strip</code>、<code>lower/title</code>、映射表；日期：<code>to_datetime(format="mixed")</code>。</li>
+<li>异常值：业务规则、IQR、z-score；区分"错误"和"真实极端值"。</li>
+<li>清洗过程写成函数，可重复、可检查。</li>
+</ul>
+<p><strong>下节课预告</strong>：数据清洗 II——大数据集的读取技巧，以及时间序列的缺失填补（前向填充、插值）。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) <code>pd.to_numeric(s, errors="coerce")</code> 遇到无法转换的值会：A. 报错　B. 变成 0　C. 变成 NaN　D. 保持原样</li>
+<li>(S) 某列 77% 缺失且不重要，最合理的处理是：A. 用平均值填补　B. 删除这一列　C. 删除所有有缺失的行　D. 填 0</li>
+<li>(T/F) 所有异常值都应该删除。</li>
+<li>(S) 按 email 去重并保留最后一次提交：A. <code>drop_duplicates("email")</code>　B. <code>sort_values("submitted").drop_duplicates("email", keep="last")</code>　C. <code>duplicated("email")</code>　D. <code>groupby("email").first()</code></li>
+<li>(C) 写出 IQR 法则判断异常值的上下界公式。</li>
+<li>(C) 为什么用"按物种分组的中位数"填补企鹅体重，比用全体中位数好？</li>
+</ol>
+<details><summary>查看答案</summary><p>1-C；2-B；3-F（要区分错误和真实的极端值）；4-B；5-下界 Q1 − 1.5×IQR，上界 Q3 + 1.5×IQR，IQR = Q3 − Q1；6-不同物种体重差别很大，用全体中位数会系统性地低估重的物种、高估轻的物种。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L11_pandas_merge_concat.html">&larr; 第 11 课</a><a href="L13_cleaning_large_timeseries.html">第 13 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

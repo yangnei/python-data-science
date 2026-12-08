@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 1 课 · 课程导入——Colab 上手与数据科学全流程预览</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L01_course_intro">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L01_course_intro.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L01_course_intro.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 1 课：课程导入——Colab 上手与数据科学全流程预览</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>说出这门课要学什么、怎么考核，以及数据科学的基本工作流程；</li>
+<li>熟练使用 Google Colab：代码格与文本格、快捷键、运行时、安装库、上传与保存文件；</li>
+<li>跟着一个真实案例（纽约出租车行程数据）走完"读数据 → 清洗 → 分析 → 画图 → 得出结论"的全流程，知道后面每节课在流程里的位置；</li>
+<li>学会在别人写好的分析代码上"改参数、看结果"，养成边做边验证的习惯。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：课程介绍 15 分钟 → Colab 演示 25 分钟 → 全流程案例演示 45 分钟 → 课堂练习 25 分钟 → 小结 10 分钟</p>
+<blockquote>
+<p>本课的案例代码会用到后面才正式讲的工具。现在不需要看懂每一行，重点是看清楚<strong>流程</strong>和<strong>每一步在解决什么问题</strong>。</p>
+</blockquote>
+<h2 id="s1">0. 这门课学什么？</h2>
+<p>数据科学的典型流程：</p>
+<pre><code>提出问题 → 获取数据 → 清洗整理 → 探索分析 → 可视化 → 建模 → 讲故事（汇报结论）
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>课次</th>
+<th>工具</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数值计算</td>
+<td>第 2–4 课</td>
+<td>NumPy</td>
+</tr>
+<tr>
+<td>工程工具箱</td>
+<td>第 5–6 课</td>
+<td>time、datetime、csv、json、re、logging、ipytest</td>
+</tr>
+<tr>
+<td>表格分析</td>
+<td>第 7–11 课</td>
+<td>pandas</td>
+</tr>
+<tr>
+<td>数据清洗</td>
+<td>第 12–13 课</td>
+<td>pandas</td>
+</tr>
+<tr>
+<td>可视化</td>
+<td>第 14–17 课</td>
+<td>Matplotlib、Seaborn</td>
+</tr>
+<tr>
+<td>AI 应用入门</td>
+<td>第 18–19 课</td>
+<td>scikit-learn</td>
+</tr>
+<tr>
+<td>期末项目</td>
+<td>第 20 课</td>
+<td>全部</td>
+</tr>
+</tbody>
+</table>
+<p><strong>考核建议</strong>：课后作业 40% ＋ 每课小测 20% ＋ 期末项目 40%。</p>
+<h2 id="s2">1. Google Colab 快速上手</h2>
+<p>Colab 是 Google 提供的免费在线 Jupyter 笔记本，浏览器打开就能写 Python，不用安装任何软件。</p>
+<p><strong>两种格子</strong></p>
+<ul>
+<li><strong>代码格（Code）</strong>：写 Python，按 <code>Shift + Enter</code> 运行并跳到下一格</li>
+<li><strong>文本格（Text）</strong>：写 Markdown 笔记，支持标题、列表、表格、公式（例如 $E = mc^2$）</li>
+</ul>
+<p><strong>常用快捷键</strong>（先按 <code>Ctrl + M</code>，再按一个字母；Mac 用 <code>Cmd + M</code>）</p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>快捷键</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>运行当前格</td>
+<td><code>Shift + Enter</code></td>
+</tr>
+<tr>
+<td>在下方插入代码格</td>
+<td><code>Ctrl + M</code>，<code>B</code></td>
+</tr>
+<tr>
+<td>在上方插入代码格</td>
+<td><code>Ctrl + M</code>，<code>A</code></td>
+</tr>
+<tr>
+<td>删除当前格</td>
+<td><code>Ctrl + M</code>，<code>D</code></td>
+</tr>
+<tr>
+<td>代码格 ↔ 文本格</td>
+<td><code>Ctrl + M</code>，<code>M</code> / <code>Y</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>运行时（Runtime）</strong>：代码在 Google 的一台临时机器上运行。</p>
+<ul>
+<li>变量会一直保存在内存里，直到"重启运行时"；</li>
+<li>长时间不操作会自动断开，<strong>变量和上传的文件都会丢失</strong>；</li>
+<li>交作业前请用"代码执行程序 → 重启并全部运行"检查一遍，确保从头运行不报错。</li>
+</ul>
+<p><strong>保存</strong>：<code>文件 → 在云端硬盘中保存一份副本</code>，否则你的修改不会保存到自己的 Google Drive。</p>
+<pre><code class="language-python hljs-pending"># 在 Colab 中，以 ! 开头可以运行命令行命令；% 开头是&quot;魔法命令&quot;
+!python --version
+%pip list 2&gt;/dev/null | grep -i -E &quot;^(numpy|pandas|matplotlib|seaborn|scikit-learn) &quot;
+</code></pre>
+<pre><code class="language-python hljs-pending"># 查看当前目录里有什么文件（上传的文件会出现在这里）
+import os
+print(os.getcwd())
+print(os.listdir(&quot;.&quot;))
+</code></pre>
+<p><strong>上传文件的三种方式</strong></p>
+<ol>
+<li>点左侧 📁 图标，把文件拖进去（运行时断开后会消失）；</li>
+<li>用代码 <code>from google.colab import files; files.upload()</code>；</li>
+<li>挂载 Google Drive（文件长期保存）：</li>
+</ol>
+<pre><code class="language-python hljs-pending">from google.colab import drive
+drive.mount('/content/drive')
+# 之后可以读 /content/drive/MyDrive/你的文件.csv
+</code></pre>
+<blockquote>
+<p>下面两个代码格只能在 Colab 里运行，在别的环境运行会提示不可用，这是正常的。</p>
+</blockquote>
+<pre><code class="language-python hljs-pending">try:
+    from google.colab import drive   # noqa: F401
+    IN_COLAB = True
+except ImportError:
+    IN_COLAB = False
+print(&quot;在 Colab 中运行:&quot;, IN_COLAB)
+</code></pre>
+<h2 id="s3">2. 全流程案例：纽约出租车的一个月</h2>
+<p><strong>业务问题</strong>（假设你是一家出行公司的分析师）：</p>
+<ol>
+<li>纽约出租车一般跑多远、收多少钱？</li>
+<li>一天中哪几个小时最忙？</li>
+<li>乘客用什么方式付款？小费和付款方式有没有关系？</li>
+<li>哪些区域（borough）之间的行程最多？</li>
+</ol>
+<p>数据：Seaborn 公开的 <code>taxis</code> 数据集，约 6,400 条 2019 年 3 月的真实行程记录（来自纽约市出租车与豪华轿车委员会 TLC 公开数据的抽样）。</p>
+<h3>第 1 步：获取数据（第 7 课详细讲）</h3>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# —— 让图表正常显示中文（Colab 默认字体没有中文，只需运行一次）——
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # 负号正常显示
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+
+taxis = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/taxis.csv&quot;,
+                    parse_dates=[&quot;pickup&quot;, &quot;dropoff&quot;])
+print(taxis.shape)
+taxis.head()
+</code></pre>
+<h3>第 2 步：了解数据（第 7 课）</h3>
+<p>先看每列的类型和缺失情况，再看数值列的分布。</p>
+<pre><code class="language-python hljs-pending">taxis.info()
+</code></pre>
+<pre><code class="language-python hljs-pending">taxis.describe().round(2)
+</code></pre>
+<p><strong>观察</strong>：<code>distance</code> 最小值是 0、<code>fare</code> 最大值很高——可能有异常数据；<code>payment</code>、<code>pickup_zone</code> 等列有少量缺失。这些都是"清洗"阶段要处理的问题。</p>
+<h3>第 3 步：清洗数据（第 12–13 课）</h3>
+<pre><code class="language-python hljs-pending">before = len(taxis)
+taxis = taxis.dropna(subset=[&quot;payment&quot;, &quot;pickup_borough&quot;, &quot;dropoff_borough&quot;])
+taxis = taxis[(taxis[&quot;distance&quot;] &gt; 0) &amp; (taxis[&quot;fare&quot;] &gt; 0)]
+taxis[&quot;duration_min&quot;] = (taxis[&quot;dropoff&quot;] - taxis[&quot;pickup&quot;]).dt.total_seconds() / 60
+taxis = taxis[taxis[&quot;duration_min&quot;].between(1, 180)]
+print(f&quot;清洗前 {before} 行，清洗后 {len(taxis)} 行，去掉了 {before - len(taxis)} 行&quot;)
+</code></pre>
+<h3>第 4 步：构造新指标（第 2–4、8 课）</h3>
+<pre><code class="language-python hljs-pending">taxis[&quot;hour&quot;] = taxis[&quot;pickup&quot;].dt.hour
+taxis[&quot;weekday&quot;] = taxis[&quot;pickup&quot;].dt.day_name()
+taxis[&quot;speed_mph&quot;] = taxis[&quot;distance&quot;] / (taxis[&quot;duration_min&quot;] / 60)
+taxis[&quot;tip_pct&quot;] = np.where(taxis[&quot;fare&quot;] &gt; 0, taxis[&quot;tip&quot;] / taxis[&quot;fare&quot;] * 100, np.nan)
+taxis[[&quot;distance&quot;, &quot;duration_min&quot;, &quot;speed_mph&quot;, &quot;fare&quot;, &quot;tip&quot;, &quot;tip_pct&quot;]].describe().round(1)
+</code></pre>
+<h3>第 5 步：分析（第 9–11 课）</h3>
+<p><strong>问题 1：一般跑多远、收多少钱？</strong> 用中位数比平均数更稳（不受极端值影响）。</p>
+<pre><code class="language-python hljs-pending">print(&quot;行程距离中位数:&quot;, taxis[&quot;distance&quot;].median(), &quot;英里&quot;)
+print(&quot;行程时长中位数:&quot;, round(taxis[&quot;duration_min&quot;].median(), 1), &quot;分钟&quot;)
+print(&quot;车费中位数: $&quot;, taxis[&quot;fare&quot;].median())
+</code></pre>
+<p><strong>问题 2：哪几个小时最忙？</strong></p>
+<pre><code class="language-python hljs-pending">by_hour = taxis.groupby(&quot;hour&quot;).agg(trips=(&quot;fare&quot;, &quot;size&quot;), avg_speed=(&quot;speed_mph&quot;, &quot;mean&quot;)).round(1)
+by_hour.sort_values(&quot;trips&quot;, ascending=False).head(5)
+</code></pre>
+<p><strong>问题 3：付款方式和小费</strong></p>
+<pre><code class="language-python hljs-pending">taxis.groupby(&quot;payment&quot;).agg(trips=(&quot;fare&quot;, &quot;size&quot;),
+                             avg_tip=(&quot;tip&quot;, &quot;mean&quot;),
+                             median_tip_pct=(&quot;tip_pct&quot;, &quot;median&quot;)).round(2)
+</code></pre>
+<p><strong>发现</strong>：现金付款几乎没有记录到小费——这不一定是乘客不给，而是<strong>现金小费通常不会被系统记录</strong>。这是一个很好的提醒：解读数据前要了解数据是怎么产生的。</p>
+<p><strong>问题 4：区域之间的流向</strong></p>
+<pre><code class="language-python hljs-pending">pd.crosstab(taxis[&quot;pickup_borough&quot;], taxis[&quot;dropoff_borough&quot;], margins=True)
+</code></pre>
+<h3>第 6 步：可视化（第 14–17 课）</h3>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 3, figsize=(16, 4))
+
+by_hour[&quot;trips&quot;].plot(kind=&quot;bar&quot;, ax=axes[0], color=&quot;steelblue&quot;)
+axes[0].set(title=&quot;每小时出发的行程数&quot;, xlabel=&quot;小时&quot;, ylabel=&quot;行程数&quot;)
+
+sns.histplot(data=taxis, x=&quot;fare&quot;, bins=40, ax=axes[1])
+axes[1].set(title=&quot;车费分布&quot;, xlabel=&quot;车费 ($)&quot;, xlim=(0, 80))
+
+sns.scatterplot(data=taxis.sample(1500, random_state=0), x=&quot;distance&quot;, y=&quot;fare&quot;,
+                hue=&quot;color&quot;, alpha=0.6, ax=axes[2])
+axes[2].set(title=&quot;距离 vs 车费&quot;, xlabel=&quot;距离 (英里)&quot;, ylabel=&quot;车费 ($)&quot;)
+plt.tight_layout()
+plt.show()
+</code></pre>
+<blockquote>
+<p>小提示：Colab 默认字体不支持中文，所以第 1 步里我们先下载了一个中文字体（<code>NotoSansSC</code>）。以后凡是要画带中文的图，都先运行那段代码。</p>
+</blockquote>
+<h3>第 7 步：简单建模（第 18–19 课）</h3>
+<p>车费和距离几乎是直线关系。用一条直线拟合，就能"预测"一段行程大概多少钱。</p>
+<pre><code class="language-python hljs-pending">slope, intercept = np.polyfit(taxis[&quot;distance&quot;], taxis[&quot;fare&quot;], deg=1)
+print(f&quot;车费 ≈ {intercept:.2f} + {slope:.2f} × 距离&quot;)
+for d in [1, 3, 10]:
+    print(f&quot;  {d} 英里大约 ${intercept + slope * d:.2f}&quot;)
+</code></pre>
+<h3>第 8 步：讲结论</h3>
+<p>一份好的结论应该<strong>回答最初的问题、给出数字、指出局限</strong>：</p>
+<ul>
+<li>典型行程约 1.6 英里、10 分钟左右，车费中位数约 9 美元；</li>
+<li>傍晚 6–7 点最忙，凌晨最少，平均车速在高峰期明显下降；</li>
+<li>刷卡乘客的小费中位数约为车费的 20%+；现金小费没有被记录，不能直接比较；</li>
+<li>绝大多数行程发生在曼哈顿内部。</li>
+<li>局限：只有一个月的抽样数据，不能代表全年；没有天气、节假日等信息。</li>
+</ul>
+<hr />
+<h2 id="s4">🧪 课堂练习</h2>
+<p>这节课的练习重点是<strong>熟悉 Colab，以及学会"改一点、跑一下、看变化"</strong>。</p>
+<h3>练习 1：Colab 操作</h3>
+<ol>
+<li>在本格下方插入一个<strong>文本格</strong>，写一个三级标题"我的笔记"，下面用列表写出今天学到的 3 件事；</li>
+<li>在它下方插入一个<strong>代码格</strong>，打印 <code>taxis</code> 一共有多少行；</li>
+<li>把这个代码格移动到"第 2 步"后面，再移回来（单元格右上角的箭头）。</li>
+</ol>
+<h3>练习 2：改参数，看结果</h3>
+<p>在下面的代码格中：</p>
+<ol>
+<li>把 <code>color</code> 换成 <code>"green"</code>，看看绿色出租车（主要服务曼哈顿以外的区域）的车费中位数和距离中位数有什么不同；</li>
+<li>把条件改成只看<strong>周末</strong>的行程（<code>weekday</code> 是 <code>"Saturday"</code> 或 <code>"Sunday"</code>），最忙的小时变了吗？</li>
+</ol>
+<pre><code class="language-python hljs-pending">color = &quot;yellow&quot;
+sub = taxis[taxis[&quot;color&quot;] == color]
+print(color, &quot;行程数:&quot;, len(sub), &quot; 距离中位数:&quot;, sub[&quot;distance&quot;].median(), &quot; 车费中位数:&quot;, sub[&quot;fare&quot;].median())
+
+weekend = taxis[taxis[&quot;weekday&quot;].isin([&quot;Saturday&quot;, &quot;Sunday&quot;])]
+print(&quot;周末最忙的 3 个小时:&quot;, weekend[&quot;hour&quot;].value_counts().head(3).index.tolist())
+print(&quot;全周最忙的 3 个小时:&quot;, taxis[&quot;hour&quot;].value_counts().head(3).index.tolist())
+</code></pre>
+<h3>练习 3：提出你的问题</h3>
+<p>看看 <code>taxis</code> 的列名，再提出 <strong>2 个</strong>你觉得有意思、可以用这份数据回答的问题，写在下面的文本格里。（比如："从机场出发的行程是不是更贵？"）选一个问题，试着模仿上面的代码回答它，不会写的部分先用文字描述思路。</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<p><em>在这里写你的问题和思路：</em></p>
+<p>1.
+2.</p>
+<hr />
+<h2 id="s5">📝 课后作业</h2>
+<h3>作业 1：熟悉 Colab（40 分）</h3>
+<ol>
+<li>把本笔记本"在云端硬盘中保存一份副本"，重命名为 <code>L01_你的名字.ipynb</code>；</li>
+<li>在笔记本最上方新建一个文本格，用 Markdown 写一段自我介绍：一个二级标题、一个列表、一处<strong>粗体</strong>、一个链接、一个公式；</li>
+<li>用 <code>!pip install</code> 安装一个你感兴趣的库（例如 <code>emoji</code>），导入它并运行一行示例；</li>
+<li>挂载你的 Google Drive，在其中创建 <code>python2-course</code> 文件夹，并把 <code>taxis</code> 数据保存为 CSV 放进去（提示：<code>taxis.to_csv("/content/drive/MyDrive/python2-course/taxis.csv", index=False)</code>）；</li>
+<li>最后"重启并全部运行"，确认没有报错。</li>
+</ol>
+<h3>作业 2：读懂一个案例（30 分）</h3>
+<p>逐个运行"第 1 步"到"第 8 步"，在每一步下方新建一个文本格，用一两句话写：<strong>这一步在做什么？为什么需要这一步？</strong> 遇到看不懂的函数，可以把光标放在函数名上看 Colab 的提示，或者搜索官方文档。</p>
+<h3>作业 3：期末项目选题预热（30 分）</h3>
+<p>期末项目要求用一份<strong>真实的公开数据</strong>回答你关心的问题。请：</p>
+<ol>
+<li>列出 2 个你最想用数据回答的问题（来自工作、学习或生活）；</li>
+<li>为每个问题找一个可能的数据来源（推荐：Kaggle Datasets、Our World in Data、各国政府开放数据网站、加拿大统计局 Statistics Canada、国家统计局）；</li>
+<li>写下你预计这份数据会有哪些"脏"的地方。</li>
+</ol>
+<p><em>在这里写你的答案：</em></p>
+<p>1.
+2.
+3.</p>
+<hr />
+<h2 id="s6">本课小结</h2>
+<ul>
+<li>Colab：代码格 / 文本格，<code>Shift + Enter</code> 运行；运行时会断开，交作业前"重启并全部运行"；记得保存副本。</li>
+<li>数据科学流程：<strong>问题 → 获取 → 了解 → 清洗 → 构造指标 → 分析 → 可视化 → 建模 → 结论</strong>。</li>
+<li>读结论前要了解数据是怎么产生的（例如现金小费不被记录）。</li>
+</ul>
+<p><strong>下节课预告</strong>：NumPy——让 Python 做数值计算快几十倍的秘密武器。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) 在 Colab 中运行当前代码格并跳到下一格的快捷键是：A. Ctrl+Enter　B. Shift+Enter　C. Alt+Enter　D. Ctrl+M B</li>
+<li>(T/F) Colab 运行时断开后，上传到左侧文件栏的文件仍然保留。</li>
+<li>(S) 在代码格中安装一个库，正确的写法是：A. <code>pip install emoji</code>　B. <code>!pip install emoji</code> 或 <code>%pip install emoji</code>　C. <code>import pip emoji</code>　D. <code>install(emoji)</code></li>
+<li>(S) 下面哪一步属于"清洗数据"？A. 计算每小时平均行程数　B. 删除距离为 0、时长为负的行程　C. 画车费直方图　D. 用直线拟合车费和距离</li>
+<li>(C) 出租车数据中现金付款的小费几乎都是 0。能不能得出"现金乘客不给小费"的结论？为什么？</li>
+<li>(C) 写出数据科学流程的 6 个以上步骤。</li>
+</ol>
+<details><summary>查看答案</summary><p>1-B；2-F（文件会丢失，要长期保存用 Google Drive）；3-B；4-B；5-不能，现金小费通常不会被计价系统记录，数据的产生方式决定了它能回答什么问题；6-提出问题 → 获取数据 → 了解数据 → 清洗 → 构造指标 → 分析 → 可视化 → 建模 → 结论。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="index.html">&larr; 首页</a><a href="L02_numpy_basics.html">第 2 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

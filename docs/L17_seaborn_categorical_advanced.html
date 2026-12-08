@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 17 课 · Seaborn II——类别图、联合图、配对图、热力图与定制</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L17_seaborn_categorical_advanced">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" class="active" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L17_seaborn_categorical_advanced.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L17_seaborn_categorical_advanced.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 17 课：Seaborn II——类别图、联合图、配对图、热力图与定制</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>用 <code>countplot</code>、<code>barplot</code>、<code>pointplot</code> 比较类别之间的数量和平均值，理解误差线的含义；</li>
+<li>用 <code>boxplot</code>、<code>violinplot</code>、<code>stripplot</code>、<code>swarmplot</code>、<code>boxenplot</code> 比较各组的分布，并组合使用；</li>
+<li>用 <code>catplot</code> 做类别图的分面；</li>
+<li>用 <code>jointplot</code>、<code>pairplot</code> 探索两个或多个变量的关系；用 <code>heatmap</code> 展示相关系数矩阵和透视表；</li>
+<li>用主题（style / context）、调色板（palette）和 Matplotlib 方法定制图表，做出统一风格的报告图。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：数量与均值 20 分钟 → 分布比较 25 分钟 → 多变量 25 分钟 → 定制 15 分钟 → 课堂练习 35 分钟</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+# —— 让图表正常显示中文（Colab 默认字体没有中文，只需运行一次）——
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # 负号正常显示
+import seaborn as sns
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+
+titanic = sns.load_dataset(&quot;titanic&quot;)
+tips = sns.load_dataset(&quot;tips&quot;)
+peng = sns.load_dataset(&quot;penguins&quot;).dropna()
+taxis = sns.load_dataset(&quot;taxis&quot;)
+diamonds = sns.load_dataset(&quot;diamonds&quot;)
+</code></pre>
+<h2 id="s1">1. 数量和平均值</h2>
+<h3>1.1 <code>countplot</code>：每类有多少个</h3>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 2, figsize=(14, 4.5))
+sns.countplot(data=titanic, x=&quot;class&quot;, hue=&quot;alive&quot;, ax=axes[0])
+axes[0].set_title(&quot;各舱位生还 / 遇难人数&quot;)
+order = taxis[&quot;pickup_borough&quot;].value_counts().index
+sns.countplot(data=taxis, y=&quot;pickup_borough&quot;, order=order, hue=&quot;color&quot;, ax=axes[1])
+axes[1].set_title(&quot;曼哈顿占了绝大多数行程（按数量排序）&quot;)
+plt.tight_layout(); plt.show()
+</code></pre>
+<h3>1.2 <code>barplot</code>：每类的平均值 + 误差线</h3>
+<p><code>barplot</code> <strong>不是</strong>画原始数值，而是对每组计算<strong>平均值</strong>（<code>estimator=</code>），黑色竖线是 95% 置信区间（<code>errorbar=</code>）。</p>
+<p>⚠️ 误差线很长 = 这一组样本少或波动大，平均值不太可靠。</p>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 3, figsize=(17, 4.5))
+sns.barplot(data=titanic, x=&quot;class&quot;, y=&quot;survived&quot;, hue=&quot;sex&quot;, ax=axes[0])
+axes[0].set(title=&quot;生还率（平均值 + 95% 置信区间）&quot;, ylabel=&quot;生还率&quot;)
+sns.barplot(data=tips, x=&quot;day&quot;, y=&quot;tip&quot;, estimator=&quot;median&quot;, errorbar=None, ax=axes[1])
+axes[1].set_title(&quot;小费中位数（不画误差线）&quot;)
+for c in axes[1].containers:
+    axes[1].bar_label(c, fmt=&quot;$%.2f&quot;)
+sns.barplot(data=taxis, x=&quot;fare&quot;, y=&quot;payment&quot;, errorbar=&quot;sd&quot;, ax=axes[2])
+axes[2].set_title(&quot;平均车费 ± 1 个标准差&quot;)
+plt.tight_layout(); plt.show()
+</code></pre>
+<h3>1.3 <code>pointplot</code>：只看平均值的变化和交互</h3>
+<p>用点和线代替柱子，非常适合看<strong>交互效应</strong>：一个因素的影响是否随另一个因素变化（线是否平行）。</p>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(8, 4.5))
+sns.pointplot(data=titanic, x=&quot;class&quot;, y=&quot;survived&quot;, hue=&quot;who&quot;, dodge=0.3, ax=ax)
+ax.set_title(&quot;一、二等舱儿童生还率 80% 以上，三等舱只有约 4 成&quot;)
+plt.show()
+</code></pre>
+<h2 id="s2">2. 分布比较</h2>
+<table>
+<thead>
+<tr>
+<th>图</th>
+<th>展示什么</th>
+<th>适合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>boxplot</code></td>
+<td>五数概括 + 异常点</td>
+<td>很多组并排比较</td>
+</tr>
+<tr>
+<td><code>violinplot</code></td>
+<td>KDE 形状（+ 内部箱线）</td>
+<td>看分布形状（多峰、偏态）</td>
+</tr>
+<tr>
+<td><code>stripplot</code></td>
+<td>每个原始数据点（抖动）</td>
+<td>数据不多时</td>
+</tr>
+<tr>
+<td><code>swarmplot</code></td>
+<td>原始点，不重叠排开</td>
+<td>几百个点以内</td>
+</tr>
+<tr>
+<td><code>boxenplot</code></td>
+<td>更多分位数的"增强箱线图"</td>
+<td>大数据集（几万行）</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(2, 2, figsize=(14, 9))
+sns.boxplot(data=peng, x=&quot;species&quot;, y=&quot;body_mass_g&quot;, hue=&quot;sex&quot;, ax=axes[0, 0])
+axes[0, 0].set_title(&quot;boxplot&quot;)
+sns.violinplot(data=peng, x=&quot;species&quot;, y=&quot;body_mass_g&quot;, hue=&quot;sex&quot;, split=True, inner=&quot;quart&quot;, ax=axes[0, 1])
+axes[0, 1].set_title(&quot;violinplot（split=True，左右各一个性别）&quot;)
+sns.stripplot(data=peng, x=&quot;species&quot;, y=&quot;body_mass_g&quot;, hue=&quot;sex&quot;, dodge=True, alpha=0.6, ax=axes[1, 0])
+axes[1, 0].set_title(&quot;stripplot&quot;)
+sns.swarmplot(data=peng, x=&quot;species&quot;, y=&quot;body_mass_g&quot;, hue=&quot;sex&quot;, dodge=True, size=3, ax=axes[1, 1])
+axes[1, 1].set_title(&quot;swarmplot&quot;)
+plt.tight_layout(); plt.show()
+</code></pre>
+<h3>组合：箱线图 + 原始点</h3>
+<p>报告中常见的做法：箱线图给概括，叠上半透明的点展示样本量和分布细节。</p>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(9, 5))
+order = [&quot;Thur&quot;, &quot;Fri&quot;, &quot;Sat&quot;, &quot;Sun&quot;]
+sns.boxplot(data=tips, x=&quot;day&quot;, y=&quot;total_bill&quot;, order=order, color=&quot;lightgray&quot;, showfliers=False, ax=ax)
+sns.stripplot(data=tips, x=&quot;day&quot;, y=&quot;total_bill&quot;, order=order, hue=&quot;time&quot;, alpha=0.6, ax=ax)
+ax.set_title(&quot;周五的样本很少（只有 19 桌），结论要谨慎&quot;)
+plt.show()
+</code></pre>
+<h3>大数据集：<code>boxenplot</code></h3>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(11, 4.5))
+sns.boxenplot(data=diamonds, x=&quot;clarity&quot;, y=&quot;price&quot;, order=[&quot;I1&quot;, &quot;SI2&quot;, &quot;SI1&quot;, &quot;VS2&quot;, &quot;VS1&quot;, &quot;VVS2&quot;, &quot;VVS1&quot;, &quot;IF&quot;], ax=ax)
+ax.set(yscale=&quot;log&quot;, title=&quot;净度越高，价格中位数反而越低？——又是克拉在作怪（高净度钻石普遍更小）&quot;)
+plt.show()
+</code></pre>
+<h3><code>catplot</code>：类别图的分面版本</h3>
+<p><code>catplot(kind="strip"/"swarm"/"box"/"violin"/"boxen"/"point"/"bar"/"count", col=, row=)</code></p>
+<pre><code class="language-python hljs-pending">g = sns.catplot(data=titanic, x=&quot;class&quot;, y=&quot;age&quot;, hue=&quot;sex&quot;, col=&quot;alive&quot;, kind=&quot;violin&quot;,
+                split=True, inner=&quot;quart&quot;, height=4, aspect=1.2)
+g.set_titles(&quot;{col_name}&quot;)
+g.figure.suptitle(&quot;按是否生还比较各舱位的年龄分布：遇难者以青壮年男性为主&quot;, y=1.04)
+plt.show()
+</code></pre>
+<h2 id="s3">3. 多个变量之间的关系</h2>
+<h3>3.1 <code>jointplot</code>：两变量关系 + 各自的分布</h3>
+<pre><code class="language-python hljs-pending">g = sns.jointplot(data=peng, x=&quot;bill_length_mm&quot;, y=&quot;bill_depth_mm&quot;, hue=&quot;species&quot;, height=6)
+g.figure.suptitle(&quot;嘴峰长度和深度可以清楚地区分三种企鹅&quot;, y=1.02)
+plt.show()
+</code></pre>
+<pre><code class="language-python hljs-pending">g = sns.jointplot(data=diamonds, x=&quot;carat&quot;, y=&quot;price&quot;, kind=&quot;hex&quot;, height=6, color=&quot;#4c72b0&quot;)
+g.ax_joint.set(xlim=(0, 3))
+plt.show()
+</code></pre>
+<pre><code class="language-python hljs-pending">g = sns.jointplot(data=tips, x=&quot;total_bill&quot;, y=&quot;tip&quot;, kind=&quot;reg&quot;, height=6)
+g.figure.suptitle(&quot;账单越多，小费越多（带回归线和置信带）&quot;, y=1.02)
+plt.show()
+</code></pre>
+<h3>3.2 <code>pairplot</code>：所有数值变量两两配对</h3>
+<p>做探索性分析（EDA）时的"第一张图"：对角线是每个变量的分布，其他格子是两两散点图。</p>
+<pre><code class="language-python hljs-pending">g = sns.pairplot(peng, hue=&quot;species&quot;, corner=True, height=2.2,
+                 vars=[&quot;bill_length_mm&quot;, &quot;bill_depth_mm&quot;, &quot;flipper_length_mm&quot;, &quot;body_mass_g&quot;])
+plt.show()
+</code></pre>
+<h3>3.3 <code>heatmap</code>：矩阵的颜色表示</h3>
+<p><strong>相关系数矩阵</strong>：每两个变量之间线性相关的强弱（−1 到 1）。</p>
+<pre><code class="language-python hljs-pending">mpg = sns.load_dataset(&quot;mpg&quot;).dropna()
+corr = mpg.select_dtypes(&quot;number&quot;).corr()
+mask = np.triu(np.ones_like(corr, dtype=bool))      # 只显示下三角，避免重复
+
+fig, ax = plt.subplots(figsize=(8, 6))
+sns.heatmap(corr, mask=mask, annot=True, fmt=&quot;.2f&quot;, cmap=&quot;RdBu_r&quot;, vmin=-1, vmax=1, square=True, ax=ax)
+ax.set_title(&quot;油耗与车重、排量、马力、气缸数强负相关&quot;)
+plt.show()
+</code></pre>
+<p>⚠️ 相关 ≠ 因果。而且相关系数只衡量<strong>线性</strong>关系——第 14 课里车重和油耗其实是曲线关系。</p>
+<p><strong>透视表热力图</strong>：第 10 课的航班数据。</p>
+<pre><code class="language-python hljs-pending">fl = sns.load_dataset(&quot;flights&quot;).pivot(index=&quot;month&quot;, columns=&quot;year&quot;, values=&quot;passengers&quot;)
+fig, ax = plt.subplots(figsize=(11, 6))
+sns.heatmap(fl, annot=True, fmt=&quot;d&quot;, cmap=&quot;YlGnBu&quot;, linewidths=0.5, cbar_kws={&quot;label&quot;: &quot;千人&quot;}, ax=ax)
+ax.set_title(&quot;颜色一眼看出：年年增长，夏季最忙&quot;)
+plt.show()
+</code></pre>
+<h2 id="s4">4. 定制：主题、上下文、调色板</h2>
+<h3>4.1 <code>style</code> 和 <code>context</code></h3>
+<ul>
+<li><code>style</code>：背景和网格——<code>"whitegrid"</code>、<code>"darkgrid"</code>、<code>"white"</code>、<code>"dark"</code>、<code>"ticks"</code></li>
+<li><code>context</code>：整体缩放——<code>"paper"</code> &lt; <code>"notebook"</code>（默认）&lt; <code>"talk"</code> &lt; <code>"poster"</code>（做幻灯片时用 <code>talk</code>）</li>
+<li><code>sns.despine()</code>：去掉上、右边框</li>
+</ul>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 4, figsize=(18, 3.5))
+for ax, st in zip(axes, [&quot;whitegrid&quot;, &quot;darkgrid&quot;, &quot;white&quot;, &quot;ticks&quot;]):
+    with sns.axes_style(st):
+        sub = fig.add_subplot(ax.get_subplotspec())
+        ax.remove()
+        sns.boxplot(data=tips, x=&quot;day&quot;, y=&quot;tip&quot;, ax=sub)
+        sub.set_title(st)
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+plt.tight_layout(); plt.show()
+</code></pre>
+<h3>4.2 调色板 palette</h3>
+<p>三类调色板，按数据类型选：</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>用于</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>定性</strong>（qualitative）</td>
+<td>没有顺序的类别（国家、物种）</td>
+<td><code>"deep"</code>、<code>"Set2"</code>、<code>"tab10"</code>、<code>"colorblind"</code></td>
+</tr>
+<tr>
+<td><strong>顺序</strong>（sequential）</td>
+<td>从小到大（年份、数量）</td>
+<td><code>"viridis"</code>、<code>"rocket"</code>、<code>"Blues"</code>、<code>"YlGnBu"</code></td>
+</tr>
+<tr>
+<td><strong>发散</strong>（diverging）</td>
+<td>有中点（正负、相关系数）</td>
+<td><code>"RdBu_r"</code>、<code>"vlag"</code>、<code>"coolwarm"</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>"colorblind"</code> 对色盲读者友好，正式报告推荐使用。</p>
+<pre><code class="language-python hljs-pending">for name in [&quot;deep&quot;, &quot;colorblind&quot;, &quot;Set2&quot;, &quot;viridis&quot;, &quot;rocket&quot;, &quot;RdBu_r&quot;]:
+    sns.palplot(sns.color_palette(name, 8))
+    plt.title(name, loc=&quot;left&quot;)
+plt.show()
+</code></pre>
+<pre><code class="language-python hljs-pending"># 用字典给每个类别指定固定颜色——同一份报告里&quot;同一个类别永远是同一个颜色&quot;
+species_colors = {&quot;Adelie&quot;: &quot;#ff7f0e&quot;, &quot;Chinstrap&quot;: &quot;#9467bd&quot;, &quot;Gentoo&quot;: &quot;#2ca02c&quot;}
+fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
+sns.scatterplot(data=peng, x=&quot;flipper_length_mm&quot;, y=&quot;body_mass_g&quot;, hue=&quot;species&quot;, palette=species_colors, ax=axes[0])
+sns.boxplot(data=peng, x=&quot;species&quot;, y=&quot;bill_length_mm&quot;, hue=&quot;species&quot;, palette=species_colors, legend=False, ax=axes[1])
+sns.despine()
+plt.show()
+</code></pre>
+<h3>4.3 一张"报告级"的 Seaborn 图</h3>
+<p>Seaborn 画完之后，返回的就是 Matplotlib 的 <code>Axes</code>，所以第 15 课学的所有定制方法都能用。</p>
+<pre><code class="language-python hljs-pending">sns.set_theme(style=&quot;ticks&quot;, context=&quot;talk&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+fig, ax = plt.subplots(figsize=(11, 6))
+order = [&quot;First&quot;, &quot;Second&quot;, &quot;Third&quot;]
+sns.barplot(data=titanic, x=&quot;class&quot;, y=&quot;survived&quot;, hue=&quot;who&quot;, order=order,
+            hue_order=[&quot;child&quot;, &quot;woman&quot;, &quot;man&quot;], palette=&quot;colorblind&quot;, errorbar=None, ax=ax)
+for c in ax.containers:
+    ax.bar_label(c, labels=[f&quot;{v:.0%}&quot; for v in c.datavalues], fontsize=12, padding=2)
+ax.set_xticks(range(3), [&quot;头等舱&quot;, &quot;二等舱&quot;, &quot;三等舱&quot;])
+ax.set(ylim=(0, 1.1), xlabel=&quot;&quot;, ylabel=&quot;生还率&quot;)
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f&quot;{v:.0%}&quot;))
+handles, _ = ax.get_legend_handles_labels()
+ax.legend(handles, [&quot;儿童&quot;, &quot;女性&quot;, &quot;成年男性&quot;], title=&quot;&quot;, frameon=False, ncol=3, loc=&quot;upper right&quot;)
+ax.set_title(&quot;泰坦尼克号：成年男性在所有舱位的生还率都最低&quot;, loc=&quot;left&quot;, fontweight=&quot;bold&quot;)
+sns.despine()
+fig.savefig(&quot;titanic_report.png&quot;, dpi=200, bbox_inches=&quot;tight&quot;)
+plt.show()
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})   # 恢复默认
+</code></pre>
+<hr />
+<h2 id="s5">🧪 课堂练习</h2>
+<h3>练习 1：小费数据的类别图</h3>
+<p>用 <code>tips</code>，在一张 1×3 的图中画：</p>
+<ol>
+<li><code>countplot</code>：每天的桌数，按 <code>time</code> 上色；</li>
+<li><code>barplot</code>：每天的平均小费占比（新建 <code>tip_pct</code> 列），按 <code>smoker</code> 上色；</li>
+<li><code>violinplot</code>：不同 <code>size</code>（人数）的 <code>total_bill</code> 分布。</li>
+</ol>
+<p>每张图有结论式标题。</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>练习 2：探索性分析三件套</h3>
+<p>对 <code>mpg</code> 数据做 EDA：</p>
+<ol>
+<li><code>pairplot</code>：变量用 <code>mpg</code>、<code>horsepower</code>、<code>weight</code>、<code>acceleration</code>，按 <code>origin</code> 上色，<code>corner=True</code>；</li>
+<li>相关系数热力图（只显示下三角，标数值）；</li>
+<li>从热力图中找出和 <code>mpg</code> <strong>正相关最强</strong>的变量，存为字符串 <code>best_pos</code>；<strong>负相关最强</strong>的变量，存为 <code>best_neg</code>。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(best_pos, best_neg)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert best_pos == &quot;model_year&quot; and best_neg == &quot;weight&quot;
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：出租车的分面类别图</h3>
+<p>用 <code>catplot</code> 画：x 是 <code>payment</code>，y 是 <code>tip</code>，<code>kind="box"</code>，按 <code>pickup_borough</code> 分列（<code>col_wrap=2</code>），不显示异常点。总标题写出你的发现。</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<hr />
+<h2 id="s6">📝 课后作业</h2>
+<h3>作业 1：泰坦尼克号的完整 EDA 报告（60 分）</h3>
+<p>把第 7–17 课学到的东西串起来，为泰坦尼克号数据写一份完整的探索性分析报告（笔记本形式，图文并茂）：</p>
+<ol>
+<li><strong>数据概况</strong>：行列数、每列含义、缺失情况（用热力图 <code>sns.heatmap(titanic.isna(), cbar=False)</code> 可视化缺失）；</li>
+<li><strong>清洗</strong>：处理缺失（说明理由）、新增特征（如家庭人数、年龄段、称呼）；</li>
+<li><strong>单变量</strong>：至少 3 张分布图 / 计数图；</li>
+<li><strong>双变量</strong>：至少 4 张图，分析性别、舱位、年龄、票价、家庭人数和生还的关系；</li>
+<li><strong>多变量</strong>：至少 1 张分面图或 <code>pointplot</code> 展示交互效应；</li>
+<li><strong>结论</strong>：5 条以内的要点，每条有数字支持。</li>
+</ol>
+<p>所有图统一配色（<code>palette</code> 字典），结论式标题，中文标签。</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：统一风格的图表模板（40 分）</h3>
+<p>写一个函数 <code>apply_report_style(ax, title, subtitle=None, source=None)</code>：给任意 <code>Axes</code> 加上左对齐的粗体标题、灰色副标题、右下角的数据来源，去掉上右边框。然后用它重新美化本课的 3 张图，并保存为 PNG。（以后做期末项目可以直接复用）</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<hr />
+<h2 id="s7">本课小结</h2>
+<ul>
+<li>数量：<code>countplot</code>；均值：<code>barplot</code>（注意误差线）、<code>pointplot</code>（看交互）。</li>
+<li>分布比较：<code>boxplot</code>、<code>violinplot</code>、<code>stripplot</code> / <code>swarmplot</code>、<code>boxenplot</code>；常用"箱线 + 原始点"组合；<code>catplot</code> 分面。</li>
+<li>多变量：<code>jointplot</code>（关系 + 边缘分布）、<code>pairplot</code>（EDA 第一张图）、<code>heatmap</code>（相关矩阵、透视表）。</li>
+<li>定制：<code>set_theme(style=, context=, palette=)</code>、<code>despine</code>；调色板分定性 / 顺序 / 发散；固定类别颜色用字典；Seaborn 返回的是 Matplotlib <code>Axes</code>，可继续精修。</li>
+</ul>
+<p><strong>下节课预告</strong>：机器学习入门——用 scikit-learn 让电脑从数据中"学习"规律，从回归开始。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) <code>barplot</code> 默认画的柱子高度是：A. 原始值之和　B. 每组的平均值　C. 每组的计数　D. 中位数</li>
+<li>(S) 想看几百个点的原始分布且点不重叠：A. <code>stripplot</code>　B. <code>swarmplot</code>　C. <code>boxplot</code>　D. <code>countplot</code></li>
+<li>(T/F) 相关系数为 −0.83 说明车重增加<strong>导致</strong>油耗效率下降。</li>
+<li>(S) 相关系数矩阵最适合的调色板类型是：A. 定性　B. 顺序　C. 发散　D. 随意</li>
+<li>(C) 用一行代码画出企鹅四个测量值的两两关系图，按物种上色。</li>
+<li>(C) 为什么建议同一份报告中给每个类别固定颜色？怎么做？</li>
+</ol>
+<details><summary>查看答案</summary><p>1-B；2-B；3-F（相关不等于因果，且相关系数只衡量线性关系）；4-C；5-<code>sns.pairplot(peng, hue="species")</code>；6-读者可以在不同图之间对应同一个类别，减少误读；用 <code>palette={"Adelie": "...", ...}</code> 字典。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L16_seaborn_distribution_relational.html">&larr; 第 16 课</a><a href="L18_ml_regression.html">第 18 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

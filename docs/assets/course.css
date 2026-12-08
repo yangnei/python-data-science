@@ -1,0 +1,39 @@
+/* Python 数据科学 — additions on top of style.css (CJK fonts, TOC) */
+:root{
+  --font-body:"Newsreader","Noto Serif SC","Songti SC","SimSun",Georgia,serif;
+  --font-display:"Space Grotesk","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+}
+.md .sec-anchor{scroll-margin-top:80px}
+.md h2,.md h3{scroll-margin-top:80px}
+.hero-lead{font-size:1.12rem;color:var(--ink-soft);max-width:44em;margin:0 0 20px}
+.nb-tip{font-size:.86rem;color:var(--ink-soft);flex-basis:100%}
+.nb-bar .nb-primary{margin-right:0}
+
+.toc{display:grid;gap:18px;margin:16px 0 8px}
+.toc-mod{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 20px 10px;box-shadow:var(--shadow)}
+.toc-mod h3{font-family:var(--font-display);font-weight:600;font-size:1.15rem;margin:0 0 6px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.toc-mi{font-family:var(--font-mono);font-size:.72rem;font-weight:600;color:var(--gold-ink);background:var(--gold-wash);border-radius:5px;padding:2px 6px}
+.toc-blurb{font-family:var(--font-body);font-weight:400;font-size:.92rem;color:var(--ink-soft)}
+.toc-list{list-style:none;margin:0;padding:0}
+.toc-lesson{border-top:1px solid var(--line);padding:11px 0 8px}
+.toc-lesson:first-child{border-top:0}
+.toc-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.toc-n{font-family:var(--font-mono);font-size:.74rem;font-weight:600;color:var(--ink-faint);min-width:4.2em}
+.toc-t{font-family:var(--font-display);font-weight:600;font-size:1.04rem}
+.toc-done{display:none;color:var(--result);font-weight:700}
+.toc-lesson.done .toc-done{display:inline}
+.toc-colab{margin-left:auto;font-family:var(--font-mono);font-size:.74rem;font-weight:600;text-decoration:none;
+  border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--ink-soft)}
+.toc-colab:hover{border-color:var(--gold);color:var(--ink);background:var(--gold-wash)}
+.toc-sub{margin:2px 0 0 calc(4.2em + 10px);color:var(--ink);font-size:.97rem}
+.toc-data{margin:2px 0 0 calc(4.2em + 10px);color:var(--ink-soft);font-size:.86rem}
+.toc-more{margin:4px 0 0 calc(4.2em + 10px)}
+.toc-more summary{cursor:pointer;font-family:var(--font-mono);font-size:.74rem;color:var(--ink-faint)}
+.toc-more summary:hover{color:var(--gold-ink)}
+.toc-more ol{margin:6px 0 4px;padding-left:1.4em;font-size:.92rem;columns:2;column-gap:28px}
+.toc-more li{break-inside:avoid;margin:.15em 0}
+.toc-more li::marker{color:var(--gold)}
+@media (max-width:640px){
+  .toc-sub,.toc-data,.toc-more{margin-left:0}
+  .toc-more ol{columns:1}
+}

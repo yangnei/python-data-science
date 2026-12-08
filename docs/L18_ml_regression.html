@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 18 课 · 机器学习入门 I——scikit-learn 与回归</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L18_ml_regression">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" class="active" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L18_ml_regression.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L18_ml_regression.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 18 课：机器学习入门 I——scikit-learn 与回归</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>说清楚什么是机器学习，区分监督学习（回归、分类）和无监督学习；</li>
+<li>掌握 scikit-learn 的统一流程：<strong>准备 X / y → 划分训练集和测试集 → <code>fit</code> → <code>predict</code> → 评估</strong>；</li>
+<li>用 MAE、RMSE、R² 评估回归模型，并和"基准模型"比较；</li>
+<li>用 <code>Pipeline</code> 和 <code>ColumnTransformer</code> 处理类别特征（独热编码）和数值特征（标准化）；</li>
+<li>理解过拟合，用交叉验证比较线性回归、多项式回归、决策树和随机森林；</li>
+<li>解读模型：线性回归的系数、随机森林的特征重要性。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：概念 15 分钟 → 第一个模型 25 分钟 → 特征处理与 Pipeline 25 分钟 → 过拟合与交叉验证 20 分钟 → 课堂练习 35 分钟</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+# —— 让图表正常显示中文（Colab 默认字体没有中文，只需运行一次）——
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # 负号正常显示
+import seaborn as sns
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+
+import sklearn
+from sklearn.model_selection import train_test_split, cross_val_score, KFold
+from sklearn.linear_model import LinearRegression
+from sklearn.dummy import DummyRegressor
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+print(&quot;scikit-learn&quot;, sklearn.__version__)
+</code></pre>
+<h2 id="s1">1. 什么是机器学习？</h2>
+<p>传统编程：人写规则 → 电脑执行。
+机器学习：给电脑<strong>大量例子（数据）</strong>，让它<strong>自己找出规则（模型）</strong>，再用规则预测新情况。</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>有没有"答案"</th>
+<th>任务</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>监督学习 · 回归</strong></td>
+<td>有，答案是数值</td>
+<td>预测多少</td>
+<td>房价、车费、销量、油耗</td>
+</tr>
+<tr>
+<td><strong>监督学习 · 分类</strong></td>
+<td>有，答案是类别</td>
+<td>预测是哪一类</td>
+<td>是否违约、是否垃圾邮件、企鹅物种</td>
+</tr>
+<tr>
+<td><strong>无监督学习</strong></td>
+<td>没有</td>
+<td>找结构</td>
+<td>客户分群、异常检测</td>
+</tr>
+</tbody>
+</table>
+<p>术语：</p>
+<ul>
+<li><strong>特征（features）<code>X</code></strong>：用来预测的输入，例如钻石的克拉、切工、颜色</li>
+<li><strong>目标（target）<code>y</code></strong>：要预测的值，例如价格</li>
+<li><strong>训练（fit）</strong>：让模型从数据中学习</li>
+<li><strong>预测（predict）</strong>：对新数据给出答案</li>
+</ul>
+<h3>为什么要分"训练集"和"测试集"？</h3>
+<p>如果用同一批数据训练又考试，模型可以"背答案"，分数虚高。所以要留出一部分数据（通常 20%–30%）<strong>完全不让模型看到</strong>，最后用它检验模型在新数据上的真实表现——就像期末考试不能用作业原题。</p>
+<h2 id="s2">2. 第一个模型：用车费预测出租车总价……不，来点有用的：预测钻石价格</h2>
+<p><strong>业务场景</strong>：你在一家二手珠宝平台工作，卖家上传钻石的参数（克拉、切工、颜色、净度、尺寸），平台要自动给出一个<strong>建议价格</strong>。</p>
+<pre><code class="language-python hljs-pending">diamonds = sns.load_dataset(&quot;diamonds&quot;)
+print(diamonds.shape)
+diamonds.head()
+</code></pre>
+<p>先只用一个特征 <code>carat</code>（克拉），建一个最简单的线性回归：<code>price ≈ a + b × carat</code>。</p>
+<pre><code class="language-python hljs-pending">X = diamonds[[&quot;carat&quot;]]          # 注意：X 必须是二维的（DataFrame 或 (n, 1) 数组）
+y = diamonds[&quot;price&quot;]
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+print(X_train.shape, X_test.shape)
+
+model = LinearRegression()
+model.fit(X_train, y_train)
+print(f&quot;price ≈ {model.intercept_:.0f} + {model.coef_[0]:.0f} × carat&quot;)
+
+pred = model.predict(X_test)
+print(pred[:5].round(0), y_test.values[:5])
+</code></pre>
+<h2 id="s3">3. 评估回归模型</h2>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>含义</th>
+<th>解读</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MAE</strong> 平均绝对误差</td>
+<td>预测平均差多少</td>
+<td>"平均差 1000 美元"，单位和 y 一样，最好懂</td>
+</tr>
+<tr>
+<td><strong>RMSE</strong> 均方根误差</td>
+<td>对大误差惩罚更重</td>
+<td>单位和 y 一样；比 MAE 大说明有一些很离谱的预测</td>
+</tr>
+<tr>
+<td><strong>R²</strong> 决定系数</td>
+<td>模型解释了多少比例的波动</td>
+<td>1 是完美，0 等于"永远猜平均数"，可能为负</td>
+</tr>
+</tbody>
+</table>
+<p><strong>一定要和基准（baseline）比较</strong>：最笨的模型"永远预测训练集的平均价格"能做到多少？</p>
+<pre><code class="language-python hljs-pending">def evaluate(name, y_true, y_pred):
+    return {&quot;模型&quot;: name,
+            &quot;MAE&quot;: mean_absolute_error(y_true, y_pred),
+            &quot;RMSE&quot;: mean_squared_error(y_true, y_pred) ** 0.5,
+            &quot;R²&quot;: r2_score(y_true, y_pred)}
+
+baseline = DummyRegressor(strategy=&quot;mean&quot;).fit(X_train, y_train)
+results = [evaluate(&quot;基准：猜平均数&quot;, y_test, baseline.predict(X_test)),
+           evaluate(&quot;线性回归（克拉）&quot;, y_test, pred)]
+pd.DataFrame(results).round(3)
+</code></pre>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+sample = X_test.assign(price=y_test, pred=pred).sample(3000, random_state=0)
+axes[0].scatter(sample[&quot;carat&quot;], sample[&quot;price&quot;], s=5, alpha=0.3, label=&quot;真实价格&quot;)
+xs = np.linspace(0, 3.5, 100)
+axes[0].plot(xs, model.predict(pd.DataFrame({&quot;carat&quot;: xs})), color=&quot;red&quot;, label=&quot;模型&quot;)
+axes[0].set(xlabel=&quot;克拉&quot;, ylabel=&quot;价格&quot;, title=&quot;直线拟合不了弯曲的关系&quot;, ylim=(-2000, 20000))
+axes[0].legend()
+axes[1].scatter(sample[&quot;price&quot;], sample[&quot;pred&quot;], s=5, alpha=0.3)
+axes[1].plot([0, 19000], [0, 19000], color=&quot;red&quot;, linestyle=&quot;--&quot;)
+axes[1].set(xlabel=&quot;真实价格&quot;, ylabel=&quot;预测价格&quot;, title=&quot;预测 vs 真实（越靠近红线越好）&quot;)
+plt.show()
+</code></pre>
+<p><strong>问题</strong>：小钻石被预测成<strong>负价格</strong>！因为价格和克拉的关系是弯曲的（大致是指数 / 幂律关系）。</p>
+<p><strong>解决办法之一</strong>：对价格取对数。第 16 课我们看到 <code>log(price)</code> 和 <code>log(carat)</code> 几乎是直线关系。</p>
+<pre><code class="language-python hljs-pending">Xl_train, Xl_test = np.log(X_train), np.log(X_test)
+log_model = LinearRegression().fit(Xl_train, np.log(y_train))
+pred_log = np.exp(log_model.predict(Xl_test))           # 预测后再变回原始单位
+results.append(evaluate(&quot;线性回归（log 克拉 → log 价格）&quot;, y_test, pred_log))
+pd.DataFrame(results).round(3)
+</code></pre>
+<p>一个简单的变换，MAE 就大幅下降。<strong>理解数据（画图！）往往比换更复杂的模型更有用</strong>。</p>
+<h2 id="s4">4. 使用更多特征：类别变量怎么办？</h2>
+<p><code>cut</code>、<code>color</code>、<code>clarity</code> 是文字类别，模型只认识数字。常用做法是<strong>独热编码（one-hot encoding）</strong>：每个类别变成一列 0/1。</p>
+<table>
+<thead>
+<tr>
+<th>color</th>
+<th>→</th>
+<th>color_E</th>
+<th>color_F</th>
+<th>color_G</th>
+<th>…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E</td>
+<td></td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td></td>
+</tr>
+<tr>
+<td>G</td>
+<td></td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">pd.get_dummies(diamonds[[&quot;color&quot;]].head(), dtype=int)
+</code></pre>
+<h3><code>Pipeline</code> + <code>ColumnTransformer</code>：把预处理和模型打包</h3>
+<p>手工 <code>get_dummies</code> 容易出错（比如测试集里出现训练集没有的类别）。scikit-learn 推荐把<strong>预处理步骤和模型串成一条流水线</strong>：</p>
+<pre><code>原始数据 ──► ColumnTransformer ──┬── 数值列：取对数、标准化
+                                 └── 类别列：独热编码
+                                          │
+                                          ▼
+                                     回归模型 ──► 预测
+</code></pre>
+<p>好处：<code>fit</code> 时只用训练集学习预处理参数（避免"数据泄漏"），<code>predict</code> 时自动对新数据做同样的处理。</p>
+<pre><code class="language-python hljs-pending">from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler, FunctionTransformer
+
+num_cols = [&quot;carat&quot;, &quot;depth&quot;, &quot;table&quot;, &quot;x&quot;, &quot;y&quot;, &quot;z&quot;]
+cat_cols = [&quot;cut&quot;, &quot;color&quot;, &quot;clarity&quot;]
+
+X = diamonds[num_cols + cat_cols]
+y = diamonds[&quot;price&quot;]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+preprocess = ColumnTransformer([
+    (&quot;num&quot;, make_pipeline(FunctionTransformer(np.log1p, feature_names_out=&quot;one-to-one&quot;), StandardScaler()), num_cols),
+    (&quot;cat&quot;, OneHotEncoder(handle_unknown=&quot;ignore&quot;), cat_cols),
+])
+
+lin_full = Pipeline([(&quot;prep&quot;, preprocess), (&quot;model&quot;, LinearRegression())])
+lin_full.fit(X_train, np.log(y_train))
+pred_full = np.exp(lin_full.predict(X_test))
+results.append(evaluate(&quot;线性回归（全部特征，log 价格）&quot;, y_test, pred_full))
+pd.DataFrame(results).round(3)
+</code></pre>
+<h3>解读线性模型的系数</h3>
+<p>因为目标是 <code>log(price)</code>，系数可以近似理解为"价格变化的百分比"：系数 0.10 ≈ 价格高约 10%。</p>
+<pre><code class="language-python hljs-pending">feature_names = lin_full.named_steps[&quot;prep&quot;].get_feature_names_out()
+coef = pd.Series(lin_full.named_steps[&quot;model&quot;].coef_, index=feature_names)
+color_coef = coef[coef.index.str.startswith(&quot;cat__color&quot;)].sort_values()
+clarity_coef = coef[coef.index.str.startswith(&quot;cat__clarity&quot;)].sort_values()
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 4))
+color_coef.plot(kind=&quot;barh&quot;, ax=axes[0], color=&quot;tab:blue&quot;)
+axes[0].set_title(&quot;颜色：D 最好、J 最差（同等其他条件下）&quot;)
+clarity_coef.plot(kind=&quot;barh&quot;, ax=axes[1], color=&quot;tab:green&quot;)
+axes[1].set_title(&quot;净度：IF 最好、I1 最差&quot;)
+plt.tight_layout(); plt.show()
+</code></pre>
+<p>现在系数符合常识了：<strong>在克拉等其他条件相同时</strong>，颜色和净度越好越贵。这正是第 16、17 课"切工越好反而越便宜"这个悖论的解答——模型帮我们<strong>控制了</strong>克拉的影响。</p>
+<h2 id="s5">5. 过拟合与模型复杂度</h2>
+<p><strong>过拟合</strong>：模型把训练数据里的噪声也"背"下来了，在训练集上表现很好，在新数据上表现差。</p>
+<p>用第 14 课航班数据的例子再看一次——多项式次数越高，训练误差越小，但测试误差先降后升：</p>
+<pre><code class="language-python hljs-pending">from sklearn.preprocessing import PolynomialFeatures
+
+mpg = sns.load_dataset(&quot;mpg&quot;).dropna()
+Xm, ym = mpg[[&quot;horsepower&quot;]], mpg[&quot;mpg&quot;]
+Xm_tr, Xm_te, ym_tr, ym_te = train_test_split(Xm, ym, test_size=0.3, random_state=1)
+
+rows = []
+for deg in [1, 2, 3, 5, 10, 15]:
+    m = make_pipeline(StandardScaler(), PolynomialFeatures(deg), LinearRegression()).fit(Xm_tr, ym_tr)
+    rows.append({&quot;次数&quot;: deg,
+                 &quot;训练 MAE&quot;: mean_absolute_error(ym_tr, m.predict(Xm_tr)),
+                 &quot;测试 MAE&quot;: mean_absolute_error(ym_te, m.predict(Xm_te))})
+curve = pd.DataFrame(rows)
+print(curve.round(2))
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(curve[&quot;次数&quot;], curve[&quot;训练 MAE&quot;], marker=&quot;o&quot;, label=&quot;训练集&quot;)
+ax.plot(curve[&quot;次数&quot;], curve[&quot;测试 MAE&quot;], marker=&quot;o&quot;, label=&quot;测试集&quot;)
+ax.set(xlabel=&quot;多项式次数（模型复杂度）&quot;, ylabel=&quot;MAE（mpg）&quot;, title=&quot;次数适中时最好；次数太高，模型变得不稳定，测试误差急剧上升&quot;)
+ax.legend(); plt.show()
+</code></pre>
+<h2 id="s6">6. 交叉验证：更可靠的评估</h2>
+<p>只划分一次训练 / 测试，结果受"运气"影响。<strong>K 折交叉验证</strong>：把训练数据分成 K 份，轮流用其中 1 份做验证、其余做训练，得到 K 个分数取平均。</p>
+<pre><code>第 1 轮: [验证][训练][训练][训练][训练]
+第 2 轮: [训练][验证][训练][训练][训练]
+...
+第 5 轮: [训练][训练][训练][训练][验证]
+</code></pre>
+<p><strong>最终测试集只在最后用一次</strong>，用来报告模型的真实水平。</p>
+<pre><code class="language-python hljs-pending">from sklearn.tree import DecisionTreeRegressor
+from sklearn.ensemble import RandomForestRegressor
+
+# 为了课堂上跑得快，用 1 万条训练数据做交叉验证
+X_cv, y_cv = X_train.sample(10_000, random_state=0), np.log(y_train.sample(10_000, random_state=0))
+candidates = {
+    &quot;线性回归&quot;: LinearRegression(),
+    &quot;决策树（深度 5）&quot;: DecisionTreeRegressor(max_depth=5, random_state=0),
+    &quot;决策树（不限深度）&quot;: DecisionTreeRegressor(random_state=0),
+    &quot;随机森林&quot;: RandomForestRegressor(n_estimators=100, min_samples_leaf=2, n_jobs=-1, random_state=0),
+}
+cv = KFold(n_splits=5, shuffle=True, random_state=0)
+cv_rows = []
+for name, est in candidates.items():
+    pipe = Pipeline([(&quot;prep&quot;, preprocess), (&quot;model&quot;, est)])
+    scores = cross_val_score(pipe, X_cv, y_cv, cv=cv, scoring=&quot;neg_mean_absolute_error&quot;)
+    cv_rows.append({&quot;模型&quot;: name, &quot;CV MAE (log 价格)&quot;: -scores.mean(), &quot;标准差&quot;: scores.std()})
+pd.DataFrame(cv_rows).round(4)
+</code></pre>
+<ul>
+<li><strong>决策树</strong>：像"20 个问题"游戏，不断按特征切分数据；不限深度时容易过拟合；</li>
+<li><strong>随机森林</strong>：训练很多棵不同的树，取平均——"集体智慧"，通常比单棵树稳得多。</li>
+</ul>
+<p>用全部训练数据训练随机森林，最后在测试集上评估一次：</p>
+<pre><code class="language-python hljs-pending">rf = Pipeline([(&quot;prep&quot;, preprocess),
+               (&quot;model&quot;, RandomForestRegressor(n_estimators=100, min_samples_leaf=2, n_jobs=-1, random_state=0))])
+rf.fit(X_train, np.log(y_train))
+pred_rf = np.exp(rf.predict(X_test))
+results.append(evaluate(&quot;随机森林（全部特征）&quot;, y_test, pred_rf))
+pd.DataFrame(results).round(3)
+</code></pre>
+<h3>特征重要性</h3>
+<pre><code class="language-python hljs-pending">imp = pd.Series(rf.named_steps[&quot;model&quot;].feature_importances_,
+                index=rf.named_steps[&quot;prep&quot;].get_feature_names_out()).sort_values(ascending=False)
+fig, ax = plt.subplots(figsize=(8, 5))
+imp.head(12).sort_values().plot(kind=&quot;barh&quot;, ax=ax)
+ax.set_title(&quot;尺寸和克拉决定了绝大部分价格&quot;)
+plt.show()
+</code></pre>
+<h3>用模型做"产品"：给新钻石估价</h3>
+<pre><code class="language-python hljs-pending">new_diamonds = pd.DataFrame({
+    &quot;carat&quot;: [0.5, 1.0, 1.0, 2.1], &quot;cut&quot;: [&quot;Ideal&quot;, &quot;Premium&quot;, &quot;Fair&quot;, &quot;Very Good&quot;],
+    &quot;color&quot;: [&quot;E&quot;, &quot;G&quot;, &quot;J&quot;, &quot;H&quot;], &quot;clarity&quot;: [&quot;VS1&quot;, &quot;SI1&quot;, &quot;I1&quot;, &quot;VS2&quot;],
+    &quot;depth&quot;: [61.8, 62.0, 64.5, 61.5], &quot;table&quot;: [56, 58, 60, 57],
+    &quot;x&quot;: [5.1, 6.4, 6.2, 8.2], &quot;y&quot;: [5.1, 6.4, 6.1, 8.2], &quot;z&quot;: [3.15, 3.97, 3.97, 5.04],
+})
+new_diamonds[&quot;建议价格&quot;] = np.exp(rf.predict(new_diamonds)).round(-1)
+new_diamonds
+</code></pre>
+<hr />
+<h2 id="s7">🧪 课堂练习</h2>
+<h3>练习 1：油耗预测</h3>
+<p>用 <code>mpg</code> 数据预测 <code>mpg</code>：</p>
+<ol>
+<li>特征：<code>cylinders</code>、<code>displacement</code>、<code>horsepower</code>、<code>weight</code>、<code>acceleration</code>、<code>model_year</code>（数值）和 <code>origin</code>（类别）；</li>
+<li><code>train_test_split(test_size=0.25, random_state=0)</code>；</li>
+<li>建一个 <code>Pipeline</code>：数值列 <code>StandardScaler</code>，类别列 <code>OneHotEncoder</code>，模型 <code>LinearRegression</code>；</li>
+<li>计算测试集 MAE <code>mae_lin</code> 和 R² <code>r2_lin</code>，并和"猜平均数"的基准 <code>mae_base</code> 比较。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(f&quot;线性回归 MAE={mae_lin:.2f}, R²={r2_lin:.3f}；基准 MAE={mae_base:.2f}&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert mae_lin &lt; 3 and r2_lin &gt; 0.75 and mae_base &gt; 5
+print(&quot;✅ 练习 1 通过&quot;)
+</code></pre>
+<h3>练习 2：换一个模型</h3>
+<p>在练习 1 的基础上，把模型换成 <code>RandomForestRegressor(n_estimators=200, random_state=0)</code>，用 5 折交叉验证（在训练集上，<code>scoring="neg_mean_absolute_error"</code>）比较线性回归和随机森林的 MAE，存为 <code>cv_lin</code>、<code>cv_rf</code>（正数）。哪个更好？</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(f&quot;线性回归 CV MAE={cv_lin:.2f}，随机森林 CV MAE={cv_rf:.2f}&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert cv_rf &lt; cv_lin
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：画残差图</h3>
+<p>用练习 1 的线性模型，画出测试集的"预测值 vs 残差（真实 − 预测）"散点图，加一条 y=0 的虚线。残差有没有明显的规律（比如呈 U 形）？这说明什么？</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<hr />
+<h2 id="s8">📝 课后作业</h2>
+<h3>作业 1：出租车车费预估器（60 分）</h3>
+<p>为一个打车 App 做"上车前预估车费"功能：用 <code>taxis</code> 数据预测 <code>fare</code>。</p>
+<ol>
+<li>只能用<strong>上车前就知道</strong>的信息作为特征：上车时间（小时、星期几）、上车区、下车区（borough 级别）、<code>distance</code>（假设导航能算出）、<code>color</code>。为什么<strong>不能</strong>用 <code>tip</code>、<code>total</code>、<code>dropoff</code> 时间？（这叫"数据泄漏"）</li>
+<li>先清洗：去掉距离为 0、车费 ≤ 0 的行程；</li>
+<li>建至少 3 个模型（基准、线性回归、随机森林），用交叉验证比较，选出最好的；</li>
+<li>在测试集上报告 MAE，并画"预测 vs 真实"图；</li>
+<li>写一个函数 <code>estimate_fare(distance, hour, weekday, pickup_borough, dropoff_borough, color)</code> 返回预估车费，测试 3 个例子。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：思考题（40 分）</h3>
+<ol>
+<li>用你自己的话解释：为什么要分训练集和测试集？为什么交叉验证比只划分一次更可靠？</li>
+<li>钻石模型里，为什么对价格取对数效果更好？还有哪些数据可能也适合取对数？</li>
+<li>举一个现实中"数据泄漏"的例子（模型用了在预测时其实拿不到的信息）。</li>
+<li>随机森林的 MAE 更低，但线性回归更容易解释。如果你要向珠宝店老板解释"为什么这颗钻石值这个价"，你会选哪个？为什么？</li>
+</ol>
+<p><em>在这里写你的答案：</em></p>
+<p>1.
+2.
+3.
+4.</p>
+<hr />
+<h2 id="s9">本课小结</h2>
+<ul>
+<li>机器学习 = 从数据中学规则；回归预测数值，分类预测类别。</li>
+<li>流程：<code>X, y</code> → <code>train_test_split</code> → <code>fit</code> → <code>predict</code> → 指标；<strong>永远和基准比较</strong>。</li>
+<li>回归指标：MAE（最好懂）、RMSE（惩罚大误差）、R²。</li>
+<li><code>Pipeline</code> + <code>ColumnTransformer</code>：数值标准化、类别独热编码，防止数据泄漏。</li>
+<li>先画图理解数据（如对数变换），再选模型；过拟合用交叉验证发现。</li>
+<li>解读：线性模型看系数，树模型看特征重要性。</li>
+</ul>
+<p><strong>下节课预告</strong>：机器学习入门 II——分类问题：谁能在泰坦尼克号上生还？以及怎么正确评估分类模型。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) 预测房价属于：A. 分类　B. 回归　C. 聚类　D. 降维</li>
+<li>(S) 下面哪个指标的单位和目标变量相同、最容易向业务人员解释？A. R²　B. MAE　C. MSE　D. AUC</li>
+<li>(T/F) 模型在训练集上误差很小，在测试集上误差很大，这叫过拟合。</li>
+<li>(S) 类别特征 <code>color</code> 最常用的处理方法是：A. 删除　B. 独热编码　C. 直接当数字　D. 标准化</li>
+<li>(C) 写出 scikit-learn 建模的 5 个基本步骤。</li>
+<li>(C) 预测出租车车费时，为什么不能用 <code>tip</code> 和 <code>total</code> 作为特征？</li>
+</ol>
+<details><summary>查看答案</summary><p>1-B；2-B；3-T；4-B；5-准备 X、y → train_test_split → 建模型（Pipeline）→ fit → predict 并评估（和基准比较）；6-上车前不知道这些值，用了就是数据泄漏，模型在实际使用时无法得到它们，测试分数会虚高。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L17_seaborn_categorical_advanced.html">&larr; 第 17 课</a><a href="L19_ml_classification.html">第 19 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

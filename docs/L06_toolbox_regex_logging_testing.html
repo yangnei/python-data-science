@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 6 课 · 工具箱 II——正则表达式、日志与自动化测试</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L06_toolbox_regex_logging_testing">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" class="active" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L06_toolbox_regex_logging_testing.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L06_toolbox_regex_logging_testing.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 6 课：工具箱 II——正则表达式、日志与自动化测试</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>读懂并写出常用的正则表达式，用 <code>search</code>、<code>findall</code>、<code>finditer</code>、<code>sub</code>、<code>fullmatch</code> 提取、替换和校验文本；</li>
+<li>用正则解决真实的数据清洗问题：统一日期格式、解析服务器日志、提取金额和联系方式；</li>
+<li>用 <code>logging</code> 代替 <code>print</code>：设置级别、格式，同时输出到屏幕和文件；</li>
+<li>用 <code>assert</code> 和 <code>ipytest</code>（pytest）给数据处理函数写测试，理解"先写测试再改代码"的好处。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：正则 55 分钟（含电影数据、真实服务器日志）→ 日志 20 分钟 → 测试 20 分钟 → 课堂练习 25 分钟</p>
+<pre><code class="language-python hljs-pending"># ipytest 在 Colab 上没有预装，先安装（只需运行一次）
+%pip install -q ipytest
+</code></pre>
+<h2 id="s1">4. 正则表达式：<code>re</code></h2>
+<p>正则表达式是描述"文本模式"的小语言。常用符号：</p>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>符号</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>\d</code></td>
+<td>数字</td>
+<td><code>\w</code></td>
+<td>字母、数字、下划线</td>
+</tr>
+<tr>
+<td><code>\s</code></td>
+<td>空白</td>
+<td><code>.</code></td>
+<td>任意字符</td>
+</tr>
+<tr>
+<td><code>+</code></td>
+<td>1 次或更多</td>
+<td><code>*</code></td>
+<td>0 次或更多</td>
+</tr>
+<tr>
+<td><code>?</code></td>
+<td>0 或 1 次</td>
+<td><code>{m,n}</code></td>
+<td>m 到 n 次</td>
+</tr>
+<tr>
+<td><code>[abc]</code></td>
+<td>其中之一</td>
+<td><code>[^abc]</code></td>
+<td>都不是</td>
+</tr>
+<tr>
+<td><code>^</code> <code>$</code></td>
+<td>开头 / 结尾</td>
+<td><code>( )</code></td>
+<td>分组（提取）</td>
+</tr>
+</tbody>
+</table>
+<p>常用函数：<code>re.search</code>（找第一个）、<code>re.findall</code>（找全部）、<code>re.sub</code>（替换）、<code>re.fullmatch</code>（整串匹配，常用于校验）。正则字符串前加 <code>r</code>（原始字符串）。</p>
+<pre><code class="language-python hljs-pending">import re
+
+log = &quot;&quot;&quot;2025-03-14 09:12:01 ERROR user=alice ip=10.0.0.5 msg=&quot;Disk full&quot;
+2025-03-14 09:15:42 INFO user=bob ip=192.168.1.20 msg=&quot;Login ok&quot;
+2025-03-14 10:01:13 ERROR user=carol ip=10.0.0.7 msg=&quot;Timeout after 30s&quot;
+&quot;&quot;&quot;
+
+print(re.findall(r&quot;\d+\.\d+\.\d+\.\d+&quot;, log))            # 所有 IP
+print(re.findall(r&quot;user=(\w+)&quot;, log))                    # 分组：只取用户名
+for m in re.finditer(r&quot;^(\S+ \S+) (ERROR) user=(\w+).*msg=\&quot;(.*)\&quot;$&quot;, log, flags=re.M):
+    print(m.group(1), m.group(3), &quot;-&gt;&quot;, m.group(4))
+
+# 命名分组更好读
+m = re.search(r&quot;(?P&lt;date&gt;\d{4}-\d{2}-\d{2})&quot;, log)
+print(m[&quot;date&quot;])
+</code></pre>
+<pre><code class="language-python hljs-pending"># 清洗：电话号码统一格式
+phones = [&quot;(519) 888-4567&quot;, &quot;519.888.4567&quot;, &quot;5198884567&quot;, &quot;+1 519 888 4567&quot;]
+for p in phones:
+    digits = re.sub(r&quot;\D&quot;, &quot;&quot;, p)[-10:]          # 去掉所有非数字，取后 10 位
+    print(f&quot;{p:&gt;18} -&gt; {digits[:3]}-{digits[3:6]}-{digits[6:]}&quot;)
+
+# 校验：简单的邮箱格式检查
+for e in [&quot;a.b@uwaterloo.ca&quot;, &quot;bad@&quot;, &quot;x@y.z&quot;]:
+    print(e, bool(re.fullmatch(r&quot;[\w.+-]+@[\w-]+(\.[\w-]+)+&quot;, e)))
+</code></pre>
+<h3>真实例子：清洗电影数据里的日期字符串</h3>
+<p>拿到一列日期字符串时，第一步是搞清楚<strong>到底有几种写法</strong>。一个实用技巧：用正则把数字换成 <code>9</code>、字母换成 <code>a</code>，看出每个值的"形状"，再统计每种形状出现几次。如果有多种形状，就为每种写一个解析规则。这是真实数据清洗中非常常见的任务。</p>
+<pre><code class="language-python hljs-pending">import json, urllib.request
+from collections import Counter
+from datetime import datetime
+
+with urllib.request.urlopen(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/movies.json&quot;) as resp:
+    movies = json.load(resp)
+
+def shape_of(s):
+    &quot;&quot;&quot;把字符串里的数字换成 9、字母换成 a，看出&quot;格式的形状&quot;。&quot;&quot;&quot;
+    return re.sub(r&quot;[A-Za-z]&quot;, &quot;a&quot;, re.sub(r&quot;\d&quot;, &quot;9&quot;, s))
+
+shapes = Counter(shape_of(m[&quot;Release Date&quot;]) for m in movies if m[&quot;Release Date&quot;])
+print(shapes.most_common())
+</code></pre>
+<pre><code class="language-python hljs-pending">FORMATS = [
+    (re.compile(r&quot;^[A-Z][a-z]{2} \d{2} \d{4}$&quot;), &quot;%b %d %Y&quot;),     # Jun 12 1998
+    (re.compile(r&quot;^\d{1,2}-[A-Z][a-z]{2}-\d{2}$&quot;), &quot;%d-%b-%y&quot;),   # 12-Jun-98
+    (re.compile(r&quot;^\d{4}-\d{2}-\d{2}$&quot;), &quot;%Y-%m-%d&quot;),
+]
+
+def parse_release(s):
+    if not s:
+        return None
+    for pattern, fmt in FORMATS:
+        if pattern.match(s):
+            return datetime.strptime(s, fmt).date()
+    return None
+
+parsed = [parse_release(m[&quot;Release Date&quot;]) for m in movies]
+print(&quot;解析成功:&quot;, sum(p is not None for p in parsed), &quot;/&quot;, len(movies))
+print([p for p in parsed[:5]])
+</code></pre>
+<p>这份数据的日期格式很统一（只有一种形状），但<strong>格式对不代表内容对</strong>。看看有没有"未来"上映的老电影：</p>
+<p>⚠️ 这是经典的<strong>两位数年份陷阱</strong>：原始数据在某个环节用两位数存年份，<code>46</code> 被当成了 2046 而不是 1946（Python 的 <code>%y</code> 也会把 00–68 当作 2000 年代）。《太阳浴血记》（Duel in the Sun）明明是 1946 年的电影。</p>
+<pre><code class="language-python hljs-pending">future = [(m[&quot;Title&quot;], p) for m, p in zip(movies, parsed) if p and p.year &gt; 2015]
+print(len(future), future[:5])
+
+# 修正：数据截止约 2010 年，晚于 2015 的年份减去 100
+fixed = [p.replace(year=p.year - 100) if p and p.year &gt; 2015 else p for p in parsed]
+print([f for f, p in zip(fixed, parsed) if p and p.year &gt; 2015][:5])
+</code></pre>
+<h3>真实例子：找出续集电影</h3>
+<p>用正则从片名中找出续集：片名以数字或罗马数字结尾（<code>Toy Story 2</code>、<code>Rocky III</code>），或者包含 <code>Part</code>。</p>
+<pre><code class="language-python hljs-pending">sequel_re = re.compile(r&quot;(\s(\d|II|III|IV|V|VI)(:|$))|\bPart\b&quot;)
+sequels = [m[&quot;Title&quot;] for m in movies if isinstance(m[&quot;Title&quot;], str) and sequel_re.search(m[&quot;Title&quot;])]
+print(len(sequels))
+print(sequels[:15])
+</code></pre>
+<p>看结果会发现<strong>误报</strong>：<code>24 7: Twenty Four Seven</code>、<code>Def-Con 4</code>、<code>Volume 1</code> 都不是续集。正则只能匹配"形状"，不懂"意思"——用正则做分类时，一定要人工抽查结果，再决定是收紧规则还是接受一定的误差。</p>
+<h3>正则小技巧</h3>
+<ul>
+<li><code>re.compile</code> 预编译：同一个模式用很多次时更快、更清晰</li>
+<li><code>re.IGNORECASE</code>（<code>re.I</code>）忽略大小写；<code>re.MULTILINE</code>（<code>re.M</code>）让 <code>^ $</code> 匹配每一行</li>
+<li><code>re.VERBOSE</code>（<code>re.X</code>）可以在正则里换行、写注释，复杂模式更易读</li>
+<li>贪婪 vs 非贪婪：<code>.*</code> 尽量多匹配，<code>.*?</code> 尽量少匹配</li>
+</ul>
+<pre><code class="language-python hljs-pending">html = '&lt;a href=&quot;/a.html&quot;&gt;A&lt;/a&gt; &lt;a href=&quot;/b.html&quot;&gt;B&lt;/a&gt;'
+print(re.findall(r'href=&quot;(.*)&quot;', html))     # 贪婪：一口气吞到最后一个引号
+print(re.findall(r'href=&quot;(.*?)&quot;', html))    # 非贪婪：得到两个链接
+
+price_re = re.compile(r&quot;&quot;&quot;
+    (?P&lt;currency&gt;[$€¥])\s?      # 货币符号
+    (?P&lt;amount&gt;\d{1,3}(,\d{3})*(\.\d+)?)   # 金额，允许千分位
+&quot;&quot;&quot;, re.X)
+for m in price_re.finditer(&quot;原价 $1,299.00，现价 € 999，人民币 ¥8,888&quot;):
+    print(m[&quot;currency&quot;], float(m[&quot;amount&quot;].replace(&quot;,&quot;, &quot;&quot;)))
+</code></pre>
+<h2 id="s2">5. 日志：<code>logging</code></h2>
+<p><code>print</code> 适合临时调试；正式代码用 <code>logging</code>，因为它可以：</p>
+<ul>
+<li>分级别：<code>DEBUG &lt; INFO &lt; WARNING &lt; ERROR &lt; CRITICAL</code>，按需过滤</li>
+<li>自动加时间、模块名等信息</li>
+<li>同时输出到屏幕和文件</li>
+</ul>
+<pre><code class="language-python hljs-pending">import logging
+
+logger = logging.getLogger(&quot;course&quot;)
+logger.setLevel(logging.DEBUG)
+logger.handlers.clear()                              # 笔记本里重复运行时防止重复输出
+
+console = logging.StreamHandler()
+console.setLevel(logging.INFO)                       # 屏幕只显示 INFO 及以上
+file_handler = logging.FileHandler(&quot;run.log&quot;, mode=&quot;w&quot;, encoding=&quot;utf-8&quot;)
+file_handler.setLevel(logging.DEBUG)                 # 文件记录全部
+fmt = logging.Formatter(&quot;%(asctime)s [%(levelname)s] %(message)s&quot;, &quot;%H:%M:%S&quot;)
+for h in (console, file_handler):
+    h.setFormatter(fmt)
+    logger.addHandler(h)
+
+def safe_divide(a, b):
+    logger.debug(&quot;safe_divide(%s, %s)&quot;, a, b)
+    if b == 0:
+        logger.warning(&quot;除数为 0，返回 None&quot;)
+        return None
+    return a / b
+
+safe_divide(10, 2)
+safe_divide(1, 0)
+print(&quot;---- run.log 文件内容 ----&quot;)
+print(open(&quot;run.log&quot;, encoding=&quot;utf-8&quot;).read())
+</code></pre>
+<h2 id="s3">6. 测试：<code>assert</code> 与 <code>ipytest</code></h2>
+<p>测试 = 用代码检查代码。最简单的是 <code>assert 条件, "失败时的提示"</code>。</p>
+<p><code>ipytest</code> 让我们在笔记本里运行 <strong>pytest</strong> 风格的测试：写若干个以 <code>test_</code> 开头的函数，然后用 <code>%%ipytest</code> 运行整个格子。</p>
+<pre><code class="language-python hljs-pending">import ipytest
+ipytest.autoconfig()
+
+def normalize_phone(text):
+    digits = re.sub(r&quot;\D&quot;, &quot;&quot;, text)
+    if len(digits) == 11 and digits.startswith(&quot;1&quot;):
+        digits = digits[1:]
+    if len(digits) != 10:
+        raise ValueError(f&quot;无效号码: {text}&quot;)
+    return f&quot;{digits[:3]}-{digits[3:6]}-{digits[6:]}&quot;
+</code></pre>
+<pre><code class="language-python hljs-pending">%%ipytest -q
+import pytest
+
+def test_formats():
+    assert normalize_phone(&quot;(519) 888-4567&quot;) == &quot;519-888-4567&quot;
+    assert normalize_phone(&quot;+1 519 888 4567&quot;) == &quot;519-888-4567&quot;
+
+def test_invalid():
+    with pytest.raises(ValueError):
+        normalize_phone(&quot;12345&quot;)
+</code></pre>
+<hr />
+<h2 id="s4">🧪 课堂练习</h2>
+<h3>练习 1：正则提取订单</h3>
+<p>从下面的订单文本中提取所有订单，得到一个列表 <code>orders</code>，每个元素是字典 <code>{"id": "A1023", "qty": 3, "price": 19.99}</code>（<code>qty</code> 为 int，<code>price</code> 为 float）。</p>
+<pre><code class="language-python hljs-pending">order_text = &quot;&quot;&quot;订单 A1023：数量 3，单价 $19.99；订单 B2001：数量 12，单价 $4.5
+备注……订单 C0007：数量 1，单价 $120.00&quot;&quot;&quot;
+# TODO: 在这里写你的代码
+...
+print(orders)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert orders == [{&quot;id&quot;: &quot;A1023&quot;, &quot;qty&quot;: 3, &quot;price&quot;: 19.99},
+                  {&quot;id&quot;: &quot;B2001&quot;, &quot;qty&quot;: 12, &quot;price&quot;: 4.5},
+                  {&quot;id&quot;: &quot;C0007&quot;, &quot;qty&quot;: 1, &quot;price&quot;: 120.0}]
+print(&quot;✅ 练习 1 通过&quot;)
+</code></pre>
+<h3>练习 2：校验与清洗用户输入</h3>
+<p>注册表单收集到了一批加拿大邮政编码，格式五花八门。加拿大邮编的规则是"字母数字字母 数字字母数字"，例如 <code>N2L 3G1</code>。</p>
+<p>写函数 <code>clean_postal(s)</code>：去掉所有空格和连字符、转大写，如果符合规则就返回标准格式 <code>"N2L 3G1"</code>（中间一个空格），否则返回 <code>None</code>。</p>
+<pre><code class="language-python hljs-pending">def clean_postal(s):
+    # TODO: 在这里写你的代码
+    ...
+
+raw = [&quot;n2l3g1&quot;, &quot;N2L 3G1&quot;, &quot;m5v-2t6&quot;, &quot; K1A 0B1 &quot;, &quot;12345&quot;, &quot;N2L 3G&quot;, &quot;ABC DEF&quot;]
+print([clean_postal(s) for s in raw])
+</code></pre>
+<pre><code class="language-python hljs-pending">assert [clean_postal(s) for s in raw] == [&quot;N2L 3G1&quot;, &quot;N2L 3G1&quot;, &quot;M5V 2T6&quot;, &quot;K1A 0B1&quot;, None, None, None]
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：给函数写测试</h3>
+<p>下面的 <code>parse_money(s)</code> 想把各种写法的金额字符串转成 float，但它有 bug。</p>
+<ol>
+<li>先在 <code>%%ipytest</code> 格子里写至少 4 个测试：<code>"$1,299.99"</code> → 1299.99、<code>"1299"</code> → 1299.0、<code>"-$45.10"</code> → -45.10、<code>"(30.00)"</code> → -30.0（会计记法里括号表示负数）；</li>
+<li>运行测试，看哪些失败；</li>
+<li>修改 <code>parse_money</code>，直到全部通过。</li>
+</ol>
+<pre><code class="language-python hljs-pending">def parse_money(s):
+    # TODO: 在这里写你的代码
+    ...
+</code></pre>
+<pre><code class="language-python hljs-pending">%%ipytest -q
+# TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>练习 4：用日志记录清洗过程</h3>
+<p>改写下面的 <code>clean_records</code>：用 <code>logger</code> 代替 <code>print</code>。成功的记录用 <code>DEBUG</code>，跳过的记录用 <code>WARNING</code>（写明第几条、原因），最后用 <code>INFO</code> 汇总"成功 X 条，跳过 Y 条"。把日志同时写到 <code>clean.log</code>。</p>
+<pre><code class="language-python hljs-pending">records = [&quot;Ava, 88&quot;, &quot;Ben, abc&quot;, &quot;Chen,95&quot;, &quot;, 70&quot;, &quot;Dina , 77&quot;]
+
+def clean_records(records):
+    # TODO: 在这里写你的代码
+    ...
+
+# TODO: 在这里写你的代码
+...
+print(clean_records(records))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert clean_records(records) == [(&quot;Ava&quot;, 88), (&quot;Chen&quot;, 95), (&quot;Dina&quot;, 77)]
+print(&quot;✅ 练习 4 通过&quot;)
+</code></pre>
+<hr />
+<h2 id="s5">📝 课后作业</h2>
+<h3>作业 1：真实网站服务器日志分析（60 分）</h3>
+<p>下面这份日志是一个真实网站 2015 年 5 月的 Apache 访问日志（共 10,000 行，由 Elastic 公开作为示例数据）。每行格式（Combined Log Format）：</p>
+<pre><code>83.149.9.216 - - [17/May/2015:10:05:03 +0000] &quot;GET /presentations/logstash.png HTTP/1.1&quot; 200 203023 &quot;http://referer/&quot; &quot;Mozilla/5.0 ...&quot;
+IP            时间                         请求方法 路径                   协议       状态码 字节数 来源页面          浏览器标识(User-Agent)
+</code></pre>
+<p>请完成：</p>
+<ol>
+<li>写函数 <code>parse_line(line)</code>，用一个（建议用 <code>re.VERBOSE</code> 写的）正则解析出：<code>ip</code>、<code>time</code>（带时区的 <code>datetime</code>）、<code>method</code>、<code>path</code>、<code>status</code>（int）、<code>size</code>（int，<code>-</code> 记为 0）、<code>referer</code>、<code>agent</code>；无法解析返回 <code>None</code>；</li>
+<li>写函数 <code>analyze(lines)</code>：无法解析的行用 <code>logger.warning</code> 记录；返回字典，包括：总请求数、状态码分布、访问最多的 10 个路径、流量最大的 5 个 IP（按字节数）、<strong>爬虫</strong>请求占比（<code>agent</code> 中包含 <code>bot</code>、<code>spider</code>、<code>crawl</code>，不区分大小写）、按小时（UTC）的请求数；</li>
+<li>找出所有 404 请求中最常见的 5 个路径——这些是网站的"死链"，站长需要修复；</li>
+<li>把结果写成 <code>log_report.json</code>；</li>
+<li>用 <code>%%ipytest</code> 给 <code>parse_line</code> 写至少 3 个测试（正常行、字节数为 <code>-</code> 的行、损坏的行）。</li>
+</ol>
+<pre><code class="language-python hljs-pending">import urllib.request
+LOG_URL = &quot;https://raw.githubusercontent.com/elastic/examples/master/Common%20Data%20Formats/apache_logs/apache_logs&quot;
+urllib.request.urlretrieve(LOG_URL, &quot;apache_logs.txt&quot;)
+with open(&quot;apache_logs.txt&quot;, encoding=&quot;utf-8&quot;, errors=&quot;replace&quot;) as f:
+    lines = f.read().splitlines()
+print(len(lines))
+print(lines[0])
+</code></pre>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<pre><code class="language-python hljs-pending">%%ipytest -q
+# TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：写一个可靠的小工具（40 分）</h3>
+<p>写函数 <code>extract_contacts(text)</code>，从一段自由文本（比如邮件签名、网页"联系我们"）中提取所有<strong>邮箱</strong>和<strong>北美电话号码</strong>，返回 <code>{"emails": [...], "phones": [...]}</code>，电话统一为 <code>"519-888-4567"</code> 格式，结果去重并保持出现顺序。要求：</p>
+<ol>
+<li>至少 5 个 <code>%%ipytest</code> 测试，覆盖各种电话写法（<code>(519) 888-4567</code>、<code>519.888.4567</code>、<code>+1 519 888 4567</code>、<code>1-800-555-0199</code>）和邮箱写法（含 <code>+</code>、<code>.</code>、子域名）；</li>
+<li>用 <code>logging</code> 在 DEBUG 级别记录每次找到的内容；</li>
+<li>用下面的 <code>sample</code> 测试，并说出你的正则还有哪些已知局限。</li>
+</ol>
+<pre><code class="language-python hljs-pending">sample = &quot;&quot;&quot;Contact: Prof. Lee &lt;j.lee+course@cs.uwaterloo.ca&gt;, office (519) 888-4567 ext. 123.
+Sales: sales@example.co.uk / 1-800-555-0199; fax 519.888.4500. Duplicate: J.Lee+course@cs.uwaterloo.ca&quot;&quot;&quot;
+# TODO: 在这里写你的代码
+...
+</code></pre>
+<hr />
+<h2 id="s6">本课小结</h2>
+<ul>
+<li>正则：<code>\d \w \s . + * ? {m,n} [] ^ $ ()</code>；<code>findall</code> 提取、<code>sub</code> 替换、<code>fullmatch</code> 校验；命名分组 <code>(?P&lt;name&gt;...)</code>；<code>re.X</code> 写注释；<code>.*?</code> 非贪婪。</li>
+<li>真实数据清洗：先用"形状"统计看看有哪些格式，再逐一处理；当心两位数年份。</li>
+<li>日志：<code>getLogger</code> + Handler + Formatter；分级别；可同时写屏幕和文件。</li>
+<li>测试：<code>assert</code> 快速检查；<code>%%ipytest</code> 写成组的 pytest 测试；先写测试再修 bug。</li>
+</ul>
+<p><strong>下节课预告</strong>：pandas——今天几十行的解析和统计，换成 pandas 往往只要几行。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) 正则 <code>\d{3}-\d{4}</code> 能匹配：A. <code>555-1234</code>　B. <code>55-12345</code>　C. <code>abc-defg</code>　D. <code>5551234</code></li>
+<li>(S) 对 <code>'&lt;a href="/a"&gt;A&lt;/a&gt;&lt;a href="/b"&gt;B&lt;/a&gt;'</code> 提取两个链接，应该用：A. <code>href="(.*)"</code>　B. <code>href="(.*?)"</code>　C. <code>href=(.*)</code>　D. <code>href="(.+)"</code></li>
+<li>(T/F) <code>logging</code> 设置级别为 <code>WARNING</code> 时，<code>logger.info(...)</code> 的内容不会显示。</li>
+<li>(S) 校验整个字符串是否为合法邮编，应该用：A. <code>re.search</code>　B. <code>re.findall</code>　C. <code>re.fullmatch</code>　D. <code>re.sub</code></li>
+<li>(C) 写一个正则，从 <code>"价格：$1,299.00"</code> 中提取 <code>1,299.00</code>。</li>
+<li>(C) 用 pytest 风格写一个测试，检查 <code>normalize_phone("(519) 888-4567") == "519-888-4567"</code>。</li>
+</ol>
+<details><summary>查看答案</summary><p>1-A；2-B（非贪婪）；3-T；4-C；5-<code>r"\$([\d,]+\.\d{2})"</code>；6-<code>def test_phone(): assert normalize_phone("(519) 888-4567") == "519-888-4567"</code>。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L05_toolbox_time_files.html">&larr; 第 5 课</a><a href="L07_pandas_read_select.html">第 7 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

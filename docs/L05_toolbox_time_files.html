@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 5 课 · 工具箱 I——计时、日期与时区、CSV 与 JSON</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L05_toolbox_time_files">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" class="active" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L05_toolbox_time_files.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L05_toolbox_time_files.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 5 课：工具箱 I——计时、日期与时区、CSV 与 JSON</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>用 <code>time.perf_counter</code> 和 <code>timeit</code> / <code>%timeit</code> 测量代码耗时，用数据比较不同写法；</li>
+<li>用 <code>datetime</code> 解析、格式化、计算日期，用 <code>zoneinfo</code> 正确处理时区和夏令时，会处理 Unix 时间戳；</li>
+<li>用 <code>csv</code> 模块读写表格文件，用 <code>json</code> 模块读写嵌套数据，处理真实数据里的缺失值（<code>null</code>）；</li>
+<li>直接从网址读取公开数据，并把分析结果输出成 JSON 报告。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：计时 15 分钟 → 日期时区 35 分钟（含航班、跨国会议两个案例）→ CSV/JSON 35 分钟（含天气、电影两个案例）→ 课堂练习 30 分钟 → 小结 5 分钟</p>
+<h2 id="s1">1. 计时：<code>time</code> 与 <code>timeit</code></h2>
+<ul>
+<li><code>time.time()</code>：当前时间戳（秒），适合记录"什么时候"</li>
+<li><code>time.perf_counter()</code>：高精度计时器，适合测量"花了多久"</li>
+<li><code>timeit</code>：自动重复运行多次，结果更稳定。笔记本里可以直接用魔法命令 <code>%timeit</code></li>
+</ul>
+<pre><code class="language-python hljs-pending">import time, timeit
+
+start = time.perf_counter()
+total = sum(i * i for i in range(1_000_000))
+print(f&quot;耗时 {time.perf_counter() - start:.4f} 秒&quot;)
+
+# 用 timeit 比较两种拼接字符串的写法（各运行 200 次）
+words = [&quot;data&quot;] * 1000
+t_plus = timeit.timeit(lambda: &quot;&quot;.join(w for w in words), number=200)
+def concat():
+    s = &quot;&quot;
+    for w in words:
+        s += w
+    return s
+t_loop = timeit.timeit(concat, number=200)
+print(f&quot;join: {t_plus:.4f}s   +=: {t_loop:.4f}s&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending"># 魔法命令写法（只能在 Jupyter / Colab 里用）
+%timeit sum(range(10_000))
+</code></pre>
+<h2 id="s2">2. 日期时间：<code>datetime</code> 与 <code>zoneinfo</code></h2>
+<p>核心类型：</p>
+<ul>
+<li><code>date</code>（日期）、<code>time</code>（时刻）、<code>datetime</code>（日期+时刻）、<code>timedelta</code>（时间差）</li>
+<li>字符串 → 时间：<code>datetime.strptime(文本, 格式)</code>；时间 → 字符串：<code>dt.strftime(格式)</code></li>
+<li>ISO 格式最省心：<code>datetime.fromisoformat("2025-03-14T09:30:00")</code></li>
+</ul>
+<p>常用格式符：<code>%Y</code> 年、<code>%m</code> 月、<code>%d</code> 日、<code>%H</code> 时、<code>%M</code> 分、<code>%S</code> 秒、<code>%A</code> 星期名、<code>%b</code> 月份缩写。</p>
+<pre><code class="language-python hljs-pending">from datetime import datetime, date, timedelta
+
+dt = datetime.strptime(&quot;2025/03/14 09:30&quot;, &quot;%Y/%m/%d %H:%M&quot;)
+print(dt, &quot;|&quot;, dt.strftime(&quot;%Y年%m月%d日 %A&quot;))
+
+deadline = dt + timedelta(days=10, hours=3)
+print(&quot;截止时间:&quot;, deadline)
+print(&quot;相差:&quot;, deadline - dt, &quot;=&quot;, (deadline - dt).total_seconds() / 3600, &quot;小时&quot;)
+
+birthday = date(2000, 8, 15)
+today = date(2025, 3, 14)
+print(&quot;活了&quot;, (today - birthday).days, &quot;天&quot;)
+print(&quot;星期几（周一=0）:&quot;, today.weekday())
+</code></pre>
+<h3>时区：没有时区信息的时间是"有歧义"的</h3>
+<ul>
+<li><strong>naive</strong> datetime：不带时区，Python 不知道它是哪里的时间</li>
+<li><strong>aware</strong> datetime：带 <code>tzinfo</code>，可以安全地换算、比较</li>
+<li>用标准库 <code>zoneinfo.ZoneInfo("地区/城市")</code> 获取时区，会自动处理夏令时</li>
+</ul>
+<p><strong>最佳实践</strong>：存储和计算一律用 UTC，只在展示给人看时转换成本地时区。</p>
+<pre><code class="language-python hljs-pending">from zoneinfo import ZoneInfo
+
+toronto = ZoneInfo(&quot;America/Toronto&quot;)
+shanghai = ZoneInfo(&quot;Asia/Shanghai&quot;)
+
+meeting = datetime(2025, 3, 14, 9, 30, tzinfo=toronto)
+print(&quot;多伦多:&quot;, meeting)
+print(&quot;上海:  &quot;, meeting.astimezone(shanghai))
+print(&quot;UTC:   &quot;, meeting.astimezone(ZoneInfo(&quot;UTC&quot;)))
+
+# 夏令时：2025-03-09 多伦多从 UTC-5 变为 UTC-4
+before = datetime(2025, 3, 8, 12, 0, tzinfo=toronto)
+after = datetime(2025, 3, 10, 12, 0, tzinfo=toronto)
+print(before.utcoffset(), after.utcoffset())
+</code></pre>
+<h3>真实例子：2001 年美国航班延误数据（JSON + 日期解析）</h3>
+<p>Vega 公开数据集里的 <code>flights-2k.json</code>：2000 条 2001 年美国国内航班记录，日期是 <code>"2001/01/01 06:55"</code> 这样的字符串。我们用 <code>json</code> 读入、用 <code>strptime</code> 解析时间，回答：<strong>一天中什么时候起飞最容易延误？星期几最容易延误？</strong></p>
+<pre><code class="language-python hljs-pending">import json, urllib.request
+from collections import defaultdict
+
+with urllib.request.urlopen(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/flights-2k.json&quot;) as resp:
+    flights = json.load(resp)
+print(len(flights), flights[0])
+
+by_hour = defaultdict(list)
+by_weekday = defaultdict(list)
+for fl in flights:
+    t = datetime.strptime(fl[&quot;date&quot;], &quot;%Y/%m/%d %H:%M&quot;)
+    by_hour[t.hour].append(fl[&quot;delay&quot;])
+    by_weekday[t.strftime(&quot;%a&quot;)].append(fl[&quot;delay&quot;])
+
+print(&quot;\n起飞小时  航班数  平均延误(分钟)&quot;)
+for h in sorted(by_hour):
+    d = by_hour[h]
+    print(f&quot;{h:&gt;6}    {len(d):&gt;4}    {sum(d) / len(d):6.1f}&quot;)
+
+print({k: round(sum(v) / len(v), 1) for k, v in by_weekday.items()})
+</code></pre>
+<p><strong>发现</strong>：清晨的航班平均提前到达或准点，越到晚上延误越严重——因为前面航班的延误会一路"传递"下去。这也是为什么商务出行常建议订早班机。</p>
+<h3>真实例子：跨国团队开会</h3>
+<p>你在多伦多，同事分别在温哥华、伦敦、上海。大家的工作时间都是当地 9:00–18:00。<strong>多伦多时间几点开会，四个地方都在工作时间内？</strong></p>
+<pre><code class="language-python hljs-pending">offices = {&quot;Toronto&quot;: &quot;America/Toronto&quot;, &quot;Vancouver&quot;: &quot;America/Vancouver&quot;,
+           &quot;London&quot;: &quot;Europe/London&quot;, &quot;Shanghai&quot;: &quot;Asia/Shanghai&quot;}
+day = datetime(2025, 11, 12, tzinfo=ZoneInfo(&quot;America/Toronto&quot;))
+
+print(&quot;多伦多 | &quot; + &quot; | &quot;.join(f&quot;{c:&gt;9}&quot; for c in offices))
+for h in range(0, 24):
+    t = day.replace(hour=h)
+    local_hours = [t.astimezone(ZoneInfo(z)).hour for z in offices.values()]
+    ok = all(9 &lt;= lh &lt; 18 for lh in local_hours)
+    if any(9 &lt;= lh &lt; 18 for lh in local_hours):
+        print(f&quot;{h:&gt;5}:00 | &quot; + &quot; | &quot;.join(f&quot;{lh:&gt;7}:00&quot; for lh in local_hours) + (&quot;  ✅&quot; if ok else &quot;&quot;))
+</code></pre>
+<p><strong>结论</strong>：四地没有共同的工作时间（上海和温哥华相差 16 小时）。实际工作中只能轮流"牺牲"——这类问题用代码算一遍，比在脑子里换算可靠得多。</p>
+<h3>处理"时间戳"（Unix timestamp）</h3>
+<p>很多系统和 API 用"从 1970-01-01 UTC 起经过的秒数"表示时间。</p>
+<pre><code class="language-python hljs-pending">ts = 1736937000
+print(datetime.fromtimestamp(ts, tz=ZoneInfo(&quot;UTC&quot;)))
+print(datetime.fromtimestamp(ts, tz=ZoneInfo(&quot;America/Toronto&quot;)))
+print(int(datetime(2025, 1, 1, tzinfo=ZoneInfo(&quot;UTC&quot;)).timestamp()))
+</code></pre>
+<h2 id="s3">3. 读写文件：<code>csv</code> 与 <code>json</code></h2>
+<p><strong>CSV</strong>（逗号分隔值）：表格数据最常见的格式。</p>
+<ul>
+<li><code>csv.writer</code> / <code>csv.reader</code>：按行（列表）读写</li>
+<li><code>csv.DictWriter</code> / <code>csv.DictReader</code>：按字典读写，带表头，更推荐</li>
+<li>注意：读进来的全是<strong>字符串</strong>，需要自己转换类型</li>
+</ul>
+<p><strong>JSON</strong>：网络接口和配置文件最常见的格式，结构和 Python 的 dict / list 一一对应。</p>
+<ul>
+<li><code>json.dumps(对象)</code> → 字符串；<code>json.loads(字符串)</code> → 对象</li>
+<li><code>json.dump(对象, 文件)</code> / <code>json.load(文件)</code>：直接读写文件</li>
+<li>中文要加 <code>ensure_ascii=False</code>，美观输出加 <code>indent=2</code></li>
+</ul>
+<pre><code class="language-python hljs-pending">import csv
+
+rows = [
+    {&quot;name&quot;: &quot;Alice&quot;, &quot;city&quot;: &quot;Toronto&quot;, &quot;score&quot;: 88},
+    {&quot;name&quot;: &quot;Bob&quot;, &quot;city&quot;: &quot;Waterloo&quot;, &quot;score&quot;: 75},
+    {&quot;name&quot;: &quot;张伟&quot;, &quot;city&quot;: &quot;上海&quot;, &quot;score&quot;: 92},
+]
+
+with open(&quot;students.csv&quot;, &quot;w&quot;, newline=&quot;&quot;, encoding=&quot;utf-8&quot;) as f:
+    writer = csv.DictWriter(f, fieldnames=[&quot;name&quot;, &quot;city&quot;, &quot;score&quot;])
+    writer.writeheader()
+    writer.writerows(rows)
+
+with open(&quot;students.csv&quot;, encoding=&quot;utf-8&quot;) as f:
+    loaded = list(csv.DictReader(f))
+print(loaded[0], type(loaded[0][&quot;score&quot;]))     # 注意 score 变成了字符串
+avg = sum(int(r[&quot;score&quot;]) for r in loaded) / len(loaded)
+print(&quot;平均分:&quot;, round(avg, 2))
+</code></pre>
+<pre><code class="language-python hljs-pending">config = {&quot;course&quot;: &quot;Python 2&quot;, &quot;sessions&quot;: 20, &quot;topics&quot;: [&quot;NumPy&quot;, &quot;pandas&quot;, &quot;Seaborn&quot;],
+          &quot;teacher&quot;: {&quot;name&quot;: &quot;李老师&quot;, &quot;email&quot;: None}}
+
+text = json.dumps(config, ensure_ascii=False, indent=2)
+print(text)
+
+with open(&quot;config.json&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+    json.dump(config, f, ensure_ascii=False, indent=2)
+with open(&quot;config.json&quot;, encoding=&quot;utf-8&quot;) as f:
+    back = json.load(f)
+print(back[&quot;topics&quot;][1], back[&quot;teacher&quot;][&quot;email&quot;])    # null -&gt; None
+</code></pre>
+<p>⚠️ JSON 不认识 <code>datetime</code>、<code>set</code>、NumPy 类型。遇到时先转换，例如 <code>dt.isoformat()</code>、<code>list(s)</code>、<code>int(np_value)</code>，或者传 <code>default=str</code>。</p>
+<pre><code class="language-python hljs-pending">record = {&quot;when&quot;: datetime(2025, 3, 14, 9, 30), &quot;tags&quot;: {&quot;a&quot;, &quot;b&quot;}}
+print(json.dumps(record, default=str))
+</code></pre>
+<h3>真实例子：西雅图天气（用 <code>csv</code> 模块读网上的 CSV）</h3>
+<p><code>seattle-weather.csv</code>：西雅图 2012–2015 年每天的降水、最高/最低气温、风速和天气类型。我们<strong>只用标准库</strong>回答：每年下雨天有多少？哪个月最潮湿？</p>
+<pre><code class="language-python hljs-pending">import io
+
+with urllib.request.urlopen(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/seattle-weather.csv&quot;) as resp:
+    text = resp.read().decode(&quot;utf-8&quot;)
+with open(&quot;seattle-weather.csv&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+    f.write(text)
+
+rain_days = defaultdict(int)
+month_precip = defaultdict(float)
+with open(&quot;seattle-weather.csv&quot;, encoding=&quot;utf-8&quot;) as f:
+    reader = csv.DictReader(f)
+    print(&quot;列名:&quot;, reader.fieldnames)
+    for row in reader:
+        d = date.fromisoformat(row[&quot;date&quot;])
+        if row[&quot;weather&quot;] == &quot;rain&quot;:
+            rain_days[d.year] += 1
+        month_precip[d.month] += float(row[&quot;precipitation&quot;])
+
+print(&quot;每年 rain 天数:&quot;, dict(rain_days))
+wettest = max(month_precip, key=month_precip.get)
+print(&quot;4 年累计降水最多的月份:&quot;, wettest, &quot;月&quot;, round(month_precip[wettest], 1), &quot;mm&quot;)
+</code></pre>
+<h3>真实例子：电影数据（嵌套 JSON、<code>null</code> 值）</h3>
+<p><code>movies.json</code> 有 3000 多部电影，每部电影是一个字典，很多字段是 <code>null</code>（Python 里变成 <code>None</code>）。真实的 JSON 数据常常这样不完整，读的时候要处理。</p>
+<p><strong>问题</strong>：哪些导演的电影平均 IMDB 评分最高（至少 5 部作品）？投资回报率最高的电影是哪些？</p>
+<pre><code class="language-python hljs-pending">with urllib.request.urlopen(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/movies.json&quot;) as resp:
+    movies = json.load(resp)
+print(len(movies))
+print(json.dumps(movies[100], indent=2, ensure_ascii=False))
+</code></pre>
+<pre><code class="language-python hljs-pending">director_scores = defaultdict(list)
+for m in movies:
+    if m[&quot;Director&quot;] and m[&quot;IMDB Rating&quot;] is not None:
+        director_scores[m[&quot;Director&quot;]].append(m[&quot;IMDB Rating&quot;])
+
+top = sorted(((sum(v) / len(v), d, len(v)) for d, v in director_scores.items() if len(v) &gt;= 5), reverse=True)[:5]
+for avg, d, n in top:
+    print(f&quot;{d:&lt;22} {avg:.2f}  ({n} 部)&quot;)
+
+roi = [(m[&quot;Worldwide Gross&quot;] / m[&quot;Production Budget&quot;], m[&quot;Title&quot;])
+       for m in movies if m[&quot;Worldwide Gross&quot;] and m[&quot;Production Budget&quot;] and m[&quot;Production Budget&quot;] &gt;= 1_000_000]
+for r, t in sorted(roi, reverse=True)[:5]:
+    print(f&quot;{t:&lt;35} 回报 {r:.0f} 倍&quot;)
+</code></pre>
+<h3>把结果写成 JSON 报告</h3>
+<p>分析结果常常要交给别的程序（网页、仪表板）使用，JSON 是最通用的交换格式。</p>
+<pre><code class="language-python hljs-pending">report = {
+    &quot;generated_at&quot;: datetime.now(ZoneInfo(&quot;UTC&quot;)).isoformat(timespec=&quot;seconds&quot;),
+    &quot;top_directors&quot;: [{&quot;director&quot;: d, &quot;avg_imdb&quot;: round(a, 2), &quot;n_movies&quot;: n} for a, d, n in top],
+}
+with open(&quot;movie_report.json&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+    json.dump(report, f, ensure_ascii=False, indent=2)
+print(open(&quot;movie_report.json&quot;, encoding=&quot;utf-8&quot;).read())
+</code></pre>
+<hr />
+<h2 id="s4">🧪 课堂练习</h2>
+<h3>练习 1：计时比较</h3>
+<p>用 <code>timeit.timeit(..., number=100)</code> 比较两种判断成员的方式：在一个含 10,000 个整数的 <strong>list</strong> 里查找 <code>9999</code>，和在同样内容的 <strong>set</strong> 里查找。把两个耗时存为 <code>t_list</code>、<code>t_set</code>，并打印哪个快、快多少倍。</p>
+<pre><code class="language-python hljs-pending">nums_list = list(range(10_000))
+nums_set = set(nums_list)
+# TODO: 在这里写你的代码
+...
+print(f&quot;list: {t_list:.6f}s  set: {t_set:.6f}s  set 快约 {t_list / t_set:.0f} 倍&quot;)
+</code></pre>
+<h3>练习 2：航班时间</h3>
+<p>一架航班 <strong>多伦多当地时间</strong> 2025-07-01 22:40 起飞，飞行 13 小时 35 分钟，降落在上海。</p>
+<ol>
+<li>计算降落时的<strong>上海当地时间</strong> <code>arrive_sh</code>。</li>
+<li>用 <code>strftime</code> 把它格式化为类似 <code>"01月15日 星期三 08:05"</code> 这样的字符串 <code>label</code>（星期用中文，可以自己写一个列表映射 <code>weekday()</code>）。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(arrive_sh, label)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert arrive_sh.utcoffset() == timedelta(hours=8)
+assert (arrive_sh.month, arrive_sh.day, arrive_sh.hour, arrive_sh.minute) == (7, 3, 0, 15)
+assert label == &quot;07月03日 星期四 00:15&quot;
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：天气数据的连续雨天</h3>
+<p>用上面下载的 <code>seattle-weather.csv</code>（用 <code>csv.DictReader</code> 读），找出<strong>最长的连续降水日</strong>（<code>precipitation &gt; 0</code>）：从哪天开始、到哪天结束、一共几天。分别存为 <code>streak_start</code>、<code>streak_end</code>（<code>date</code> 类型）和 <code>streak_len</code>。</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(streak_start, &quot;→&quot;, streak_end, streak_len, &quot;天&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert (streak_end - streak_start).days + 1 == streak_len
+assert streak_len == 19
+print(&quot;✅ 练习 3 通过&quot;)
+</code></pre>
+<h3>练习 4：CSV → JSON</h3>
+<p>下面的 <code>orders</code> 是从网店后台导出的订单列表。把它写成 <code>orders.csv</code>（带表头），再读回来，计算每个订单的金额 <code>amount = qty * price</code>，最后把"带金额的订单列表 + 总金额"写成 <code>orders.json</code>，结构如下：</p>
+<pre><code class="language-json">{&quot;orders&quot;: [{&quot;id&quot;: &quot;A1023&quot;, &quot;qty&quot;: 3, &quot;price&quot;: 19.99, &quot;amount&quot;: 59.97}, ...], &quot;total&quot;: 233.97}
+</code></pre>
+<p>金额保留两位小数。</p>
+<pre><code class="language-python hljs-pending">orders = [{&quot;id&quot;: &quot;A1023&quot;, &quot;qty&quot;: 3, &quot;price&quot;: 19.99},
+          {&quot;id&quot;: &quot;B2001&quot;, &quot;qty&quot;: 12, &quot;price&quot;: 4.5},
+          {&quot;id&quot;: &quot;C0007&quot;, &quot;qty&quot;: 1, &quot;price&quot;: 120.0}]
+# TODO: 在这里写你的代码
+...
+print(open(&quot;orders.json&quot;, encoding=&quot;utf-8&quot;).read())
+</code></pre>
+<pre><code class="language-python hljs-pending">with open(&quot;orders.json&quot;, encoding=&quot;utf-8&quot;) as f:
+    chk = json.load(f)
+assert chk[&quot;total&quot;] == 233.97 and chk[&quot;orders&quot;][1][&quot;amount&quot;] == 54.0
+print(&quot;✅ 练习 4 通过&quot;)
+</code></pre>
+<hr />
+<h2 id="s5">📝 课后作业</h2>
+<h3>作业 1：航班延误报告（50 分）</h3>
+<p>继续使用 <code>flights-2k.json</code>：</p>
+<ol>
+<li>写函数 <code>load_flights(url)</code>，返回列表，每个元素是字典，<code>date</code> 字段已转换为 <code>datetime</code>；</li>
+<li>统计每个<strong>出发机场</strong>（<code>origin</code>）的航班数、平均延误、延误超过 30 分钟的比例，只保留航班数 ≥ 30 的机场，按平均延误从高到低排序；</li>
+<li>这些时间是机场当地时间。假设 <code>LAX</code>、<code>SFO</code>、<code>SJC</code> 在 <code>America/Los_Angeles</code>，其他机场在 <code>America/Chicago</code>，把每个航班的起飞时间统一换算成 <strong>UTC</strong>，找出 UTC 时间最早和最晚的航班；</li>
+<li>把第 2 步的结果和生成时间写成 <code>airport_report.json</code>；同时写一份 <code>airport_report.csv</code>。</li>
+<li>用 <code>%timeit</code> 比较两种统计方式的速度：(a) 对每个机场都遍历一遍全部航班；(b) 只遍历一遍、用字典累加。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：个人日程换算器（30 分）</h3>
+<p>写一个函数 <code>convert_schedule(events, to_zone)</code>：<code>events</code> 是列表，每个元素形如 <code>{"title": "周会", "start": "2025-03-09 09:00", "zone": "America/Toronto"}</code>。函数返回一个新列表：每个事件增加 <code>local_start</code>（换算到 <code>to_zone</code> 的字符串，格式 <code>"2025-03-09 22:00 (星期日)"</code>）。</p>
+<p>用下面的 <code>events</code> 测试，换算到 <code>Asia/Shanghai</code>。注意 2025-03-09 是北美夏令时开始的日子，观察前后两天换算结果的差别，并用一句话解释。</p>
+<pre><code class="language-python hljs-pending">events = [
+    {&quot;title&quot;: &quot;周会&quot;, &quot;start&quot;: &quot;2025-03-07 09:00&quot;, &quot;zone&quot;: &quot;America/Toronto&quot;},
+    {&quot;title&quot;: &quot;周会&quot;, &quot;start&quot;: &quot;2025-03-10 09:00&quot;, &quot;zone&quot;: &quot;America/Toronto&quot;},
+    {&quot;title&quot;: &quot;伦敦客户电话&quot;, &quot;start&quot;: &quot;2025-03-31 15:30&quot;, &quot;zone&quot;: &quot;Europe/London&quot;},
+]
+# TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 3：思考题（20 分）</h3>
+<ol>
+<li>为什么 <code>csv</code> 模块读进来的数字都是字符串？这样设计有什么好处和坏处？</li>
+<li>找一个你常用的网站或 App 的数据导出功能（如银行流水、运动记录），它导出的是 CSV 还是 JSON？截取几行（隐去隐私）说说它的结构。</li>
+</ol>
+<p><em>在这里写你的答案：</em></p>
+<p>1.
+2.</p>
+<hr />
+<h2 id="s6">本课小结</h2>
+<ul>
+<li>计时：<code>perf_counter</code> 测一次，<code>timeit</code> / <code>%timeit</code> 测多次取稳定值；先测量再优化。</li>
+<li>时间：<code>strptime</code> / <code>strftime</code> 互转；带时区用 <code>ZoneInfo</code>；<strong>存 UTC、展示本地</strong>；时间戳用 <code>fromtimestamp(ts, tz=...)</code>。</li>
+<li>CSV：<code>DictReader</code> / <code>DictWriter</code>，读进来都是字符串，记得转换类型；写文件加 <code>newline=""</code>。</li>
+<li>JSON：<code>load</code> / <code>dump</code>，<code>null</code> ↔ <code>None</code>；中文 <code>ensure_ascii=False</code>；<code>datetime</code> 等类型要先转字符串。</li>
+<li>网上的公开数据可以用 <code>urllib.request.urlopen</code> 直接读。</li>
+</ul>
+<p><strong>下节课预告</strong>：工具箱 II——正则表达式、日志和自动化测试。我们会分析一份真实的网站服务器日志。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) 测量一段代码耗时，最合适的是：A. <code>time.time()</code>　B. <code>time.perf_counter()</code>　C. <code>datetime.now()</code>　D. <code>time.sleep()</code></li>
+<li>(S) <code>datetime.strptime("2025/03/14", "%Y/%m/%d")</code> 中 <code>strptime</code> 的作用是：A. 时间 → 字符串　B. 字符串 → 时间　C. 换时区　D. 计算时间差</li>
+<li>(T/F) 存储时间的最佳实践是：存成当地时间，展示时再换成 UTC。</li>
+<li>(S) 用 <code>csv.DictReader</code> 读进来的数字是什么类型？A. int　B. float　C. str　D. 自动判断</li>
+<li>(C) JSON 中的 <code>null</code> 在 Python 中对应什么？如何让 <code>json.dump</code> 输出的中文不变成 <code>\uXXXX</code>？</li>
+<li>(C) 写代码把多伦多时间 2025-07-01 09:00 转换成上海时间。</li>
+</ol>
+<details><summary>查看答案</summary><p>1-B；2-B；3-F（存 UTC，展示本地）；4-C；5-<code>None</code>；加 <code>ensure_ascii=False</code>；6-<code>datetime(2025, 7, 1, 9, 0, tzinfo=ZoneInfo("America/Toronto")).astimezone(ZoneInfo("Asia/Shanghai"))</code>（结果 21:00）。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L04_numpy_indexing_random_linalg.html">&larr; 第 4 课</a><a href="L06_toolbox_regex_logging_testing.html">第 6 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

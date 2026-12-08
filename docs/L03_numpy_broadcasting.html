@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 3 课 · NumPy 进阶 I——广播、向量化与数组变形</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L03_numpy_broadcasting">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" class="active" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L03_numpy_broadcasting.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L03_numpy_broadcasting.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 3 课：NumPy 进阶 I——广播、向量化与数组变形</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>用广播规则判断两个不同形状的数组能否运算，以及结果的形状；</li>
+<li>把"写 for 循环"的代码改写成向量化代码，并用计时说明差别；</li>
+<li>熟练使用常用数组方法：排序、去重、累计、<code>clip</code>、<code>round</code> 等；</li>
+<li>用 <code>reshape</code>、<code>newaxis</code>、转置、拼接（<code>concatenate</code>/<code>stack</code>）、拆分来改变数组结构。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：复习 10 分钟 → 讲解演示 55 分钟 → 课堂练习 40 分钟 → 小结 15 分钟</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import time
+rng = np.random.default_rng(7)
+</code></pre>
+<h2 id="s1">1. 广播（Broadcasting）</h2>
+<p>上节课我们做过 <code>prices * 0.8</code>：一个数组乘以一个数。其实 NumPy 是把 <code>0.8</code> "扩展"成了和 <code>prices</code> 一样的形状。这种自动扩展机制叫<strong>广播</strong>。</p>
+<p><strong>广播规则</strong>（从最右边的维度开始，逐个比较）：</p>
+<ol>
+<li>两个维度相等 → 可以；</li>
+<li>其中一个是 1 → 把它"拉伸"成另一个的长度；</li>
+<li>维度个数不同 → 在形状<strong>左边</strong>补 1 再比较；</li>
+<li>以上都不满足 → 报错 <code>operands could not be broadcast together</code>。</li>
+</ol>
+<p>例：<code>(3, 4)</code> 和 <code>(4,)</code> → <code>(3, 4)</code> 和 <code>(1, 4)</code> → 结果 <code>(3, 4)</code> ✅
+<code>(3, 4)</code> 和 <code>(3,)</code> → <code>(3, 4)</code> 和 <code>(1, 3)</code> → 4 ≠ 3 ❌</p>
+<pre><code class="language-python hljs-pending">scores = np.array([[78, 85, 92],
+                   [64, 70, 58],
+                   [90, 95, 98],
+                   [55, 80, 71]])           # 4 名学生 × 3 门课, shape (4, 3)
+bonus = np.array([0, 5, 2])                 # 每门课的加分, shape (3,)
+
+print(scores + bonus)                       # (4,3) + (3,) -&gt; (4,3)
+
+# 每门课减去该课平均分（中心化）
+centered = scores - scores.mean(axis=0)     # (4,3) - (3,)
+print(centered.round(1))
+</code></pre>
+<h3>按"行"广播：需要 <code>newaxis</code> 或 <code>keepdims</code></h3>
+<p>如果想让每个学生减去<strong>自己的</strong>平均分，<code>scores.mean(axis=1)</code> 的形状是 <code>(4,)</code>，直接相减会和 <code>(4, 3)</code> 冲突。办法是把它变成 <code>(4, 1)</code>：</p>
+<pre><code class="language-python hljs-pending">row_mean = scores.mean(axis=1)
+print(row_mean.shape)
+
+try:
+    scores - row_mean
+except ValueError as e:
+    print(&quot;报错:&quot;, e)
+
+print((scores - row_mean[:, np.newaxis]).round(1))         # 方法一：newaxis
+print((scores - scores.mean(axis=1, keepdims=True)).round(1))  # 方法二：keepdims
+</code></pre>
+<h3>广播的经典用法：外积 / 两两组合</h3>
+<p>一个 <code>(n, 1)</code> 的列和一个 <code>(m,)</code> 的行运算，会得到 <code>(n, m)</code> 的表格。例如乘法表、两两距离矩阵。</p>
+<pre><code class="language-python hljs-pending">a = np.arange(1, 10)
+print(a[:, np.newaxis] * a)        # 9×9 乘法表
+
+# 5 个城市的坐标（单位 km），计算两两之间的直线距离
+cities = rng.uniform(0, 100, size=(5, 2))
+diff = cities[:, np.newaxis, :] - cities[np.newaxis, :, :]   # (5,1,2) - (1,5,2) -&gt; (5,5,2)
+dist = np.sqrt((diff ** 2).sum(axis=-1))
+print(dist.round(1))
+</code></pre>
+<h2 id="s2">2. 向量化（Vectorization）</h2>
+<p><strong>向量化</strong> = 用整个数组的运算代替 Python 的 for 循环。好处：代码更短、更快、更接近数学公式。</p>
+<p>NumPy 中这些都是向量化的：算术运算、比较运算、<strong>通用函数（ufunc）</strong>如 <code>np.sqrt</code>、<code>np.exp</code>、<code>np.log</code>、<code>np.abs</code>、<code>np.maximum</code>，以及 <code>sum</code>/<code>mean</code> 等聚合函数。</p>
+<p>例：计算 BMI 并判断是否超重。</p>
+<pre><code class="language-python hljs-pending">n = 200_000
+height = rng.normal(1.70, 0.1, n)      # 米
+weight = rng.normal(68, 12, n)          # 公斤
+
+def bmi_loop(h, w):
+    out = []
+    for hi, wi in zip(h, w):
+        out.append(wi / hi ** 2)
+    return np.array(out)
+
+t0 = time.perf_counter(); b1 = bmi_loop(height, weight); t1 = time.perf_counter()
+b2 = weight / height ** 2;                               t2 = time.perf_counter()
+print(f&quot;循环: {(t1-t0)*1000:.0f} ms   向量化: {(t2-t1)*1000:.2f} ms   结果一致: {np.allclose(b1, b2)}&quot;)
+print(&quot;超重比例:&quot;, (b2 &gt;= 25).mean().round(3))
+</code></pre>
+<h3>把 if/else 向量化</h3>
+<p>循环里的 <code>if</code> 通常可以换成：布尔掩码、<code>np.where</code>、<code>np.select</code>、<code>np.clip</code>、<code>np.maximum</code>/<code>np.minimum</code>。</p>
+<p>例：阶梯电价——前 200 度 0.5 元/度，200–400 度 0.6 元/度，超过 400 度 0.8 元/度。</p>
+<pre><code class="language-python hljs-pending">usage = np.array([150, 230, 480, 90, 400, 610])
+
+tier1 = np.minimum(usage, 200)
+tier2 = np.clip(usage - 200, 0, 200)
+tier3 = np.maximum(usage - 400, 0)
+bill = tier1 * 0.5 + tier2 * 0.6 + tier3 * 0.8
+print(bill)
+
+# np.select：按条件依次匹配
+level = np.select([usage &lt;= 200, usage &lt;= 400], [&quot;低&quot;, &quot;中&quot;], default=&quot;高&quot;)
+print(level)
+</code></pre>
+<h2 id="s3">3. 常用数组方法</h2>
+<table>
+<thead>
+<tr>
+<th>用途</th>
+<th>方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>排序</td>
+<td><code>np.sort(a)</code>（返回新数组）、<code>a.sort()</code>（原地）、<code>np.argsort(a)</code>（排序后的下标）</td>
+</tr>
+<tr>
+<td>去重计数</td>
+<td><code>np.unique(a, return_counts=True)</code></td>
+</tr>
+<tr>
+<td>累计</td>
+<td><code>cumsum</code>、<code>cumprod</code>、<code>np.diff</code></td>
+</tr>
+<tr>
+<td>取整</td>
+<td><code>round</code>、<code>np.floor</code>、<code>np.ceil</code></td>
+</tr>
+<tr>
+<td>截断</td>
+<td><code>clip(lo, hi)</code></td>
+</tr>
+<tr>
+<td>分位数</td>
+<td><code>np.percentile</code>、<code>np.median</code>、<code>np.quantile</code></td>
+</tr>
+<tr>
+<td>查找</td>
+<td><code>np.argmax</code>、<code>np.argmin</code>、<code>np.nonzero</code>、<code>np.isin</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">sales = np.array([120, 95, 143, 143, 88, 210, 95, 167])
+
+print(&quot;排序:&quot;, np.sort(sales))
+print(&quot;从大到小:&quot;, np.sort(sales)[::-1])
+order = np.argsort(sales)[::-1]
+print(&quot;销量前三的下标:&quot;, order[:3], &quot;销量:&quot;, sales[order[:3]])
+
+vals, counts = np.unique(sales, return_counts=True)
+print(&quot;去重:&quot;, vals, &quot;次数:&quot;, counts)
+
+print(&quot;累计销量:&quot;, sales.cumsum())
+print(&quot;日环比变化:&quot;, np.diff(sales))
+print(&quot;中位数:&quot;, np.median(sales), &quot; 第 90 百分位:&quot;, np.percentile(sales, 90))
+print(&quot;是否在目标列表中:&quot;, np.isin(sales, [95, 143]))
+</code></pre>
+<h2 id="s4">4. 数组变形与组合</h2>
+<ul>
+<li><code>reshape(行, 列)</code>：改变形状，元素总数不变；某一维写 <code>-1</code> 让 NumPy 自动推算</li>
+<li><code>ravel()</code> / <code>flatten()</code>：拉平成一维（前者尽量返回视图，后者一定是副本）</li>
+<li><code>.T</code>：转置</li>
+<li><code>np.concatenate([a, b], axis=…)</code>：沿已有维度拼接</li>
+<li><code>np.vstack</code> / <code>np.hstack</code>：竖着 / 横着拼</li>
+<li><code>np.stack([a, b], axis=…)</code>：沿<strong>新</strong>维度堆叠</li>
+<li><code>np.split</code> / <code>np.array_split</code>：拆分</li>
+</ul>
+<pre><code class="language-python hljs-pending">x = np.arange(12)
+m = x.reshape(3, -1)
+print(m, m.shape)
+print(&quot;转置:\n&quot;, m.T)
+print(&quot;拉平:&quot;, m.ravel())
+
+q1 = np.array([[1, 2], [3, 4]])
+q2 = np.array([[5, 6], [7, 8]])
+print(&quot;vstack:\n&quot;, np.vstack([q1, q2]))
+print(&quot;hstack:\n&quot;, np.hstack([q1, q2]))
+print(&quot;stack 形状:&quot;, np.stack([q1, q2]).shape)    # (2, 2, 2)
+
+parts = np.array_split(np.arange(10), 3)
+print(&quot;拆成 3 份:&quot;, parts)
+</code></pre>
+<h3>例子：把一维的小时数据整理成"天 × 小时"表格</h3>
+<pre><code class="language-python hljs-pending">hourly = rng.poisson(lam=30, size=24 * 7)     # 一周每小时的访问量
+table = hourly.reshape(7, 24)
+print(&quot;每天总访问:&quot;, table.sum(axis=1))
+print(&quot;哪个小时平均访问最多:&quot;, table.mean(axis=0).argmax(), &quot;点&quot;)
+</code></pre>
+<h2 id="s5">5. 真实例子：加拿大城市之间的距离（广播 + 向量化）</h2>
+<p>给定城市的经纬度，用<strong>半正矢公式（haversine）</strong>计算球面距离。用广播一次算出所有城市两两之间的距离，不用写任何循环。（经纬度为各市中心的近似坐标）</p>
+<pre><code class="language-python hljs-pending">cities = np.array([&quot;Toronto&quot;, &quot;Montreal&quot;, &quot;Vancouver&quot;, &quot;Calgary&quot;, &quot;Ottawa&quot;, &quot;Halifax&quot;, &quot;Winnipeg&quot;, &quot;Waterloo&quot;])
+lat = np.array([43.65, 45.50, 49.28, 51.05, 45.42, 44.65, 49.90, 43.46])
+lon = np.array([-79.38, -73.57, -123.12, -114.07, -75.70, -63.58, -97.14, -80.52])
+
+phi, lam = np.radians(lat), np.radians(lon)
+dphi = phi[:, None] - phi[None, :]          # (8,1) - (1,8) -&gt; (8,8)
+dlam = lam[:, None] - lam[None, :]
+a = np.sin(dphi / 2) ** 2 + np.cos(phi[:, None]) * np.cos(phi[None, :]) * np.sin(dlam / 2) ** 2
+dist_km = 2 * 6371 * np.arcsin(np.sqrt(a))
+print(dist_km.round(0).astype(int))
+
+i, j = np.unravel_index(dist_km.argmax(), dist_km.shape)
+print(f&quot;最远的两个城市: {cities[i]} - {cities[j]}，约 {dist_km[i, j]:.0f} km&quot;)
+nearest = np.where(np.eye(len(cities), dtype=bool), np.inf, dist_km).argmin(axis=1)   # 排除自己
+for c, n in zip(cities, nearest):
+    print(f&quot;离 {c} 最近的是 {cities[n]}&quot;)
+</code></pre>
+<h2 id="s6">6. 真实例子：汽车数据的标准化</h2>
+<p>不同特征的单位差别很大（车重几千磅、加速时间十几秒），比较或建模前常常需要<strong>标准化</strong>。下面读入真实的汽车油耗数据（马力、车重、加速时间），用广播一行完成标准化，再找出"最不寻常"的车。</p>
+<pre><code class="language-python hljs-pending">import urllib.request
+urllib.request.urlretrieve(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/mpg.csv&quot;, &quot;mpg.csv&quot;)
+cars = np.genfromtxt(&quot;mpg.csv&quot;, delimiter=&quot;,&quot;, skip_header=1, usecols=(3, 4, 5))   # 马力, 车重, 加速
+names = np.genfromtxt(&quot;mpg.csv&quot;, delimiter=&quot;,&quot;, skip_header=1, usecols=8, dtype=str)
+ok = ~np.isnan(cars).any(axis=1)            # 去掉有缺失的行
+cars, names = cars[ok], names[ok]
+z = (cars - cars.mean(axis=0)) / cars.std(axis=0)       # (n,3) 与 (3,) 广播
+weirdness = np.sqrt((z ** 2).sum(axis=1))               # 离&quot;平均车&quot;的距离
+for k in np.argsort(weirdness)[::-1][:3]:
+    print(f&quot;{names[k]:&lt;30} 马力 {cars[k, 0]:.0f}  车重 {cars[k, 1]:.0f}  加速 {cars[k, 2]:.1f}s&quot;)
+</code></pre>
+<hr />
+<h2 id="s7">🧪 课堂练习</h2>
+<h3>练习 1：广播判断</h3>
+<p>不运行代码，先在脑子里判断下面每一对形状能否广播、结果是什么形状；然后把答案填进字典 <code>answers</code>（不能广播就写 <code>None</code>），运行检查。</p>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>A 的形状</th>
+<th>B 的形状</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a</td>
+<td>(5, 3)</td>
+<td>(3,)</td>
+</tr>
+<tr>
+<td>b</td>
+<td>(5, 3)</td>
+<td>(5,)</td>
+</tr>
+<tr>
+<td>c</td>
+<td>(5, 1)</td>
+<td>(1, 4)</td>
+</tr>
+<tr>
+<td>d</td>
+<td>(2, 1, 3)</td>
+<td>(4, 1)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+
+def check(sa, sb):
+    try:
+        return np.broadcast_shapes(sa, sb)
+    except ValueError:
+        return None
+
+truth = {&quot;a&quot;: check((5, 3), (3,)), &quot;b&quot;: check((5, 3), (5,)),
+         &quot;c&quot;: check((5, 1), (1, 4)), &quot;d&quot;: check((2, 1, 3), (4, 1))}
+for k in truth:
+    print(k, &quot;你的答案:&quot;, answers[k], &quot; 正确答案:&quot;, truth[k], &quot;✅&quot; if answers[k] == truth[k] else &quot;❌&quot;)
+</code></pre>
+<h3>练习 2：标准化（z-score）</h3>
+<p>对下面的 <code>data</code>（100 行 × 4 列，每列是一个特征），<strong>不用循环</strong>，对每一列做标准化：</p>
+<p>$$ z = \frac{x - \text{列平均}}{\text{列标准差}} $$</p>
+<p>结果存为 <code>z</code>。标准化后每列平均应接近 0、标准差接近 1。</p>
+<pre><code class="language-python hljs-pending">data = rng.normal(loc=[10, 50, 0, -5], scale=[2, 10, 1, 3], size=(100, 4))
+# TODO: 在这里写你的代码
+...
+print(z.mean(axis=0).round(6), z.std(axis=0).round(6))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert z.shape == (100, 4)
+assert np.allclose(z.mean(axis=0), 0) and np.allclose(z.std(axis=0), 1)
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：去掉 for 循环</h3>
+<p>下面的函数用循环计算"每个数离数组平均值的距离，超过 2 倍标准差的标记为异常"。请写一个<strong>向量化</strong>版本 <code>outliers_vec(a)</code>，返回同样的布尔数组，并比较速度。</p>
+<pre><code class="language-python hljs-pending">def outliers_loop(a):
+    mean = sum(a) / len(a)
+    std = (sum((v - mean) ** 2 for v in a) / len(a)) ** 0.5
+    result = []
+    for v in a:
+        result.append(abs(v - mean) &gt; 2 * std)
+    return np.array(result)
+
+def outliers_vec(a):
+    # TODO: 在这里写你的代码
+    ...
+
+sample = rng.normal(0, 1, 100_000)
+t0 = time.perf_counter(); r1 = outliers_loop(sample); t1 = time.perf_counter()
+r2 = outliers_vec(sample); t2 = time.perf_counter()
+assert np.array_equal(r1, r2)
+print(f&quot;✅ 结果一致。循环 {(t1-t0)*1000:.0f} ms，向量化 {(t2-t1)*1000:.2f} ms，异常值 {r2.sum()} 个&quot;)
+</code></pre>
+<h3>练习 4：变形与拼接</h3>
+<ol>
+<li>把 <code>np.arange(1, 25)</code> 变成 4 行 6 列的 <code>grid</code>。</li>
+<li>取出 <code>grid</code> 的右上角 2×3 区域 <code>corner</code>。</li>
+<li>把 <code>grid</code> 的每一行求和，作为新的一列拼到 <code>grid</code> 右边，得到 4×7 的 <code>with_total</code>。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(with_total)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert grid.shape == (4, 6) and corner.tolist() == [[4, 5, 6], [10, 11, 12]]
+assert with_total.shape == (4, 7) and with_total[:, -1].tolist() == [21, 57, 93, 129]
+print(&quot;✅ 练习 4 通过&quot;)
+</code></pre>
+<hr />
+<h2 id="s8">📝 课后作业</h2>
+<h3>作业 1：图像就是数组（40 分）</h3>
+<p>一张灰度图片就是一个二维数组，每个值是 0–255 的亮度。下面生成了一张 64×64 的"图片"。请<strong>只用向量化操作</strong>完成：</p>
+<ol>
+<li><code>inverted</code>：反色（255 减去原值）。</li>
+<li><code>brighter</code>：亮度 +60，但不能超过 255（用 <code>clip</code>）。</li>
+<li><code>binary</code>：大于平均亮度的像素设为 255，否则 0。</li>
+<li><code>small</code>：缩小为 32×32，每个新像素是原图对应 2×2 方块的平均值。（提示：<code>reshape(32, 2, 32, 2)</code> 再对两个轴求平均）</li>
+<li>（选做）安装好 Matplotlib 后可用 <code>plt.imshow(img, cmap="gray")</code> 看看效果——我们第 7 课会正式学画图。</li>
+</ol>
+<pre><code class="language-python hljs-pending">yy, xx = np.mgrid[0:64, 0:64]
+img = (128 + 100 * np.sin(xx / 6) * np.cos(yy / 9) + rng.normal(0, 10, (64, 64))).clip(0, 255).astype(np.uint8)
+
+# TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：股票收益计算（40 分）</h3>
+<p><code>prices</code> 是 5 支股票 250 个交易日的收盘价（行是交易日，列是股票）。</p>
+<ol>
+<li>计算每日收益率 <code>returns = 今天/昨天 - 1</code>，形状应为 <code>(249, 5)</code>。（提示：切片错位相除）</li>
+<li>每支股票的年化波动率 = 日收益率标准差 × √252。</li>
+<li>每支股票的累计收益（最后一天 / 第一天 − 1），按从高到低给出股票编号。</li>
+<li>计算每支股票的<strong>最大回撤</strong>：<code>1 - 价格 / 历史最高价</code> 的最大值。（提示：<code>np.maximum.accumulate</code>）</li>
+</ol>
+<pre><code class="language-python hljs-pending">daily = rng.normal(0.0004, 0.015, size=(250, 5)) + np.array([0, 0.0005, -0.0003, 0.001, 0])
+prices = 100 * np.cumprod(1 + daily, axis=0)
+
+# TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 3：简答（20 分）</h3>
+<ol>
+<li>用自己的话解释：为什么 <code>(4, 3)</code> 的数组减去 <code>(4,)</code> 的数组会报错，而减去 <code>(4, 1)</code> 不会？</li>
+<li>作业 1 里，为什么要先 <code>astype(int)</code>？如果直接对 <code>uint8</code> 做 <code>img + 60</code> 会发生什么？</li>
+</ol>
+<p><em>在这里写你的答案：</em></p>
+<p>1.
+2.</p>
+<hr />
+<h2 id="s9">本课小结</h2>
+<ul>
+<li><strong>广播</strong>：从右往左对齐，相等或有一方为 1 就能扩展；需要按行操作时用 <code>[:, np.newaxis]</code> 或 <code>keepdims=True</code>。</li>
+<li><strong>向量化</strong>：用数组运算和 ufunc 代替循环；<code>if/else</code> → 掩码、<code>where</code>、<code>select</code>、<code>clip</code>。</li>
+<li><strong>数组方法</strong>：<code>sort/argsort</code>、<code>unique</code>、<code>cumsum/diff</code>、<code>percentile</code>、<code>isin</code>。</li>
+<li><strong>变形</strong>：<code>reshape(-1)</code>、<code>.T</code>、<code>concatenate/vstack/hstack/stack</code>、<code>split</code>。</li>
+</ul>
+<p><strong>下节课预告</strong>：NumPy 进阶 II——花式索引、随机模拟与线性代数入门。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) 形状 (4, 1) 和 (3,) 的数组相加，结果形状是：A. 报错　B. (4, 3)　C. (4, 1)　D. (3, 4)</li>
+<li>(S) 想让 (5, 3) 的每一行减去该行平均值，正确的是：A. <code>a - a.mean(axis=1)</code>　B. <code>a - a.mean(axis=0)</code>　C. <code>a - a.mean(axis=1, keepdims=True)</code>　D. <code>a - a.mean()</code></li>
+<li>(T/F) <code>np.where(x &gt; 0, x, 0)</code> 和 <code>np.maximum(x, 0)</code> 的结果相同。</li>
+<li>(S) <code>np.arange(12).reshape(3, -1)</code> 的形状是：A. (3, 4)　B. (4, 3)　C. (3, 1)　D. 报错</li>
+<li>(C) 用向量化写出阶梯电价：前 100 度 0.5 元，超过部分 0.8 元，<code>usage</code> 是数组。</li>
+<li>(C) 解释"向量化"为什么比 Python 循环快。</li>
+</ol>
+<details><summary>查看答案</summary><p>1-B；2-C；3-T；4-A；5-<code>np.minimum(usage, 100) * 0.5 + np.maximum(usage - 100, 0) * 0.8</code>；6-运算在编译好的 C 代码中对连续内存批量执行，避免了逐个 Python 对象的解释开销。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L02_numpy_basics.html">&larr; 第 2 课</a><a href="L04_numpy_indexing_random_linalg.html">第 4 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

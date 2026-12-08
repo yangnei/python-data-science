@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 20 课 · 期末项目展示</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L20_capstone_project">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L20_capstone_project.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L20_capstone_project.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 20 课：期末项目展示</h1>
+<p><strong>本课安排（约 2 小时）</strong></p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00–0:10</td>
+<td>开场：评分标准、提问规则</td>
+</tr>
+<tr>
+<td>0:10–1:40</td>
+<td>学生展示（每组 8 分钟展示 + 2 分钟提问，约 9 组）</td>
+</tr>
+<tr>
+<td>1:40–1:55</td>
+<td>同学互评、投票"最佳洞察""最佳图表"</td>
+</tr>
+<tr>
+<td>1:55–2:00</td>
+<td>课程总结与后续学习路线</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>这本笔记本是<strong>期末项目模板</strong>：学生复制一份，按下面的结构完成自己的项目。教师版附带一个完整的示范项目。</p>
+</blockquote>
+<h2 id="s1">一、项目要求</h2>
+<p>用一份<strong>真实的公开数据</strong>，完整走一遍数据科学流程，回答 1–2 个你真正关心的问题。</p>
+<p><strong>必须包含</strong></p>
+<ol>
+<li>明确、可回答的研究问题；</li>
+<li>数据来源（链接）和数据说明（每行是什么、关键列含义）；</li>
+<li>数据清洗：至少处理 3 类问题（缺失、重复、类型、异常、格式……），每一步说明理由；</li>
+<li>分析：至少用到 <code>groupby</code> / <code>pivot_table</code> / <code>merge</code> 中的两种；</li>
+<li>可视化：至少 5 张图、至少 3 种图表类型，全部有结论式标题、轴标签、单位；</li>
+<li>结论：3–5 条要点，每条有数字支持，并说明局限性；</li>
+<li>（加分）一个机器学习模型，和基准比较，并解释结果。</li>
+</ol>
+<p><strong>提交</strong>：<code>.ipynb</code> 文件（"重启并全部运行"不报错）+ 展示用的 5–8 页幻灯片（可以直接用笔记本里的图）。</p>
+<h2 id="s2">二、评分标准（100 分）</h2>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>分值</th>
+<th>优秀（满分）的表现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>问题与数据</td>
+<td>10</td>
+<td>问题具体、有意义；数据来源可靠，说明清楚</td>
+</tr>
+<tr>
+<td>数据清洗</td>
+<td>20</td>
+<td>系统体检；处理方式合理且有理由；清洗过程可重复（写成函数）</td>
+</tr>
+<tr>
+<td>分析深度</td>
+<td>20</td>
+<td>方法用得对；考虑了分组、对比、混杂因素；不止于描述</td>
+</tr>
+<tr>
+<td>可视化</td>
+<td>20</td>
+<td>图表类型合适；结论式标题；配色统一、突出重点；无误导</td>
+</tr>
+<tr>
+<td>结论与表达</td>
+<td>20</td>
+<td>结论回答了问题；有数字支撑；指出局限；展示清晰、守时</td>
+</tr>
+<tr>
+<td>代码质量</td>
+<td>10</td>
+<td>结构清楚、注释适当、可从头运行；无重复粘贴</td>
+</tr>
+<tr>
+<td>加分：建模</td>
+<td>+10</td>
+<td>正确划分数据、与基准比较、合理解读</td>
+</tr>
+</tbody>
+</table>
+<h2 id="s3">三、推荐数据源</h2>
+<table>
+<thead>
+<tr>
+<th>来源</th>
+<th>网址</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Our World in Data</td>
+<td>https://ourworldindata.org</td>
+<td>全球发展、健康、能源、环境，每张图都可下载 CSV</td>
+</tr>
+<tr>
+<td>Kaggle Datasets</td>
+<td>https://www.kaggle.com/datasets</td>
+<td>各类主题，质量参差，注意看说明</td>
+</tr>
+<tr>
+<td>加拿大开放数据</td>
+<td>https://open.canada.ca</td>
+<td>政府统计、交通、环境</td>
+</tr>
+<tr>
+<td>多伦多开放数据</td>
+<td>https://open.toronto.ca</td>
+<td>城市数据：共享单车、311 投诉、房屋</td>
+</tr>
+<tr>
+<td>纽约市开放数据</td>
+<td>https://opendata.cityofnewyork.us</td>
+<td>出租车、餐馆卫生检查、空气质量</td>
+</tr>
+<tr>
+<td>国家统计局</td>
+<td>https://data.stats.gov.cn</td>
+<td>中国宏观经济与社会统计</td>
+</tr>
+<tr>
+<td>UCI 机器学习库</td>
+<td>https://archive.ics.uci.edu</td>
+<td>经典的建模数据集</td>
+</tr>
+<tr>
+<td>Seaborn / Vega 示例数据</td>
+<td>课上用过的</td>
+<td>适合练手，但期末项目请尽量选新数据</td>
+</tr>
+</tbody>
+</table>
+<h2 id="s4">四、常见问题</h2>
+<ul>
+<li><strong>数据太大？</strong> 用第 13 课的方法：<code>usecols</code>、<code>dtype</code>、<code>chunksize</code>、抽样。</li>
+<li><strong>找不到有意思的问题？</strong> 从你的工作 / 专业 / 爱好出发；或者先做 EDA（<code>pairplot</code>、分组统计），让数据"告诉"你问题。</li>
+<li><strong>结果不显著 / 没发现？</strong> "没有发现差异"也是结论，诚实地写出来，并讨论可能的原因。</li>
+</ul>
+<hr />
+<h1>项目模板（学生从这里开始）</h1>
+<h2 id="s5">0. 项目信息</h2>
+<ul>
+<li><strong>项目名称</strong>：</li>
+<li><strong>组员</strong>：</li>
+<li><strong>一句话摘要</strong>（写完项目后再填）：</li>
+</ul>
+<h2 id="s6">1. 研究问题</h2>
+<p>1.
+2.</p>
+<p><strong>为什么这个问题重要？谁会关心这个答案？</strong></p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+# —— 让图表正常显示中文（Colab 默认字体没有中文，只需运行一次）——
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # 负号正常显示
+import seaborn as sns
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+</code></pre>
+<h2 id="s7">2. 数据</h2>
+<ul>
+<li>来源：</li>
+<li>获取日期：</li>
+<li>每行代表：</li>
+<li>关键列说明：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>列名</th>
+<th>含义</th>
+<th>单位 / 取值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending"># TODO: 读取数据
+# df = pd.read_csv(&quot;...&quot;)
+</code></pre>
+<h2 id="s8">3. 数据体检</h2>
+<pre><code class="language-python hljs-pending"># TODO: shape / info / describe / isna / duplicated / value_counts
+</code></pre>
+<p><strong>体检发现的问题：</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>问题</th>
+<th>影响行数</th>
+<th>处理方式</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="s9">4. 数据清洗</h2>
+<pre><code class="language-python hljs-pending">def clean(raw):
+    &quot;&quot;&quot;把清洗步骤写成函数，保证可重复。&quot;&quot;&quot;
+    df = raw.copy()
+    # TODO
+    return df
+</code></pre>
+<h2 id="s10">5. 探索性分析与可视化</h2>
+<p>每张图前写一句"这张图要回答什么"，图后写一句"我看到了什么"。</p>
+<h3>5.1</h3>
+<pre><code class="language-python hljs-pending"># TODO
+</code></pre>
+<h3>5.2</h3>
+<pre><code class="language-python hljs-pending"># TODO
+</code></pre>
+<h2 id="s11">6. （选做）建模</h2>
+<pre><code class="language-python hljs-pending"># TODO
+</code></pre>
+<h2 id="s12">7. 结论</h2>
+<p>1.
+2.
+3.</p>
+<p><strong>局限性：</strong></p>
+<p><strong>如果有更多时间 / 数据，我会：</strong></p>
+<hr />
+<h2 id="s13">课程总结：我们学了什么？</h2>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>工具</th>
+<th>你现在能做到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数值计算</td>
+<td>NumPy</td>
+<td>向量化计算、广播、随机模拟、最小二乘</td>
+</tr>
+<tr>
+<td>工程工具箱</td>
+<td>datetime、csv、json、re、logging、ipytest</td>
+<td>处理时间时区、解析日志、写测试</td>
+</tr>
+<tr>
+<td>表格分析</td>
+<td>pandas</td>
+<td>读取、筛选、分组、透视、合并</td>
+</tr>
+<tr>
+<td>数据清洗</td>
+<td>pandas</td>
+<td>缺失、重复、异常、大文件、时间序列填补</td>
+</tr>
+<tr>
+<td>可视化</td>
+<td>Matplotlib、Seaborn</td>
+<td>选对图表，做出报告级的图</td>
+</tr>
+<tr>
+<td>机器学习</td>
+<td>scikit-learn</td>
+<td>回归、分类、评估、调参、聚类</td>
+</tr>
+</tbody>
+</table>
+<h2 id="s14">后续学习路线</h2>
+<ul>
+<li><strong>更深的统计</strong>：假设检验、置信区间、回归诊断（推荐 <code>statsmodels</code>、<code>scipy.stats</code>）</li>
+<li><strong>更多机器学习</strong>：梯度提升（XGBoost / LightGBM）、特征工程、模型解释（SHAP）</li>
+<li><strong>深度学习与 AI</strong>：PyTorch、Hugging Face，以及调用大语言模型 API 做文本分析</li>
+<li><strong>数据工程</strong>：SQL、DuckDB、Polars、Airflow</li>
+<li><strong>交互式展示</strong>：Plotly、Streamlit（把你的分析变成网页应用）</li>
+</ul></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><p>期末项目不设小测，按 L20 笔记本中的评分标准评分。建议设置同学互评表：每位同学为其他组的"问题清晰度 / 图表质量 / 结论可信度"各打 1–5 分，并写一条建议。</p>
+<details><summary>查看答案</summary></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L19_ml_classification.html">&larr; 第 19 课</a><a href="syllabus.html">课程安排 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

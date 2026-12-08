@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Python 数据科学 — 课程安排</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html" class="active">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+  <div id="syllabus" class="md"><h1>Python 数据科学与 AI 应用 · 课程大纲（20 次课 × 2 小时）</h1>
+<p>本课程参照滑铁卢大学 WatSPEED《Python 2: Data Science and AI Applications》的模块结构（NumPy、Python 常用模块、pandas、数据清洗、Matplotlib、Seaborn）独立编写，并补充了 scikit-learn 机器学习入门和期末项目。所有讲义、例子、练习和作业均为原创，例子尽量使用真实的公开数据。</p>
+<h2>课程信息</h2>
+<ul>
+<li><strong>对象</strong>：已掌握 Python 基础（函数、循环、条件、列表、字典）的学生</li>
+<li><strong>形式</strong>：每周 1 次（或 2 次）、每次 2 小时，共 40 小时；全部在 Google Colab 中完成，无需安装软件</li>
+<li><strong>每课材料</strong>：一个 Colab 笔记本，含知识点讲解、可运行的例子、课堂练习（带自动检查）、课后作业；每课末尾有小测</li>
+<li><strong>考核建议</strong>：课后作业 40% ＋ 每课小测 20% ＋ 期末项目 40%</li>
+</ul>
+<h2>课程总览</h2>
+<table>
+<thead>
+<tr>
+<th>课次</th>
+<th>主题</th>
+<th>真实数据</th>
+<th>课堂练习</th>
+<th>课后作业</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>课程导入——Colab 上手与数据科学全流程预览</td>
+<td>纽约出租车行程（NYC TLC 抽样）</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr>
+<td>2</td>
+<td>NumPy 基础——数组、运算与布尔掩码</td>
+<td>西雅图每日天气</td>
+<td>4</td>
+<td>3</td>
+</tr>
+<tr>
+<td>3</td>
+<td>NumPy 进阶 I——广播、向量化与数组变形</td>
+<td>汽车油耗（UCI Auto MPG）</td>
+<td>4</td>
+<td>3</td>
+</tr>
+<tr>
+<td>4</td>
+<td>NumPy 进阶 II——花式索引、随机模拟与线性代数入门</td>
+<td>汽车油耗（UCI Auto MPG）</td>
+<td>4</td>
+<td>3</td>
+</tr>
+<tr>
+<td>5</td>
+<td>工具箱 I——计时、日期与时区、CSV 与 JSON</td>
+<td>西雅图每日天气、2001 年美国航班延误、电影票房与评分</td>
+<td>4</td>
+<td>3</td>
+</tr>
+<tr>
+<td>6</td>
+<td>工具箱 II——正则表达式、日志与自动化测试</td>
+<td>电影票房与评分、真实网站 Apache 访问日志</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr>
+<td>7</td>
+<td>pandas I——Series、DataFrame、读取与选取数据</td>
+<td>纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、餐厅小费</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr>
+<td>8</td>
+<td>pandas II——修改数据、性能、日期与字符串、分箱</td>
+<td>纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、餐厅小费</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>9</td>
+<td>pandas 进阶 I——分组聚合 groupby</td>
+<td>纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、餐厅小费、OECD 医疗支出与寿命</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr>
+<td>10</td>
+<td>pandas 进阶 II——多级索引、重塑与透视表</td>
+<td>纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、国际航线月度客流、OECD 医疗支出与寿命</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr>
+<td>11</td>
+<td>pandas 进阶 III——合并与拼接（merge、join、concat）</td>
+<td>纽约出租车行程（NYC TLC 抽样）、OECD 医疗支出与寿命、OWID 各国碳排放</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>12</td>
+<td>数据清洗 I——缺失值、重复值、错误值与异常值</td>
+<td>纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、汽车油耗（UCI Auto MPG）</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>13</td>
+<td>数据清洗 II——大数据集与时间序列的缺失填补</td>
+<td>OWID 全球新冠数据（98 MB）、西雅图每日天气、科技股月度股价</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Matplotlib I——NumPy 多项式、函数图像、折线图与散点图</td>
+<td>纽约出租车行程（NYC TLC 抽样）、汽车油耗（UCI Auto MPG）、国际航线月度客流、OECD 医疗支出与寿命</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Matplotlib II——柱状图、饼图、直方图、箱线图与排版定制</td>
+<td>纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、餐厅小费</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Seaborn I——分布图与关系图</td>
+<td>纽约出租车行程（NYC TLC 抽样）、帕尔默企鹅、餐厅小费、汽车油耗（UCI Auto MPG）</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Seaborn II——类别图、联合图、配对图、热力图与定制</td>
+<td>纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、餐厅小费</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>18</td>
+<td>机器学习入门 I——scikit-learn 与回归</td>
+<td>纽约出租车行程（NYC TLC 抽样）、汽车油耗（UCI Auto MPG）、钻石价格</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>19</td>
+<td>机器学习入门 II——分类、模型评估与聚类</td>
+<td>泰坦尼克号乘客、帕尔默企鹅、IBM 电信客户流失</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>20</td>
+<td>期末项目展示</td>
+<td>OECD 医疗支出与寿命、OWID 各国碳排放</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<h2>模块对应关系</h2>
+<table>
+<thead>
+<tr>
+<th>原课程模块</th>
+<th>本课程课次</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Module 1: Introduction to NumPy</td>
+<td>第 2 课</td>
+</tr>
+<tr>
+<td>Module 2: Advanced NumPy</td>
+<td>第 3、4 课</td>
+</tr>
+<tr>
+<td>Module 3: Other Python Modules（time、datetime/zoneinfo、CSV、JSON、正则、logging、ipytest）</td>
+<td>第 5、6 课</td>
+</tr>
+<tr>
+<td>Module 4: Pandas</td>
+<td>第 7、8 课</td>
+</tr>
+<tr>
+<td>Module 5: Advanced pandas（groupby、stack/unstack、透视、合并）</td>
+<td>第 9、10、11 课</td>
+</tr>
+<tr>
+<td>Module 6: Data Munging（大数据集、缺失与错误数据、增删数据、前后向填充）</td>
+<td>第 12、13 课</td>
+</tr>
+<tr>
+<td>Module 7: Graphing and Matplotlib（多项式、NumPy 绘图、Matplotlib 定制）</td>
+<td>第 14、15 课</td>
+</tr>
+<tr>
+<td>Module 8: Seaborn</td>
+<td>第 16、17 课</td>
+</tr>
+<tr>
+<td>补充：AI 应用（scikit-learn）</td>
+<td>第 18、19 课</td>
+</tr>
+<tr>
+<td>课程导入 / 期末项目</td>
+<td>第 1、20 课</td>
+</tr>
+</tbody>
+</table>
+<h2>每课详细安排</h2>
+<h3>第 1 课：课程导入——Colab 上手与数据科学全流程预览</h3>
+<p>📓 <a href="L01_course_intro.html">打开第 1 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L01_course_intro.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：课程介绍 15 分钟 → Colab 演示 25 分钟 → 全流程案例演示 45 分钟 → 课堂练习 25 分钟 → 小结 10 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>说出这门课要学什么、怎么考核，以及数据科学的基本工作流程；</li>
+<li>熟练使用 Google Colab：代码格与文本格、快捷键、运行时、安装库、上传与保存文件；</li>
+<li>跟着一个真实案例（纽约出租车行程数据）走完"读数据 → 清洗 → 分析 → 画图 → 得出结论"的全流程，知道后面每节课在流程里的位置；</li>
+<li>学会在别人写好的分析代码上"改参数、看结果"，养成边做边验证的习惯。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>这门课学什么？</li>
+<li>Google Colab 快速上手</li>
+<li>全流程案例：纽约出租车的一个月</li>
+</ul>
+<p><strong>使用的数据</strong>：纽约出租车行程（NYC TLC 抽样）</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：Colab 操作</li>
+<li>练习 2：改参数，看结果</li>
+<li>练习 3：提出你的问题</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：熟悉 Colab（40 分）</li>
+<li>作业 2：读懂一个案例（30 分）</li>
+<li>作业 3：期末项目选题预热（30 分）</li>
+</ul>
+<hr />
+<h3>第 2 课：NumPy 基础——数组、运算与布尔掩码</h3>
+<p>📓 <a href="L02_numpy_basics.html">打开第 2 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L02_numpy_basics.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：讲解 + 演示 60 分钟 → 课堂练习 45 分钟 → 讲评与小结 15 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>说清楚 NumPy 数组（<code>ndarray</code>）和 Python 列表的区别，以及为什么数据科学离不开它；</li>
+<li>用多种方式创建数组，并查看 <code>shape</code>、<code>ndim</code>、<code>dtype</code>、<code>size</code>；</li>
+<li>对数组做逐元素算术运算和常用统计（<code>sum</code>、<code>mean</code>、<code>max</code> 等），理解 <code>axis</code> 参数；</li>
+<li>用索引、切片、布尔运算（<code>&amp;</code>、<code>|</code>、<code>~</code>）和布尔掩码筛选数据。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>准备环境</li>
+<li>为什么需要 NumPy？</li>
+<li>创建数组</li>
+<li>数组算术</li>
+<li>索引与切片</li>
+<li>布尔运算与布尔掩码</li>
+<li>真实例子：西雅图四年的天气</li>
+</ul>
+<p><strong>使用的数据</strong>：西雅图每日天气</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：创建数组</li>
+<li>练习 2：成绩统计</li>
+<li>练习 3：布尔掩码筛选</li>
+<li>练习 4（挑战）：掷骰子模拟</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：城市气温分析（40 分）</li>
+<li>作业 2：手写 vs NumPy（30 分）</li>
+<li>作业 3：思考题（30 分，用文字回答，写在下面的文本格里）</li>
+</ul>
+<hr />
+<h3>第 3 课：NumPy 进阶 I——广播、向量化与数组变形</h3>
+<p>📓 <a href="L03_numpy_broadcasting.html">打开第 3 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L03_numpy_broadcasting.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：复习 10 分钟 → 讲解演示 55 分钟 → 课堂练习 40 分钟 → 小结 15 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>用广播规则判断两个不同形状的数组能否运算，以及结果的形状；</li>
+<li>把"写 for 循环"的代码改写成向量化代码，并用计时说明差别；</li>
+<li>熟练使用常用数组方法：排序、去重、累计、<code>clip</code>、<code>round</code> 等；</li>
+<li>用 <code>reshape</code>、<code>newaxis</code>、转置、拼接（<code>concatenate</code>/<code>stack</code>）、拆分来改变数组结构。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>广播（Broadcasting）</li>
+<li>向量化（Vectorization）</li>
+<li>常用数组方法</li>
+<li>数组变形与组合</li>
+<li>真实例子：加拿大城市之间的距离（广播 + 向量化）</li>
+<li>真实例子：汽车数据的标准化</li>
+</ul>
+<p><strong>使用的数据</strong>：汽车油耗（UCI Auto MPG）</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：广播判断</li>
+<li>练习 2：标准化（z-score）</li>
+<li>练习 3：去掉 for 循环</li>
+<li>练习 4：变形与拼接</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：图像就是数组（40 分）</li>
+<li>作业 2：股票收益计算（40 分）</li>
+<li>作业 3：简答（20 分）</li>
+</ul>
+<hr />
+<h3>第 4 课：NumPy 进阶 II——花式索引、随机模拟与线性代数入门</h3>
+<p>📓 <a href="L04_numpy_indexing_random_linalg.html">打开第 4 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L04_numpy_indexing_random_linalg.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：读写数据 10 分钟 → 花式索引 20 分钟 → 随机与模拟 35 分钟 → 线性代数 25 分钟 → 课堂练习 30 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>用 <code>np.genfromtxt</code> / <code>np.loadtxt</code> 直接把真实 CSV 读成数组，用 <code>np.save</code> / <code>np.load</code> 保存数组；</li>
+<li>用整数数组做<strong>花式索引</strong>（fancy indexing），对数据进行抽样、重排、查表；</li>
+<li>用 <code>np.random.default_rng</code> 生成各种分布的随机数，并用<strong>蒙特卡洛模拟</strong>和<strong>自助法（bootstrap）</strong>回答实际问题；</li>
+<li>理解矩阵乘法 <code>@</code>，用它做加权汇总；用 <code>np.linalg.solve</code> 解线性方程组、用 <code>lstsq</code> 做最小二乘拟合。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>用 NumPy 读真实数据</li>
+<li>花式索引（Fancy Indexing）</li>
+<li>随机数与模拟</li>
+<li>线性代数入门</li>
+</ul>
+<p><strong>重点例子</strong></p>
+<ul>
+<li>例子 1：蒙特卡洛模拟——咖啡店备货</li>
+<li>例子 2：自助法（Bootstrap）——平均值靠得住吗？</li>
+<li>例子 3：A/B 测试——新按钮真的更好吗？</li>
+</ul>
+<p><strong>使用的数据</strong>：汽车油耗（UCI Auto MPG）</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：花式索引</li>
+<li>练习 2：生日问题（蒙特卡洛）</li>
+<li>练习 3：矩阵乘法做账</li>
+<li>练习 4：多个变量的最小二乘</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：排队模拟——银行要开几个窗口？（40 分）</li>
+<li>作业 2：油耗数据的"美国 vs 日本"（40 分）</li>
+<li>作业 3：思考题（20 分）</li>
+</ul>
+<hr />
+<h3>第 5 课：工具箱 I——计时、日期与时区、CSV 与 JSON</h3>
+<p>📓 <a href="L05_toolbox_time_files.html">打开第 5 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L05_toolbox_time_files.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：计时 15 分钟 → 日期时区 35 分钟（含航班、跨国会议两个案例）→ CSV/JSON 35 分钟（含天气、电影两个案例）→ 课堂练习 30 分钟 → 小结 5 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>用 <code>time.perf_counter</code> 和 <code>timeit</code> / <code>%timeit</code> 测量代码耗时，用数据比较不同写法；</li>
+<li>用 <code>datetime</code> 解析、格式化、计算日期，用 <code>zoneinfo</code> 正确处理时区和夏令时，会处理 Unix 时间戳；</li>
+<li>用 <code>csv</code> 模块读写表格文件，用 <code>json</code> 模块读写嵌套数据，处理真实数据里的缺失值（<code>null</code>）；</li>
+<li>直接从网址读取公开数据，并把分析结果输出成 JSON 报告。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>计时：<code>time</code> 与 <code>timeit</code></li>
+<li>日期时间：<code>datetime</code> 与 <code>zoneinfo</code></li>
+<li>读写文件：<code>csv</code> 与 <code>json</code></li>
+</ul>
+<p><strong>重点例子</strong></p>
+<ul>
+<li>真实例子：2001 年美国航班延误数据（JSON + 日期解析）</li>
+<li>真实例子：跨国团队开会</li>
+<li>真实例子：西雅图天气（用 <code>csv</code> 模块读网上的 CSV）</li>
+<li>真实例子：电影数据（嵌套 JSON、<code>null</code> 值）</li>
+</ul>
+<p><strong>使用的数据</strong>：西雅图每日天气、2001 年美国航班延误、电影票房与评分</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：计时比较</li>
+<li>练习 2：航班时间</li>
+<li>练习 3：天气数据的连续雨天</li>
+<li>练习 4：CSV → JSON</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：航班延误报告（50 分）</li>
+<li>作业 2：个人日程换算器（30 分）</li>
+<li>作业 3：思考题（20 分）</li>
+</ul>
+<hr />
+<h3>第 6 课：工具箱 II——正则表达式、日志与自动化测试</h3>
+<p>📓 <a href="L06_toolbox_regex_logging_testing.html">打开第 6 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L06_toolbox_regex_logging_testing.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：正则 55 分钟（含电影数据、真实服务器日志）→ 日志 20 分钟 → 测试 20 分钟 → 课堂练习 25 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>读懂并写出常用的正则表达式，用 <code>search</code>、<code>findall</code>、<code>finditer</code>、<code>sub</code>、<code>fullmatch</code> 提取、替换和校验文本；</li>
+<li>用正则解决真实的数据清洗问题：统一日期格式、解析服务器日志、提取金额和联系方式；</li>
+<li>用 <code>logging</code> 代替 <code>print</code>：设置级别、格式，同时输出到屏幕和文件；</li>
+<li>用 <code>assert</code> 和 <code>ipytest</code>（pytest）给数据处理函数写测试，理解"先写测试再改代码"的好处。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>正则表达式：<code>re</code></li>
+<li>日志：<code>logging</code></li>
+<li>测试：<code>assert</code> 与 <code>ipytest</code></li>
+</ul>
+<p><strong>重点例子</strong></p>
+<ul>
+<li>真实例子：清洗电影数据里的日期字符串</li>
+<li>真实例子：找出续集电影</li>
+</ul>
+<p><strong>使用的数据</strong>：电影票房与评分、真实网站 Apache 访问日志</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：正则提取订单</li>
+<li>练习 2：校验与清洗用户输入</li>
+<li>练习 3：给函数写测试</li>
+<li>练习 4：用日志记录清洗过程</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：真实网站服务器日志分析（60 分）</li>
+<li>作业 2：写一个可靠的小工具（40 分）</li>
+</ul>
+<hr />
+<h3>第 7 课：pandas I——Series、DataFrame、读取与选取数据</h3>
+<p>📓 <a href="L07_pandas_read_select.html">打开第 7 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L07_pandas_read_select.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：对象与读取 35 分钟 → 了解数据 15 分钟 → 选取与筛选 35 分钟（含泰坦尼克号案例）→ 课堂练习 35 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>解释 <code>Series</code> 和 <code>DataFrame</code> 是什么，以及它们和 NumPy 数组、Python 字典的关系；</li>
+<li>用 <code>read_csv</code>（及其常用参数）、<code>read_json</code>、<code>read_html</code> 读入各种来源的真实数据；</li>
+<li>用 <code>head</code> / <code>info</code> / <code>describe</code> / <code>value_counts</code> 快速了解一份新数据；</li>
+<li>用 <code>[]</code>、<code>loc</code>、<code>iloc</code>、布尔条件、<code>query</code>、<code>isin</code>、<code>between</code> 选取行和列，设置有意义的索引。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>两个核心对象</li>
+<li>读入真实数据并"看一眼"</li>
+<li>在 DataFrame 中"导航"：选列、选行</li>
+</ul>
+<p><strong>重点例子</strong></p>
+<ul>
+<li>真实例子：泰坦尼克号乘客数据</li>
+</ul>
+<p><strong>使用的数据</strong>：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、餐厅小费、OWID 各国碳排放、2001 年美国航班延误</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：数据概览</li>
+<li>练习 2：选择与筛选</li>
+<li>练习 3：泰坦尼克号小侦探</li>
+<li>练习 4：出租车数据</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：企鹅数据初探（50 分）</li>
+<li>作业 2：找一份你自己的数据（50 分）</li>
+</ul>
+<hr />
+<h3>第 8 课：pandas II——修改数据、性能、日期与字符串、分箱</h3>
+<p>📓 <a href="L08_pandas_transform.html">打开第 8 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L08_pandas_transform.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：修改数据 20 分钟 → 性能与 NumPy 15 分钟 → 常用方法 15 分钟 → 日期 / 分箱 / 替换 30 分钟 → 课堂练习 40 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>新增、修改、重命名、删除列，避免"链式赋值"陷阱，会用 <code>assign</code> 写流水线；</li>
+<li>解释为什么"向量化 &gt; <code>apply</code> &gt; <code>iterrows</code>"，在 pandas 和 NumPy 之间自由转换；</li>
+<li>熟练使用常用方法：<code>value_counts</code>、<code>nlargest</code>、<code>sort_values</code>、<code>.str</code> 字符串方法，写出 CSV / JSON；</li>
+<li>用 <code>.dt</code> 处理日期列，用 <code>cut</code> / <code>qcut</code> 分箱，用 <code>map</code> / <code>replace</code> / <code>where</code> 替换值；</li>
+<li>把一份真实数据整理成适合分析和展示的版本。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>修改和新增数据</li>
+<li>速度：向量化 vs <code>apply</code> vs <code>iterrows</code></li>
+<li>和 NumPy 打配合</li>
+<li>常用方法速览</li>
+<li>日期时间列：<code>.dt</code> 访问器</li>
+<li>分箱：<code>cut</code> 和 <code>qcut</code></li>
+<li>值替换：<code>map</code>、<code>replace</code>、<code>where</code></li>
+<li>真实例子：把汽车油耗数据整理成"中国读者友好"的版本</li>
+</ul>
+<p><strong>使用的数据</strong>：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、餐厅小费、汽车油耗（UCI Auto MPG）</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：新增列</li>
+<li>练习 2：出租车时间特征</li>
+<li>练习 3：泰坦尼克号的"称呼"</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：企鹅数据加工（40 分）</li>
+<li>作业 2：二手车价格清单整理（60 分）</li>
+</ul>
+<hr />
+<h3>第 9 课：pandas 进阶 I——分组聚合 groupby</h3>
+<p>📓 <a href="L09_pandas_groupby.html">打开第 9 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L09_pandas_groupby.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：基本分组 25 分钟 → agg 20 分钟 → transform / filter 25 分钟 → 时间分组与 Top-N 15 分钟 → 课堂练习 35 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>用"拆分 → 应用 → 合并"（split-apply-combine）的思路描述一个分析问题；</li>
+<li>用 <code>groupby</code> 按一列或多列分组，计算 <code>sum</code>、<code>mean</code>、<code>size</code>、<code>count</code>、<code>nunique</code> 等统计量；</li>
+<li>用 <code>agg</code> 的<strong>命名聚合</strong>一次算出多个指标，并使用自定义函数；</li>
+<li>区分 <code>agg</code>（每组一行）、<code>transform</code>（保持原行数）、<code>filter</code>（保留/丢弃整组），并用它们解决"组内占比""组内排名""用组平均填补缺失"等实际问题；</li>
+<li>按时间分组（<code>resample</code>、<code>pd.Grouper</code>）和取每组前 N 名。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>拆分 → 应用 → 合并</li>
+<li><code>agg</code>：一次算多个指标</li>
+<li><code>transform</code>：结果和原表一样长</li>
+<li><code>filter</code>：按组的条件保留或丢弃整组</li>
+<li>每组前 N 名</li>
+<li>按时间分组</li>
+</ul>
+<p><strong>使用的数据</strong>：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、餐厅小费、OECD 医疗支出与寿命、OWID 各国碳排放</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：泰坦尼克号分组统计</li>
+<li>练习 2：出租车各区占比</li>
+<li>练习 3：医疗支出增长</li>
+<li>练习 4：只看"够样本"的区域</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：小费数据深挖（50 分）</li>
+<li>作业 2：全球碳排放分析（50 分）</li>
+</ul>
+<hr />
+<h3>第 10 课：pandas 进阶 II——多级索引、重塑与透视表</h3>
+<p>📓 <a href="L10_pandas_reshape_pivot.html">打开第 10 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L10_pandas_reshape_pivot.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：多级索引 20 分钟 → stack / unstack 20 分钟 → pivot_table / crosstab 25 分钟 → melt / pivot 15 分钟 → 课堂练习 40 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>理解多级索引（MultiIndex），会用 <code>loc</code>、<code>xs</code>、<code>swaplevel</code>、<code>sort_index</code> 在多级索引中选取数据；</li>
+<li>区分"长表"和"宽表"，用 <code>stack</code> / <code>unstack</code>、<code>melt</code> / <code>pivot</code> 在两者之间转换；</li>
+<li>用 <code>pivot_table</code> 做 Excel 式的数据透视表（多个值、多种聚合、合计行）；</li>
+<li>用 <code>crosstab</code> 做两个类别变量的列联表，并转换为行 / 列百分比；</li>
+<li>把分析结果整理成"老板看得懂"的报表。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>长表 vs 宽表</li>
+<li>多级索引（MultiIndex）</li>
+<li><code>unstack</code> 与 <code>stack</code></li>
+<li><code>pivot_table</code>：数据透视表</li>
+<li><code>crosstab</code>：列联表</li>
+<li><code>melt</code> 与 <code>pivot</code>：宽 ↔ 长</li>
+</ul>
+<p><strong>使用的数据</strong>：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、国际航线月度客流、OECD 医疗支出与寿命</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：航班季节性</li>
+<li>练习 2：多级索引选取</li>
+<li>练习 3：泰坦尼克号报表</li>
+<li>练习 4：宽表变长表</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：医疗支出与寿命报表（50 分）</li>
+<li>作业 2：出租车运营看板（50 分）</li>
+</ul>
+<hr />
+<h3>第 11 课：pandas 进阶 III——合并与拼接（merge、join、concat）</h3>
+<p>📓 <a href="L11_pandas_merge_concat.html">打开第 11 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L11_pandas_merge_concat.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：merge 基础 30 分钟 → 质量检查 15 分钟 → 真实数据合并案例 25 分钟 → concat 15 分钟 → 课堂练习 35 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>解释为什么数据要分表存储，以及"明细表"和"维度表"的区别；</li>
+<li>用 <code>merge</code> 按一个或多个键合并表格，区分 inner / left / right / outer；</li>
+<li>用 <code>indicator</code> 和 <code>validate</code> 检查合并质量，识别"孤儿记录"和"行数爆炸"；</li>
+<li>处理真实数据中"同一事物不同叫法"的问题，并注意单位和口径；</li>
+<li>用 <code>concat</code> 拼接多个文件 / 多张表，用 <code>join</code> 按索引合并。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>今天的数据：一家小网店</li>
+<li>合并：<code>merge</code></li>
+<li>真实例子：合并两个来源的国家数据</li>
+<li>拼接：<code>concat</code></li>
+</ul>
+<p><strong>使用的数据</strong>：纽约出租车行程（NYC TLC 抽样）、OECD 医疗支出与寿命、OWID 各国碳排放</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：找出问题数据</li>
+<li>练习 2：订单报表</li>
+<li>练习 3：两个 key 的合并</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：学校成绩多表合并（50 分）</li>
+<li>作业 2：给出租车数据配上天气（50 分）</li>
+</ul>
+<hr />
+<h3>第 12 课：数据清洗 I——缺失值、重复值、错误值与异常值</h3>
+<p>📓 <a href="L12_cleaning_missing_duplicates.html">打开第 12 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L12_cleaning_missing_duplicates.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：数据体检 15 分钟 → 缺失值 35 分钟 → 重复值 15 分钟 → 类型与类别 15 分钟 → 异常值 15 分钟 → 课堂练习 25 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>系统地"体检"一份数据：缺失、重复、类型错误、取值不一致、异常值；</li>
+<li>识别各种伪装的缺失值（<code>"N/A"</code>、<code>"-"</code>、<code>-999</code>、空字符串），统一转成 <code>NaN</code>；</li>
+<li>根据场景选择缺失值处理策略：删除、填常数、填统计量、按组填补，并说明理由；</li>
+<li>找出并处理重复记录（完全重复、按关键列重复）；</li>
+<li>用 <code>to_numeric</code> / <code>to_datetime</code> 修正类型，用字符串方法统一类别；</li>
+<li>用 IQR 和 z-score 找异常值，区分"错误"和"真实的极端值"。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>今天的数据：一份"真实感"很强的脏数据</li>
+<li>数据体检清单</li>
+<li>伪装的缺失值</li>
+<li>缺失值：先理解，再处理</li>
+<li>重复值</li>
+<li>统一类别和格式</li>
+<li>异常值</li>
+<li>把清洗过程写成函数</li>
+</ul>
+<p><strong>重点例子</strong></p>
+<ul>
+<li>真实例子：出租车数据里的异常行程</li>
+</ul>
+<p><strong>使用的数据</strong>：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、汽车油耗（UCI Auto MPG）、UCI 原始汽车数据</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：泰坦尼克号的缺失值</li>
+<li>练习 2：清洗一份调查问卷</li>
+<li>练习 3：异常值检查</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：汽车油耗数据的清洗报告（50 分）</li>
+<li>作业 2：你的数据，你的清洗（50 分）</li>
+</ul>
+<hr />
+<h3>第 13 课：数据清洗 II——大数据集与时间序列的缺失填补</h3>
+<p>📓 <a href="L13_cleaning_large_timeseries.html">打开第 13 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L13_cleaning_large_timeseries.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：大文件 45 分钟 → 时间序列补齐与填充 45 分钟 → 课堂练习 30 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>估算一份数据占多少内存，用 <code>usecols</code>、<code>dtype</code>、<code>category</code>、<code>downcast</code> 让它变小；</li>
+<li>用 <code>chunksize</code> 分块读取放不进内存的大文件，并边读边汇总；</li>
+<li>用 Parquet 格式存储大数据，理解它为什么比 CSV 更快更小；</li>
+<li>发现时间序列中"看不见"的缺失（缺失的日期、"假零"），用 <code>asfreq</code> / <code>reindex</code> 补齐日期；</li>
+<li>根据数据含义选择 <code>ffill</code>、<code>bfill</code>、<code>interpolate</code>，以及 <code>limit</code> 参数；</li>
+<li>用 <code>resample</code> 和 <code>rolling</code> 平滑"周报"类数据。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>今天的数据：全球新冠疫情数据（Our World in Data）</li>
+<li>先"偷看"，再全读</li>
+<li>一次读全部：看看要多少内存</li>
+<li>让数据变小的四招</li>
+<li>分块读取：文件比内存还大怎么办？</li>
+<li>Parquet：大数据的首选格式</li>
+<li>时间序列中"看不见的缺失"</li>
+<li>填补：<code>ffill</code>、<code>bfill</code>、<code>interpolate</code></li>
+<li>增加和删除数据的小技巧</li>
+</ul>
+<p><strong>使用的数据</strong>：OWID 全球新冠数据（98 MB）、西雅图每日天气、科技股月度股价</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：省内存</li>
+<li>练习 2：分块计算平均值</li>
+<li>练习 3：西雅图天气的缺失补齐</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：G7 疫情对比（60 分）</li>
+<li>作业 2：股价数据的缺口（40 分）</li>
+</ul>
+<hr />
+<h3>第 14 课：Matplotlib I——NumPy 多项式、函数图像、折线图与散点图</h3>
+<p>📓 <a href="L14_matplotlib_basics.html">打开第 14 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L14_matplotlib_basics.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：Figure / Axes 15 分钟 → 多项式与函数图像 30 分钟 → 折线图 20 分钟 → 散点图与拟合 20 分钟 → 课堂练习 35 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>理解 Matplotlib 的两个核心对象 <code>Figure</code>（画布）和 <code>Axes</code>（坐标系），使用推荐的"面向对象"写法；</li>
+<li>用 NumPy 生成数据画函数图像，用 <code>np.polynomial.Polynomial</code> 创建、求值、求根、求导和拟合多项式；</li>
+<li>画出规范的折线图和散点图：标题、轴标签、图例、网格、颜色、线型、标记、透明度；</li>
+<li>用真实数据画趋势图、加拟合曲线、添加注释，正确处理中文显示；</li>
+<li>保存高清图片用于报告和幻灯片。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>Matplotlib 的结构：Figure 和 Axes</li>
+<li>用 NumPy 画函数图像</li>
+<li>NumPy 多项式：<code>np.polynomial.Polynomial</code></li>
+<li>折线图：展示趋势</li>
+<li>散点图：展示两个变量的关系</li>
+<li>保存图片</li>
+</ul>
+<p><strong>重点例子</strong></p>
+<ul>
+<li>真实例子：用多项式拟合"利润曲线"</li>
+<li>真实例子：各国人均医疗支出（含注释）</li>
+</ul>
+<p><strong>使用的数据</strong>：纽约出租车行程（NYC TLC 抽样）、汽车油耗（UCI Auto MPG）、国际航线月度客流、OECD 医疗支出与寿命、OWID 各国碳排放</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：多项式基础</li>
+<li>练习 2：航班数据的趋势拟合</li>
+<li>练习 3：出租车散点图</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：全球碳排放趋势图（50 分）</li>
+<li>作业 2：多项式外推的风险（30 分）</li>
+<li>作业 3：图表批评（20 分）</li>
+</ul>
+<hr />
+<h3>第 15 课：Matplotlib II——柱状图、饼图、直方图、箱线图与排版定制</h3>
+<p>📓 <a href="L15_matplotlib_charts_layout.html">打开第 15 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L15_matplotlib_charts_layout.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：选图思路 10 分钟 → 柱状图 25 分钟 → 饼图 10 分钟 → 直方图与箱线图 25 分钟 → 排版与定制 20 分钟 → 课堂练习 30 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>根据问题选择合适的图表类型（比较 / 构成 / 分布 / 关系 / 趋势）；</li>
+<li>画出单组、分组、堆叠、水平柱状图，并在柱子上标数值；</li>
+<li>画饼图和环形图，知道什么时候<strong>不该</strong>用饼图；</li>
+<li>用直方图和箱线图展示分布，读懂箱线图的五个数字和异常点；</li>
+<li>用 <code>subplots</code>、<code>GridSpec</code> 做多子图排版，定制刻度格式、颜色、样式表，做出可以直接放进报告的图。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>选对图表</li>
+<li>柱状图</li>
+<li>饼图和环形图</li>
+<li>直方图：数值的分布</li>
+<li>箱线图：一张图看五个数字</li>
+<li>多子图排版</li>
+<li>定制细节</li>
+</ul>
+<p><strong>使用的数据</strong>：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、餐厅小费</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：企鹅的分组柱状图</li>
+<li>练习 2：直方图 + 箱线图组合</li>
+<li>练习 3：修好一张"坏图"</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：泰坦尼克号信息图（50 分）</li>
+<li>作业 2：你的数据，你的图（50 分）</li>
+</ul>
+<hr />
+<h3>第 16 课：Seaborn I——分布图与关系图</h3>
+<p>📓 <a href="L16_seaborn_distribution_relational.html">打开第 16 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L16_seaborn_distribution_relational.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：Seaborn 思想 15 分钟 → 分布图 40 分钟 → 关系图 35 分钟 → 课堂练习 30 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>说出 Seaborn 和 Matplotlib 的关系，以及 Seaborn 的核心思想：<strong>长表 + 映射</strong>（<code>x</code>、<code>y</code>、<code>hue</code>、<code>size</code>、<code>style</code>）；</li>
+<li>用 <code>histplot</code>、<code>kdeplot</code>、<code>ecdfplot</code>、<code>rugplot</code> 展示和比较分布，理解 <code>stat</code>、<code>common_norm</code>、<code>multiple</code> 等参数；</li>
+<li>用 <code>scatterplot</code>、<code>lineplot</code> 展示两个变量的关系，理解 <code>lineplot</code> 自动计算的置信区间；</li>
+<li>用 <code>displot</code>、<code>relplot</code> 做<strong>分面图</strong>（按类别拆成多个子图）；</li>
+<li>区分"坐标轴级函数"和"图形级函数"，知道怎么分别定制它们。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>为什么用 Seaborn？</li>
+<li>分布图</li>
+<li>关系图</li>
+<li>坐标轴级 vs 图形级函数</li>
+</ul>
+<p><strong>使用的数据</strong>：纽约出租车行程（NYC TLC 抽样）、帕尔默企鹅、餐厅小费、汽车油耗（UCI Auto MPG）、钻石价格、国际航线月度客流、OECD 医疗支出与寿命、OWID 各国碳排放、fMRI 脑成像实验</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：分布对比</li>
+<li>练习 2：用 <code>displot</code> 分面</li>
+<li>练习 3：关系图</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：钻石定价分析（50 分）</li>
+<li>作业 2：世界发展趋势（50 分）</li>
+</ul>
+<hr />
+<h3>第 17 课：Seaborn II——类别图、联合图、配对图、热力图与定制</h3>
+<p>📓 <a href="L17_seaborn_categorical_advanced.html">打开第 17 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L17_seaborn_categorical_advanced.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：数量与均值 20 分钟 → 分布比较 25 分钟 → 多变量 25 分钟 → 定制 15 分钟 → 课堂练习 35 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>用 <code>countplot</code>、<code>barplot</code>、<code>pointplot</code> 比较类别之间的数量和平均值，理解误差线的含义；</li>
+<li>用 <code>boxplot</code>、<code>violinplot</code>、<code>stripplot</code>、<code>swarmplot</code>、<code>boxenplot</code> 比较各组的分布，并组合使用；</li>
+<li>用 <code>catplot</code> 做类别图的分面；</li>
+<li>用 <code>jointplot</code>、<code>pairplot</code> 探索两个或多个变量的关系；用 <code>heatmap</code> 展示相关系数矩阵和透视表；</li>
+<li>用主题（style / context）、调色板（palette）和 Matplotlib 方法定制图表，做出统一风格的报告图。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>数量和平均值</li>
+<li>分布比较</li>
+<li>多个变量之间的关系</li>
+<li>定制：主题、上下文、调色板</li>
+</ul>
+<p><strong>使用的数据</strong>：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、餐厅小费、汽车油耗（UCI Auto MPG）、钻石价格、国际航线月度客流</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：小费数据的类别图</li>
+<li>练习 2：探索性分析三件套</li>
+<li>练习 3：出租车的分面类别图</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：泰坦尼克号的完整 EDA 报告（60 分）</li>
+<li>作业 2：统一风格的图表模板（40 分）</li>
+</ul>
+<hr />
+<h3>第 18 课：机器学习入门 I——scikit-learn 与回归</h3>
+<p>📓 <a href="L18_ml_regression.html">打开第 18 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L18_ml_regression.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：概念 15 分钟 → 第一个模型 25 分钟 → 特征处理与 Pipeline 25 分钟 → 过拟合与交叉验证 20 分钟 → 课堂练习 35 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>说清楚什么是机器学习，区分监督学习（回归、分类）和无监督学习；</li>
+<li>掌握 scikit-learn 的统一流程：<strong>准备 X / y → 划分训练集和测试集 → <code>fit</code> → <code>predict</code> → 评估</strong>；</li>
+<li>用 MAE、RMSE、R² 评估回归模型，并和"基准模型"比较；</li>
+<li>用 <code>Pipeline</code> 和 <code>ColumnTransformer</code> 处理类别特征（独热编码）和数值特征（标准化）；</li>
+<li>理解过拟合，用交叉验证比较线性回归、多项式回归、决策树和随机森林；</li>
+<li>解读模型：线性回归的系数、随机森林的特征重要性。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>什么是机器学习？</li>
+<li>第一个模型：用车费预测出租车总价……不，来点有用的：预测钻石价格</li>
+<li>评估回归模型</li>
+<li>使用更多特征：类别变量怎么办？</li>
+<li>过拟合与模型复杂度</li>
+<li>交叉验证：更可靠的评估</li>
+</ul>
+<p><strong>使用的数据</strong>：纽约出租车行程（NYC TLC 抽样）、汽车油耗（UCI Auto MPG）、钻石价格</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：油耗预测</li>
+<li>练习 2：换一个模型</li>
+<li>练习 3：画残差图</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：出租车车费预估器（60 分）</li>
+<li>作业 2：思考题（40 分）</li>
+</ul>
+<hr />
+<h3>第 19 课：机器学习入门 II——分类、模型评估与聚类</h3>
+<p>📓 <a href="L19_ml_classification.html">打开第 19 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L19_ml_classification.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>课堂节奏</strong>：第一个分类器 20 分钟 → 评估指标 30 分钟 → 调参与阈值 20 分钟 → 聚类 20 分钟 → 课堂练习 30 分钟</p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>用逻辑回归、决策树、随机森林解决分类问题，理解"预测概率"和"阈值"；</li>
+<li>读懂混淆矩阵，计算并解释准确率、精确率、召回率、F1、ROC-AUC，知道什么时候准确率会骗人；</li>
+<li>用 <code>Pipeline</code> 把缺失值填补、编码、模型串起来，用 <code>GridSearchCV</code> 调参；</li>
+<li>根据业务成本选择分类阈值；</li>
+<li>用 K-Means 做无监督聚类，并用轮廓系数和"肘部法则"选择簇数；</li>
+<li>把训练好的模型保存下来，做成一个可以调用的函数。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>分类问题：泰坦尼克号上谁能生还？</li>
+<li>评估分类模型</li>
+<li>更多模型：决策树和随机森林</li>
+<li>调参：<code>GridSearchCV</code></li>
+<li>选阈值：把业务成本放进来</li>
+<li>无监督学习：K-Means 聚类</li>
+<li>从模型到应用：保存和调用</li>
+</ul>
+<p><strong>使用的数据</strong>：泰坦尼克号乘客、帕尔默企鹅、IBM 电信客户流失</p>
+<p><strong>课堂练习</strong></p>
+<ul>
+<li>练习 1：企鹅物种分类</li>
+<li>练习 2：精确率与召回率</li>
+<li>练习 3：调一棵树</li>
+</ul>
+<p><strong>课后作业</strong></p>
+<ul>
+<li>作业 1：客户流失预测（60 分）</li>
+<li>作业 2：期末项目计划书（40 分）</li>
+</ul>
+<hr />
+<h3>第 20 课：期末项目展示</h3>
+<p>📓 <a href="L20_capstone_project.html">打开第 20 课页面</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L20_capstone_project.ipynb" target="_blank" rel="noopener">在 Colab 中打开</a></p>
+<p><strong>学习目标</strong></p>
+<ol>
+<li>明确、可回答的研究问题；</li>
+<li>数据来源（链接）和数据说明（每行是什么、关键列含义）；</li>
+<li>数据清洗：至少处理 3 类问题（缺失、重复、类型、异常、格式……），每一步说明理由；</li>
+<li>分析：至少用到 <code>groupby</code> / <code>pivot_table</code> / <code>merge</code> 中的两种；</li>
+<li>可视化：至少 5 张图、至少 3 种图表类型，全部有结论式标题、轴标签、单位；</li>
+<li>结论：3–5 条要点，每条有数字支持，并说明局限性；</li>
+<li>（加分）一个机器学习模型，和基准比较，并解释结果。</li>
+</ol>
+<p><strong>知识点</strong></p>
+<ul>
+<li>项目信息</li>
+<li>研究问题</li>
+<li>数据</li>
+<li>数据体检</li>
+<li>数据清洗</li>
+<li>探索性分析与可视化</li>
+<li>（选做）建模</li>
+<li>结论</li>
+</ul>
+<p><strong>使用的数据</strong>：OECD 医疗支出与寿命、OWID 各国碳排放</p>
+<hr /></div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

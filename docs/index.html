@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Python 数据科学 — 首页</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html" class="active">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<section class="hero">
+  <h1 class="hero-title">Python <span class="py">数据科学</span></h1>
+  <p class="hero-lead">20 讲 × 2 小时，从 NumPy、pandas、数据清洗，到 Matplotlib / Seaborn 可视化和 scikit-learn 入门。每一讲都是一个 Colab 笔记本：知识点、真实数据的例子、带自动检查的课堂练习和课后作业。</p>
+  <figure class="repl">
+    <figcaption class="repl-bar">Colab — 纽约出租车真实数据</figcaption>
+    <pre class="repl-body"><span class="c"># 刷卡乘客：哪个钟点给的小费比例最高？</span>
+<span class="p">&gt;&gt;&gt;</span> card = taxis[taxis.payment == <span class="o">"credit card"</span>]
+<span class="p">&gt;&gt;&gt;</span> (card.tip / card.fare).groupby(card.pickup.dt.hour).mean().nlargest(3).round(3)
+<span class="o">pickup
+2     0.263
+23    0.262
+1     0.259</span></pre>
+  </figure>
+  <p class="dl-line"><a class="dl-btn" href="python2-notebooks.zip" download>&#8595; 下载全部 20 个 notebook（.zip）</a>
+  <span class="dl-note">—— 也可以在下面的目录里逐课用 Colab 打开。</span></p>
+</section>
+
+<h2 class="sec" id="toc">课程目录</h2>
+<div class="toc">
+<section class="toc-mod">
+  <h3><span class="toc-mi">00</span>开篇<span class="toc-blurb">课程导入</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L01_course_intro">
+  <div class="toc-head"><span class="toc-n">第 1 课</span><a class="toc-t" href="L01_course_intro.html">课程导入</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L01_course_intro.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">Colab 上手与数据科学全流程预览</div>
+  <div class="toc-data">数据：纽约出租车行程（NYC TLC 抽样）</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L01_course_intro.html#s1">0. 这门课学什么？</a></li><li><a href="L01_course_intro.html#s2">1. Google Colab 快速上手</a></li><li><a href="L01_course_intro.html#s3">2. 全流程案例：纽约出租车的一个月</a></li><li><a href="L01_course_intro.html#s4">🧪 课堂练习</a></li><li><a href="L01_course_intro.html#s5">📝 课后作业</a></li><li><a href="L01_course_intro.html#s6">本课小结</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">01</span>NumPy<span class="toc-blurb">数组、广播、随机模拟</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L02_numpy_basics">
+  <div class="toc-head"><span class="toc-n">第 2 课</span><a class="toc-t" href="L02_numpy_basics.html">NumPy 基础</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L02_numpy_basics.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">数组、运算与布尔掩码</div>
+  <div class="toc-data">数据：西雅图每日天气</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L02_numpy_basics.html#s1">0. 准备环境</a></li><li><a href="L02_numpy_basics.html#s2">1. 为什么需要 NumPy？</a></li><li><a href="L02_numpy_basics.html#s3">2. 创建数组</a></li><li><a href="L02_numpy_basics.html#s4">3. 数组算术</a></li><li><a href="L02_numpy_basics.html#s5">4. 索引与切片</a></li><li><a href="L02_numpy_basics.html#s6">5. 布尔运算与布尔掩码</a></li><li><a href="L02_numpy_basics.html#s7">6. 真实例子：西雅图四年的天气</a></li><li><a href="L02_numpy_basics.html#s8">🧪 课堂练习</a></li><li><a href="L02_numpy_basics.html#s9">📝 课后作业</a></li><li><a href="L02_numpy_basics.html#s10">本课小结</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L03_numpy_broadcasting">
+  <div class="toc-head"><span class="toc-n">第 3 课</span><a class="toc-t" href="L03_numpy_broadcasting.html">NumPy 进阶 I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L03_numpy_broadcasting.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">广播、向量化与数组变形</div>
+  <div class="toc-data">数据：汽车油耗（UCI Auto MPG）</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L03_numpy_broadcasting.html#s1">1. 广播（Broadcasting）</a></li><li><a href="L03_numpy_broadcasting.html#s2">2. 向量化（Vectorization）</a></li><li><a href="L03_numpy_broadcasting.html#s3">3. 常用数组方法</a></li><li><a href="L03_numpy_broadcasting.html#s4">4. 数组变形与组合</a></li><li><a href="L03_numpy_broadcasting.html#s5">5. 真实例子：加拿大城市之间的距离（广播 + 向量化）</a></li><li><a href="L03_numpy_broadcasting.html#s6">6. 真实例子：汽车数据的标准化</a></li><li><a href="L03_numpy_broadcasting.html#s7">🧪 课堂练习</a></li><li><a href="L03_numpy_broadcasting.html#s8">📝 课后作业</a></li><li><a href="L03_numpy_broadcasting.html#s9">本课小结</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L04_numpy_indexing_random_linalg">
+  <div class="toc-head"><span class="toc-n">第 4 课</span><a class="toc-t" href="L04_numpy_indexing_random_linalg.html">NumPy 进阶 II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L04_numpy_indexing_random_linalg.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">花式索引、随机模拟与线性代数入门</div>
+  <div class="toc-data">数据：汽车油耗（UCI Auto MPG）</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L04_numpy_indexing_random_linalg.html#s1">1. 用 NumPy 读真实数据</a></li><li><a href="L04_numpy_indexing_random_linalg.html#s2">2. 花式索引（Fancy Indexing）</a></li><li><a href="L04_numpy_indexing_random_linalg.html#s3">3. 随机数与模拟</a></li><li><a href="L04_numpy_indexing_random_linalg.html#s4">4. 线性代数入门</a></li><li><a href="L04_numpy_indexing_random_linalg.html#s5">🧪 课堂练习</a></li><li><a href="L04_numpy_indexing_random_linalg.html#s6">📝 课后作业</a></li><li><a href="L04_numpy_indexing_random_linalg.html#s7">本课小结</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">02</span>工具箱<span class="toc-blurb">时间、文件、正则、日志、测试</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L05_toolbox_time_files">
+  <div class="toc-head"><span class="toc-n">第 5 课</span><a class="toc-t" href="L05_toolbox_time_files.html">工具箱 I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L05_toolbox_time_files.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">计时、日期与时区、CSV 与 JSON</div>
+  <div class="toc-data">数据：西雅图每日天气、2001 年美国航班延误、电影票房与评分</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L05_toolbox_time_files.html#s1">1. 计时：time 与 timeit</a></li><li><a href="L05_toolbox_time_files.html#s2">2. 日期时间：datetime 与 zoneinfo</a></li><li><a href="L05_toolbox_time_files.html#s3">3. 读写文件：csv 与 json</a></li><li><a href="L05_toolbox_time_files.html#s4">🧪 课堂练习</a></li><li><a href="L05_toolbox_time_files.html#s5">📝 课后作业</a></li><li><a href="L05_toolbox_time_files.html#s6">本课小结</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L06_toolbox_regex_logging_testing">
+  <div class="toc-head"><span class="toc-n">第 6 课</span><a class="toc-t" href="L06_toolbox_regex_logging_testing.html">工具箱 II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L06_toolbox_regex_logging_testing.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">正则表达式、日志与自动化测试</div>
+  <div class="toc-data">数据：电影票房与评分、真实网站 Apache 访问日志</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L06_toolbox_regex_logging_testing.html#s1">4. 正则表达式：re</a></li><li><a href="L06_toolbox_regex_logging_testing.html#s2">5. 日志：logging</a></li><li><a href="L06_toolbox_regex_logging_testing.html#s3">6. 测试：assert 与 ipytest</a></li><li><a href="L06_toolbox_regex_logging_testing.html#s4">🧪 课堂练习</a></li><li><a href="L06_toolbox_regex_logging_testing.html#s5">📝 课后作业</a></li><li><a href="L06_toolbox_regex_logging_testing.html#s6">本课小结</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">03</span>pandas<span class="toc-blurb">读取、选取、变换</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L07_pandas_read_select">
+  <div class="toc-head"><span class="toc-n">第 7 课</span><a class="toc-t" href="L07_pandas_read_select.html">pandas I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L07_pandas_read_select.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">Series、DataFrame、读取与选取数据</div>
+  <div class="toc-data">数据：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、餐厅小费</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L07_pandas_read_select.html#s1">1. 两个核心对象</a></li><li><a href="L07_pandas_read_select.html#s2">2. 读入真实数据并&quot;看一眼&quot;</a></li><li><a href="L07_pandas_read_select.html#s3">3. 在 DataFrame 中&quot;导航&quot;：选列、选行</a></li><li><a href="L07_pandas_read_select.html#s4">🧪 课堂练习</a></li><li><a href="L07_pandas_read_select.html#s5">📝 课后作业</a></li><li><a href="L07_pandas_read_select.html#s6">本课小结</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L08_pandas_transform">
+  <div class="toc-head"><span class="toc-n">第 8 课</span><a class="toc-t" href="L08_pandas_transform.html">pandas II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L08_pandas_transform.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">修改数据、性能、日期与字符串、分箱</div>
+  <div class="toc-data">数据：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、餐厅小费</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L08_pandas_transform.html#s1">1. 修改和新增数据</a></li><li><a href="L08_pandas_transform.html#s2">2. 速度：向量化 vs apply vs iterrows</a></li><li><a href="L08_pandas_transform.html#s3">3. 和 NumPy 打配合</a></li><li><a href="L08_pandas_transform.html#s4">4. 常用方法速览</a></li><li><a href="L08_pandas_transform.html#s5">5. 日期时间列：.dt 访问器</a></li><li><a href="L08_pandas_transform.html#s6">6. 分箱：cut 和 qcut</a></li><li><a href="L08_pandas_transform.html#s7">7. 值替换：map、replace、where</a></li><li><a href="L08_pandas_transform.html#s8">8. 真实例子：把汽车油耗数据整理成&quot;中国读者友好&quot;的版本</a></li><li><a href="L08_pandas_transform.html#s9">🧪 课堂练习</a></li><li><a href="L08_pandas_transform.html#s10">📝 课后作业</a></li><li><a href="L08_pandas_transform.html#s11">本课小结</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">04</span>pandas 进阶<span class="toc-blurb">分组、重塑、合并</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L09_pandas_groupby">
+  <div class="toc-head"><span class="toc-n">第 9 课</span><a class="toc-t" href="L09_pandas_groupby.html">pandas 进阶 I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L09_pandas_groupby.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">分组聚合 groupby</div>
+  <div class="toc-data">数据：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、餐厅小费、OECD 医疗支出与寿命</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L09_pandas_groupby.html#s1">1. 拆分 → 应用 → 合并</a></li><li><a href="L09_pandas_groupby.html#s2">2. agg：一次算多个指标</a></li><li><a href="L09_pandas_groupby.html#s3">3. transform：结果和原表一样长</a></li><li><a href="L09_pandas_groupby.html#s4">4. filter：按组的条件保留或丢弃整组</a></li><li><a href="L09_pandas_groupby.html#s5">5. 每组前 N 名</a></li><li><a href="L09_pandas_groupby.html#s6">6. 按时间分组</a></li><li><a href="L09_pandas_groupby.html#s7">🧪 课堂练习</a></li><li><a href="L09_pandas_groupby.html#s8">📝 课后作业</a></li><li><a href="L09_pandas_groupby.html#s9">本课小结</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L10_pandas_reshape_pivot">
+  <div class="toc-head"><span class="toc-n">第 10 课</span><a class="toc-t" href="L10_pandas_reshape_pivot.html">pandas 进阶 II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L10_pandas_reshape_pivot.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">多级索引、重塑与透视表</div>
+  <div class="toc-data">数据：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、国际航线月度客流、OECD 医疗支出与寿命</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L10_pandas_reshape_pivot.html#s1">1. 长表 vs 宽表</a></li><li><a href="L10_pandas_reshape_pivot.html#s2">2. 多级索引（MultiIndex）</a></li><li><a href="L10_pandas_reshape_pivot.html#s3">3. unstack 与 stack</a></li><li><a href="L10_pandas_reshape_pivot.html#s4">4. pivottable：数据透视表</a></li><li><a href="L10_pandas_reshape_pivot.html#s5">5. crosstab：列联表</a></li><li><a href="L10_pandas_reshape_pivot.html#s6">6. melt 与 pivot：宽 ↔ 长</a></li><li><a href="L10_pandas_reshape_pivot.html#s7">🧪 课堂练习</a></li><li><a href="L10_pandas_reshape_pivot.html#s8">📝 课后作业</a></li><li><a href="L10_pandas_reshape_pivot.html#s9">本课小结</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L11_pandas_merge_concat">
+  <div class="toc-head"><span class="toc-n">第 11 课</span><a class="toc-t" href="L11_pandas_merge_concat.html">pandas 进阶 III</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L11_pandas_merge_concat.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">合并与拼接（merge、join、concat）</div>
+  <div class="toc-data">数据：纽约出租车行程（NYC TLC 抽样）、OECD 医疗支出与寿命、OWID 各国碳排放</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L11_pandas_merge_concat.html#s1">0. 今天的数据：一家小网店</a></li><li><a href="L11_pandas_merge_concat.html#s2">1. 合并：merge</a></li><li><a href="L11_pandas_merge_concat.html#s3">2. 真实例子：合并两个来源的国家数据</a></li><li><a href="L11_pandas_merge_concat.html#s4">3. 拼接：concat</a></li><li><a href="L11_pandas_merge_concat.html#s5">🧪 课堂练习</a></li><li><a href="L11_pandas_merge_concat.html#s6">📝 课后作业</a></li><li><a href="L11_pandas_merge_concat.html#s7">本课小结</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">05</span>数据清洗<span class="toc-blurb">缺失、异常、大数据集</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L12_cleaning_missing_duplicates">
+  <div class="toc-head"><span class="toc-n">第 12 课</span><a class="toc-t" href="L12_cleaning_missing_duplicates.html">数据清洗 I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L12_cleaning_missing_duplicates.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">缺失值、重复值、错误值与异常值</div>
+  <div class="toc-data">数据：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、汽车油耗（UCI Auto MPG）</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L12_cleaning_missing_duplicates.html#s1">0. 今天的数据：一份&quot;真实感&quot;很强的脏数据</a></li><li><a href="L12_cleaning_missing_duplicates.html#s2">1. 数据体检清单</a></li><li><a href="L12_cleaning_missing_duplicates.html#s3">2. 伪装的缺失值</a></li><li><a href="L12_cleaning_missing_duplicates.html#s4">3. 缺失值：先理解，再处理</a></li><li><a href="L12_cleaning_missing_duplicates.html#s5">4. 重复值</a></li><li><a href="L12_cleaning_missing_duplicates.html#s6">5. 统一类别和格式</a></li><li><a href="L12_cleaning_missing_duplicates.html#s7">6. 异常值</a></li><li><a href="L12_cleaning_missing_duplicates.html#s8">7. 把清洗过程写成函数</a></li><li><a href="L12_cleaning_missing_duplicates.html#s9">🧪 课堂练习</a></li><li><a href="L12_cleaning_missing_duplicates.html#s10">📝 课后作业</a></li><li><a href="L12_cleaning_missing_duplicates.html#s11">本课小结</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L13_cleaning_large_timeseries">
+  <div class="toc-head"><span class="toc-n">第 13 课</span><a class="toc-t" href="L13_cleaning_large_timeseries.html">数据清洗 II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L13_cleaning_large_timeseries.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">大数据集与时间序列的缺失填补</div>
+  <div class="toc-data">数据：OWID 全球新冠数据（98 MB）、西雅图每日天气、科技股月度股价</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L13_cleaning_large_timeseries.html#s1">0. 今天的数据：全球新冠疫情数据（Our World in Data）</a></li><li><a href="L13_cleaning_large_timeseries.html#s2">1. 先&quot;偷看&quot;，再全读</a></li><li><a href="L13_cleaning_large_timeseries.html#s3">2. 一次读全部：看看要多少内存</a></li><li><a href="L13_cleaning_large_timeseries.html#s4">3. 让数据变小的四招</a></li><li><a href="L13_cleaning_large_timeseries.html#s5">4. 分块读取：文件比内存还大怎么办？</a></li><li><a href="L13_cleaning_large_timeseries.html#s6">5. Parquet：大数据的首选格式</a></li><li><a href="L13_cleaning_large_timeseries.html#s7">6. 时间序列中&quot;看不见的缺失&quot;</a></li><li><a href="L13_cleaning_large_timeseries.html#s8">7. 填补：ffill、bfill、interpolate</a></li><li><a href="L13_cleaning_large_timeseries.html#s9">8. 增加和删除数据的小技巧</a></li><li><a href="L13_cleaning_large_timeseries.html#s10">🧪 课堂练习</a></li><li><a href="L13_cleaning_large_timeseries.html#s11">📝 课后作业</a></li><li><a href="L13_cleaning_large_timeseries.html#s12">本课小结</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">06</span>Matplotlib<span class="toc-blurb">函数图像与各类图表</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L14_matplotlib_basics">
+  <div class="toc-head"><span class="toc-n">第 14 课</span><a class="toc-t" href="L14_matplotlib_basics.html">Matplotlib I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L14_matplotlib_basics.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">NumPy 多项式、函数图像、折线图与散点图</div>
+  <div class="toc-data">数据：纽约出租车行程（NYC TLC 抽样）、汽车油耗（UCI Auto MPG）、国际航线月度客流、OECD 医疗支出与寿命</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L14_matplotlib_basics.html#s1">1. Matplotlib 的结构：Figure 和 Axes</a></li><li><a href="L14_matplotlib_basics.html#s2">2. 用 NumPy 画函数图像</a></li><li><a href="L14_matplotlib_basics.html#s3">3. NumPy 多项式：np.polynomial.Polynomial</a></li><li><a href="L14_matplotlib_basics.html#s4">4. 折线图：展示趋势</a></li><li><a href="L14_matplotlib_basics.html#s5">5. 散点图：展示两个变量的关系</a></li><li><a href="L14_matplotlib_basics.html#s6">6. 保存图片</a></li><li><a href="L14_matplotlib_basics.html#s7">🧪 课堂练习</a></li><li><a href="L14_matplotlib_basics.html#s8">📝 课后作业</a></li><li><a href="L14_matplotlib_basics.html#s9">本课小结</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L15_matplotlib_charts_layout">
+  <div class="toc-head"><span class="toc-n">第 15 课</span><a class="toc-t" href="L15_matplotlib_charts_layout.html">Matplotlib II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L15_matplotlib_charts_layout.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">柱状图、饼图、直方图、箱线图与排版定制</div>
+  <div class="toc-data">数据：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、餐厅小费</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L15_matplotlib_charts_layout.html#s1">1. 选对图表</a></li><li><a href="L15_matplotlib_charts_layout.html#s2">2. 柱状图</a></li><li><a href="L15_matplotlib_charts_layout.html#s3">3. 饼图和环形图</a></li><li><a href="L15_matplotlib_charts_layout.html#s4">4. 直方图：数值的分布</a></li><li><a href="L15_matplotlib_charts_layout.html#s5">5. 箱线图：一张图看五个数字</a></li><li><a href="L15_matplotlib_charts_layout.html#s6">6. 多子图排版</a></li><li><a href="L15_matplotlib_charts_layout.html#s7">7. 定制细节</a></li><li><a href="L15_matplotlib_charts_layout.html#s8">🧪 课堂练习</a></li><li><a href="L15_matplotlib_charts_layout.html#s9">📝 课后作业</a></li><li><a href="L15_matplotlib_charts_layout.html#s10">本课小结</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">07</span>Seaborn<span class="toc-blurb">统计图表</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L16_seaborn_distribution_relational">
+  <div class="toc-head"><span class="toc-n">第 16 课</span><a class="toc-t" href="L16_seaborn_distribution_relational.html">Seaborn I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L16_seaborn_distribution_relational.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">分布图与关系图</div>
+  <div class="toc-data">数据：纽约出租车行程（NYC TLC 抽样）、帕尔默企鹅、餐厅小费、汽车油耗（UCI Auto MPG）</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L16_seaborn_distribution_relational.html#s1">1. 为什么用 Seaborn？</a></li><li><a href="L16_seaborn_distribution_relational.html#s2">2. 分布图</a></li><li><a href="L16_seaborn_distribution_relational.html#s3">3. 关系图</a></li><li><a href="L16_seaborn_distribution_relational.html#s4">4. 坐标轴级 vs 图形级函数</a></li><li><a href="L16_seaborn_distribution_relational.html#s5">🧪 课堂练习</a></li><li><a href="L16_seaborn_distribution_relational.html#s6">📝 课后作业</a></li><li><a href="L16_seaborn_distribution_relational.html#s7">本课小结</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L17_seaborn_categorical_advanced">
+  <div class="toc-head"><span class="toc-n">第 17 课</span><a class="toc-t" href="L17_seaborn_categorical_advanced.html">Seaborn II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L17_seaborn_categorical_advanced.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">类别图、联合图、配对图、热力图与定制</div>
+  <div class="toc-data">数据：纽约出租车行程（NYC TLC 抽样）、泰坦尼克号乘客、帕尔默企鹅、餐厅小费</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L17_seaborn_categorical_advanced.html#s1">1. 数量和平均值</a></li><li><a href="L17_seaborn_categorical_advanced.html#s2">2. 分布比较</a></li><li><a href="L17_seaborn_categorical_advanced.html#s3">3. 多个变量之间的关系</a></li><li><a href="L17_seaborn_categorical_advanced.html#s4">4. 定制：主题、上下文、调色板</a></li><li><a href="L17_seaborn_categorical_advanced.html#s5">🧪 课堂练习</a></li><li><a href="L17_seaborn_categorical_advanced.html#s6">📝 课后作业</a></li><li><a href="L17_seaborn_categorical_advanced.html#s7">本课小结</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">08</span>机器学习<span class="toc-blurb">scikit-learn 入门</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L18_ml_regression">
+  <div class="toc-head"><span class="toc-n">第 18 课</span><a class="toc-t" href="L18_ml_regression.html">机器学习入门 I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L18_ml_regression.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">scikit-learn 与回归</div>
+  <div class="toc-data">数据：纽约出租车行程（NYC TLC 抽样）、汽车油耗（UCI Auto MPG）、钻石价格</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L18_ml_regression.html#s1">1. 什么是机器学习？</a></li><li><a href="L18_ml_regression.html#s2">2. 第一个模型：用车费预测出租车总价……不，来点有用的：预测钻石价格</a></li><li><a href="L18_ml_regression.html#s3">3. 评估回归模型</a></li><li><a href="L18_ml_regression.html#s4">4. 使用更多特征：类别变量怎么办？</a></li><li><a href="L18_ml_regression.html#s5">5. 过拟合与模型复杂度</a></li><li><a href="L18_ml_regression.html#s6">6. 交叉验证：更可靠的评估</a></li><li><a href="L18_ml_regression.html#s7">🧪 课堂练习</a></li><li><a href="L18_ml_regression.html#s8">📝 课后作业</a></li><li><a href="L18_ml_regression.html#s9">本课小结</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L19_ml_classification">
+  <div class="toc-head"><span class="toc-n">第 19 课</span><a class="toc-t" href="L19_ml_classification.html">机器学习入门 II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L19_ml_classification.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-sub">分类、模型评估与聚类</div>
+  <div class="toc-data">数据：泰坦尼克号乘客、帕尔默企鹅、IBM 电信客户流失</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L19_ml_classification.html#s1">1. 分类问题：泰坦尼克号上谁能生还？</a></li><li><a href="L19_ml_classification.html#s2">2. 评估分类模型</a></li><li><a href="L19_ml_classification.html#s3">3. 更多模型：决策树和随机森林</a></li><li><a href="L19_ml_classification.html#s4">4. 调参：GridSearchCV</a></li><li><a href="L19_ml_classification.html#s5">5. 选阈值：把业务成本放进来</a></li><li><a href="L19_ml_classification.html#s6">6. 无监督学习：K-Means 聚类</a></li><li><a href="L19_ml_classification.html#s7">7. 从模型到应用：保存和调用</a></li><li><a href="L19_ml_classification.html#s8">🧪 课堂练习</a></li><li><a href="L19_ml_classification.html#s9">📝 课后作业</a></li><li><a href="L19_ml_classification.html#s10">本课小结</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">09</span>期末项目<span class="toc-blurb">展示与互评</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L20_capstone_project">
+  <div class="toc-head"><span class="toc-n">第 20 课</span><a class="toc-t" href="L20_capstone_project.html">期末项目展示</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L20_capstone_project.ipynb" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  
+  <div class="toc-data">数据：OECD 医疗支出与寿命、OWID 各国碳排放</div>
+  <details class="toc-more"><summary>本课小节</summary><ol><li><a href="L20_capstone_project.html#s1">一、项目要求</a></li><li><a href="L20_capstone_project.html#s2">二、评分标准（100 分）</a></li><li><a href="L20_capstone_project.html#s3">三、推荐数据源</a></li><li><a href="L20_capstone_project.html#s4">四、常见问题</a></li><li><a href="L20_capstone_project.html#s5">0. 项目信息</a></li><li><a href="L20_capstone_project.html#s6">1. 研究问题</a></li><li><a href="L20_capstone_project.html#s7">2. 数据</a></li><li><a href="L20_capstone_project.html#s8">3. 数据体检</a></li><li><a href="L20_capstone_project.html#s9">4. 数据清洗</a></li><li><a href="L20_capstone_project.html#s10">5. 探索性分析与可视化</a></li><li><a href="L20_capstone_project.html#s11">6. （选做）建模</a></li><li><a href="L20_capstone_project.html#s12">7. 结论</a></li><li><a href="L20_capstone_project.html#s13">课程总结：我们学了什么？</a></li><li><a href="L20_capstone_project.html#s14">后续学习路线</a></li></ol></details>
+</li></ol>
+</section>
+</div>
+
+<h2 class="sec">怎么用</h2>
+<ul class="resources">
+  <li><strong>上课：</strong>点每课的「Colab &#8599;」直接打开，然后「文件 → 在云端硬盘中保存一份副本」，你的修改就保存在自己的 Google Drive 里。</li>
+  <li><strong>练习和作业：</strong>写在 <code># TODO</code> 的位置，运行下面的检查格；出现 <code>✅</code> 就说明做对了，报 <code>AssertionError</code> 就再看看提示。</li>
+  <li><strong>数据：</strong>所有数据都来自网上公开的真实数据集（seaborn-data、vega-datasets、Our World in Data 等），代码里直接用网址读取，不用另外下载。</li>
+  <li><a href="syllabus.html">完整课程安排</a> —— 每课的学习目标、知识点、练习和作业清单。</li>
+</ul>
+
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

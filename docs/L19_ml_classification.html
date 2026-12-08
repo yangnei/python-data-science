@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 19 课 · 机器学习入门 II——分类、模型评估与聚类</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L19_ml_classification">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" class="active" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L19_ml_classification.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L19_ml_classification.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 19 课：机器学习入门 II——分类、模型评估与聚类</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>用逻辑回归、决策树、随机森林解决分类问题，理解"预测概率"和"阈值"；</li>
+<li>读懂混淆矩阵，计算并解释准确率、精确率、召回率、F1、ROC-AUC，知道什么时候准确率会骗人；</li>
+<li>用 <code>Pipeline</code> 把缺失值填补、编码、模型串起来，用 <code>GridSearchCV</code> 调参；</li>
+<li>根据业务成本选择分类阈值；</li>
+<li>用 K-Means 做无监督聚类，并用轮廓系数和"肘部法则"选择簇数；</li>
+<li>把训练好的模型保存下来，做成一个可以调用的函数。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：第一个分类器 20 分钟 → 评估指标 30 分钟 → 调参与阈值 20 分钟 → 聚类 20 分钟 → 课堂练习 30 分钟</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+# —— 让图表正常显示中文（Colab 默认字体没有中文，只需运行一次）——
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # 负号正常显示
+import seaborn as sns
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+
+from sklearn.model_selection import train_test_split, cross_val_score, GridSearchCV, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.dummy import DummyClassifier
+from sklearn.metrics import (accuracy_score, precision_score, recall_score, f1_score, roc_auc_score,
+                             confusion_matrix, ConfusionMatrixDisplay, RocCurveDisplay, classification_report)
+</code></pre>
+<h2 id="s1">1. 分类问题：泰坦尼克号上谁能生还？</h2>
+<p>我们已经在第 7–17 课从各个角度分析过这份数据。现在换一个问题：<strong>给定一名乘客的信息，模型能预测 TA 是否生还吗？</strong></p>
+<pre><code class="language-python hljs-pending">titanic = sns.load_dataset(&quot;titanic&quot;)
+num_cols = [&quot;age&quot;, &quot;fare&quot;, &quot;sibsp&quot;, &quot;parch&quot;]
+cat_cols = [&quot;pclass&quot;, &quot;sex&quot;, &quot;embarked&quot;, &quot;who&quot;, &quot;alone&quot;]
+X = titanic[num_cols + cat_cols]
+y = titanic[&quot;survived&quot;]
+print(y.value_counts(normalize=True).round(3))
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+print(X_train.shape, X_test.shape)
+</code></pre>
+<p><code>stratify=y</code>：保证训练集和测试集里"生还 / 遇难"的比例和原数据一样（分层抽样），分类问题里推荐使用。</p>
+<h3>预处理流水线：填补缺失 + 编码</h3>
+<p>第 12 课我们手工填补了 <code>age</code> 的缺失。在机器学习里，<strong>填补也要放进 Pipeline</strong>，这样填补用的中位数只从训练集计算，避免数据泄漏。</p>
+<pre><code class="language-python hljs-pending">preprocess = ColumnTransformer([
+    (&quot;num&quot;, make_pipeline(SimpleImputer(strategy=&quot;median&quot;), StandardScaler()), num_cols),
+    (&quot;cat&quot;, make_pipeline(SimpleImputer(strategy=&quot;most_frequent&quot;),
+                          OneHotEncoder(handle_unknown=&quot;ignore&quot;)), cat_cols),
+])
+
+logreg = Pipeline([(&quot;prep&quot;, preprocess), (&quot;model&quot;, LogisticRegression(max_iter=1000))])
+logreg.fit(X_train, y_train)
+
+pred = logreg.predict(X_test)
+proba = logreg.predict_proba(X_test)[:, 1]          # 预测为&quot;生还&quot;的概率
+pd.DataFrame({&quot;真实&quot;: y_test.values[:8], &quot;预测&quot;: pred[:8], &quot;生还概率&quot;: proba[:8].round(3)})
+</code></pre>
+<p><strong>逻辑回归</strong>虽然名字叫"回归"，其实是分类模型：它输出 0–1 之间的<strong>概率</strong>，默认概率 ≥ 0.5 就判为 1。</p>
+<h2 id="s2">2. 评估分类模型</h2>
+<h3>2.1 先看基准</h3>
+<pre><code class="language-python hljs-pending">dummy = DummyClassifier(strategy=&quot;most_frequent&quot;).fit(X_train, y_train)
+print(&quot;基准（全猜遇难）准确率:&quot;, round(accuracy_score(y_test, dummy.predict(X_test)), 3))
+print(&quot;逻辑回归准确率:       &quot;, round(accuracy_score(y_test, pred), 3))
+</code></pre>
+<p>"全猜遇难"就有 62% 的准确率！所以<strong>准确率要和基准比较</strong>。</p>
+<h3>2.2 混淆矩阵</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>预测：遇难 (0)</th>
+<th>预测：生还 (1)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>真实：遇难 (0)</strong></td>
+<td>TN 真阴性 ✔</td>
+<td>FP 假阳性（误报）</td>
+</tr>
+<tr>
+<td><strong>真实：生还 (1)</strong></td>
+<td>FN 假阴性（漏报）</td>
+<td>TP 真阳性 ✔</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(5, 4))
+ConfusionMatrixDisplay.from_predictions(y_test, pred, display_labels=[&quot;遇难&quot;, &quot;生还&quot;], cmap=&quot;Blues&quot;, ax=ax)
+ax.set(xlabel=&quot;预测&quot;, ylabel=&quot;真实&quot;, title=&quot;逻辑回归的混淆矩阵&quot;)
+plt.show()
+</code></pre>
+<h3>2.3 精确率、召回率、F1</h3>
+<ul>
+<li><strong>准确率 Accuracy</strong> = (TP + TN) / 全部：总共猜对多少</li>
+<li><strong>精确率 Precision</strong> = TP / (TP + FP)：<strong>预测为 1 的里面，有多少真的是 1</strong>（"报警"有多准）</li>
+<li><strong>召回率 Recall</strong> = TP / (TP + FN)：<strong>真的是 1 的里面，找出了多少</strong>（"漏网之鱼"有多少）</li>
+<li><strong>F1</strong> = 精确率和召回率的调和平均</li>
+</ul>
+<p><strong>哪个更重要取决于业务</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>更怕什么</th>
+<th>看重</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>癌症筛查</td>
+<td>漏诊（FN）</td>
+<td>召回率</td>
+</tr>
+<tr>
+<td>垃圾邮件过滤</td>
+<td>把正常邮件误判为垃圾（FP）</td>
+<td>精确率</td>
+</tr>
+<tr>
+<td>信用卡欺诈检测</td>
+<td>两者都怕，且欺诈很少</td>
+<td>F1、AUC</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">print(classification_report(y_test, pred, target_names=[&quot;遇难&quot;, &quot;生还&quot;], digits=3))
+</code></pre>
+<h3>2.4 准确率会骗人：不平衡数据</h3>
+<p><strong>真实场景</strong>：信用卡欺诈只占交易的 0.1%。一个"永远预测不是欺诈"的模型准确率高达 99.9%，但一个欺诈都抓不到——召回率是 0。</p>
+<pre><code class="language-python hljs-pending">rng = np.random.default_rng(0)
+y_fraud = (rng.random(10_000) &lt; 0.01).astype(int)          # 1% 是欺诈
+always_no = np.zeros_like(y_fraud)
+print(&quot;准确率:&quot;, accuracy_score(y_fraud, always_no), &quot; 召回率:&quot;, recall_score(y_fraud, always_no))
+</code></pre>
+<h3>2.5 ROC 曲线和 AUC</h3>
+<p>把阈值从 1 调到 0，记录每个阈值下的"真阳性率（召回率）"和"假阳性率"，画出来就是 ROC 曲线。<strong>AUC</strong>（曲线下面积）衡量模型"把正例排在负例前面"的能力：0.5 = 瞎猜，1 = 完美。AUC 不依赖于阈值的选择。</p>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(6, 5))
+RocCurveDisplay.from_predictions(y_test, proba, name=&quot;逻辑回归&quot;, ax=ax)
+ax.plot([0, 1], [0, 1], &quot;k--&quot;, label=&quot;瞎猜 (AUC = 0.5)&quot;)
+ax.set(title=&quot;ROC 曲线&quot;, xlabel=&quot;假阳性率&quot;, ylabel=&quot;真阳性率（召回率）&quot;)
+ax.legend()
+plt.show()
+print(&quot;AUC =&quot;, round(roc_auc_score(y_test, proba), 3))
+</code></pre>
+<h2 id="s3">3. 更多模型：决策树和随机森林</h2>
+<h3>3.1 决策树：最容易解释的模型</h3>
+<pre><code class="language-python hljs-pending">tree = Pipeline([(&quot;prep&quot;, preprocess), (&quot;model&quot;, DecisionTreeClassifier(max_depth=3, random_state=0))])
+tree.fit(X_train, y_train)
+names = tree.named_steps[&quot;prep&quot;].get_feature_names_out()
+
+fig, ax = plt.subplots(figsize=(18, 7))
+plot_tree(tree.named_steps[&quot;model&quot;], feature_names=names, class_names=[&quot;遇难&quot;, &quot;生还&quot;],
+          filled=True, rounded=True, fontsize=9, ax=ax)
+plt.show()
+</code></pre>
+<p>读树：从上往下，每个节点是一个"是/否"问题。第一个问题几乎总是"是不是成年男性"——和我们 EDA 的结论完全一致。</p>
+<h3>3.2 交叉验证比较多个模型</h3>
+<pre><code class="language-python hljs-pending">cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+models = {
+    &quot;基准&quot;: DummyClassifier(strategy=&quot;most_frequent&quot;),
+    &quot;逻辑回归&quot;: LogisticRegression(max_iter=1000),
+    &quot;决策树（深度 3）&quot;: DecisionTreeClassifier(max_depth=3, random_state=0),
+    &quot;决策树（不限深度）&quot;: DecisionTreeClassifier(random_state=0),
+    &quot;随机森林&quot;: RandomForestClassifier(n_estimators=300, random_state=0, n_jobs=-1),
+}
+rows = []
+for name, est in models.items():
+    pipe = Pipeline([(&quot;prep&quot;, preprocess), (&quot;model&quot;, est)])
+    acc = cross_val_score(pipe, X_train, y_train, cv=cv, scoring=&quot;accuracy&quot;)
+    auc = cross_val_score(pipe, X_train, y_train, cv=cv, scoring=&quot;roc_auc&quot;)
+    rows.append({&quot;模型&quot;: name, &quot;准确率&quot;: acc.mean(), &quot;AUC&quot;: auc.mean()})
+pd.DataFrame(rows).round(3)
+</code></pre>
+<h2 id="s4">4. 调参：<code>GridSearchCV</code></h2>
+<p>模型有很多"超参数"（例如树的深度、森林里树的数量），需要我们自己设定。<code>GridSearchCV</code> 自动尝试所有组合，用交叉验证选最好的。</p>
+<pre><code class="language-python hljs-pending">rf_pipe = Pipeline([(&quot;prep&quot;, preprocess), (&quot;model&quot;, RandomForestClassifier(random_state=0, n_jobs=-1))])
+param_grid = {
+    &quot;model__n_estimators&quot;: [100, 300],
+    &quot;model__max_depth&quot;: [3, 5, 8, None],
+    &quot;model__min_samples_leaf&quot;: [1, 3, 5],
+}
+search = GridSearchCV(rf_pipe, param_grid, cv=cv, scoring=&quot;roc_auc&quot;, n_jobs=-1)
+search.fit(X_train, y_train)
+print(&quot;最佳参数:&quot;, search.best_params_)
+print(&quot;交叉验证 AUC:&quot;, round(search.best_score_, 3))
+
+best = search.best_estimator_
+best_proba = best.predict_proba(X_test)[:, 1]
+print(&quot;测试集 AUC:&quot;, round(roc_auc_score(y_test, best_proba), 3),
+      &quot; 测试集准确率:&quot;, round(accuracy_score(y_test, best.predict(X_test)), 3))
+</code></pre>
+<h2 id="s5">5. 选阈值：把业务成本放进来</h2>
+<p>默认阈值 0.5 不一定最好。<strong>真实例子</strong>：假设你是一家银行，模型预测"客户是否会违约"：</p>
+<ul>
+<li>漏掉一个会违约的客户（FN）：损失 5,000 元</li>
+<li>拒绝一个不会违约的客户（FP）：损失一笔生意的利润 500 元</li>
+</ul>
+<p>这种情况下，宁可多拒绝一些人，阈值应该<strong>调低</strong>。下面用泰坦尼克号的模型演示方法（把"生还"想象成"违约"）：</p>
+<pre><code class="language-python hljs-pending">thresholds = np.linspace(0.05, 0.95, 19)
+cost_fn, cost_fp = 5000, 500
+rows = []
+for t in thresholds:
+    p = (best_proba &gt;= t).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_test, p).ravel()
+    rows.append({&quot;阈值&quot;: t, &quot;精确率&quot;: precision_score(y_test, p, zero_division=0),
+                 &quot;召回率&quot;: recall_score(y_test, p), &quot;总成本&quot;: fn * cost_fn + fp * cost_fp})
+th = pd.DataFrame(rows)
+best_t = th.loc[th[&quot;总成本&quot;].idxmin(), &quot;阈值&quot;]
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 4.5))
+axes[0].plot(th[&quot;阈值&quot;], th[&quot;精确率&quot;], label=&quot;精确率&quot;)
+axes[0].plot(th[&quot;阈值&quot;], th[&quot;召回率&quot;], label=&quot;召回率&quot;)
+axes[0].set(xlabel=&quot;阈值&quot;, title=&quot;阈值越高：精确率↑ 召回率↓&quot;); axes[0].legend()
+axes[1].plot(th[&quot;阈值&quot;], th[&quot;总成本&quot;] / 1000, marker=&quot;o&quot;)
+axes[1].axvline(best_t, color=&quot;red&quot;, linestyle=&quot;--&quot;)
+axes[1].set(xlabel=&quot;阈值&quot;, ylabel=&quot;总成本（千元）&quot;, title=f&quot;按成本计算，最佳阈值约为 {best_t:.2f}&quot;)
+plt.show()
+</code></pre>
+<h2 id="s6">6. 无监督学习：K-Means 聚类</h2>
+<p><strong>没有答案</strong>的时候，可以让算法自己把数据分成几"簇"。</p>
+<p><strong>真实场景</strong>：营销团队想把客户分成几类，针对性地推送优惠。这里用企鹅数据演示（假装不知道物种，看算法能不能自己"发现"三种企鹅）。</p>
+<p>K-Means 的步骤：随机放 K 个中心 → 每个点归到最近的中心 → 中心移到所属点的平均位置 → 重复直到稳定。</p>
+<p>⚠️ K-Means 按<strong>距离</strong>分组，所以特征必须先<strong>标准化</strong>，否则数值大的特征（体重，几千克）会压倒数值小的特征（嘴峰深度，十几毫米）。</p>
+<pre><code class="language-python hljs-pending">from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+
+peng = sns.load_dataset(&quot;penguins&quot;).dropna()
+features = [&quot;bill_length_mm&quot;, &quot;bill_depth_mm&quot;, &quot;flipper_length_mm&quot;, &quot;body_mass_g&quot;]
+Xp = StandardScaler().fit_transform(peng[features])
+
+inertia, sil = [], []
+ks = range(2, 9)
+for k in ks:
+    km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(Xp)
+    inertia.append(km.inertia_)
+    sil.append(silhouette_score(Xp, km.labels_))
+
+fig, axes = plt.subplots(1, 2, figsize=(13, 4))
+axes[0].plot(ks, inertia, marker=&quot;o&quot;); axes[0].set(xlabel=&quot;簇数 K&quot;, ylabel=&quot;簇内平方和&quot;, title=&quot;肘部法则：找'拐弯'的地方&quot;)
+axes[1].plot(ks, sil, marker=&quot;o&quot;, color=&quot;tab:green&quot;); axes[1].set(xlabel=&quot;簇数 K&quot;, ylabel=&quot;轮廓系数&quot;, title=&quot;轮廓系数：越高越好&quot;)
+plt.show()
+</code></pre>
+<p>两个指标都没有给出"明显的答案"：轮廓系数在 K=2 时最高（Gentoo vs 其他），肘部大致在 K=3。<strong>选 K 不能只看指标，还要结合业务知识</strong>——这里我们知道有 3 个物种，所以选 3。做客户分群时，常常会选一个"业务上好解释、好执行"的数字（比如 4–6 类）。</p>
+<pre><code class="language-python hljs-pending">km3 = KMeans(n_clusters=3, n_init=10, random_state=0).fit(Xp)
+peng[&quot;cluster&quot;] = km3.labels_
+print(pd.crosstab(peng[&quot;species&quot;], peng[&quot;cluster&quot;]))
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+sns.scatterplot(data=peng, x=&quot;flipper_length_mm&quot;, y=&quot;bill_depth_mm&quot;, hue=&quot;cluster&quot;, palette=&quot;Set2&quot;, ax=axes[0])
+axes[0].set_title(&quot;K-Means 找到的 3 个簇（算法没看过物种标签）&quot;)
+sns.scatterplot(data=peng, x=&quot;flipper_length_mm&quot;, y=&quot;bill_depth_mm&quot;, hue=&quot;species&quot;, ax=axes[1])
+axes[1].set_title(&quot;真实物种&quot;)
+plt.show()
+</code></pre>
+<p>算法在<strong>完全不知道物种</strong>的情况下，把 Gentoo 完美地分了出来；Adelie 和 Chinstrap 体型接近，有不少混在一起——只靠这四个测量值，它们本来就不容易区分（看嘴峰长度会好一些）。在客户分群中，我们没有"真实答案"可以对照，就要靠<strong>解读每个簇的特征</strong>（各簇的平均值）来给它们起名字，比如"高价值低频客户"。</p>
+<h2 id="s7">7. 从模型到应用：保存和调用</h2>
+<pre><code class="language-python hljs-pending">import joblib
+joblib.dump(best, &quot;titanic_model.joblib&quot;)
+loaded = joblib.load(&quot;titanic_model.joblib&quot;)
+
+def survival_chance(age, fare, sibsp, parch, pclass, sex, embarked, who, alone):
+    row = pd.DataFrame([dict(age=age, fare=fare, sibsp=sibsp, parch=parch, pclass=pclass,
+                             sex=sex, embarked=embarked, who=who, alone=alone)])
+    return float(loaded.predict_proba(row)[0, 1])
+
+print(f&quot;头等舱 30 岁女性，独自出行: {survival_chance(30, 80, 0, 0, 1, 'female', 'C', 'woman', True):.0%}&quot;)
+print(f&quot;三等舱 25 岁男性，独自出行: {survival_chance(25, 8, 0, 0, 3, 'male', 'S', 'man', True):.0%}&quot;)
+print(f&quot;二等舱 6 岁男孩，和父母同行: {survival_chance(6, 30, 0, 2, 2, 'male', 'S', 'child', False):.0%}&quot;)
+</code></pre>
+<p>这就是 AI 应用的雏形：<strong>数据 → 模型 → 一个能被调用的函数</strong>。真实产品里，这个函数会被放到网页、App 或者 API 后面（例如用 Flask、FastAPI、Streamlit），每天处理成千上万次请求。</p>
+<h3>负责任地使用模型</h3>
+<ul>
+<li><strong>公平性</strong>：如果模型用"性别"做决定（比如贷款审批），可能违法或不公平。特征选择要考虑伦理和法规。</li>
+<li><strong>数据会过时</strong>：用 1912 年的数据训练的模型，不能用来预测今天的邮轮事故。</li>
+<li><strong>可解释性</strong>：高风险决策（医疗、信贷、招聘）需要能解释"为什么"。</li>
+</ul>
+<hr />
+<h2 id="s8">🧪 课堂练习</h2>
+<h3>练习 1：企鹅物种分类</h3>
+<p>用 <code>peng</code>（已去掉缺失），预测 <code>species</code>（三分类）：</p>
+<ol>
+<li>特征：四个测量值 + <code>island</code> + <code>sex</code>；<code>train_test_split(test_size=0.3, random_state=0, stratify=y)</code>；</li>
+<li>建 <code>Pipeline</code>：数值标准化、类别独热编码、<code>LogisticRegression(max_iter=1000)</code>；</li>
+<li>计算测试集准确率 <code>acc_peng</code>，画混淆矩阵。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(acc_peng)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert acc_peng &gt; 0.95
+print(&quot;✅ 练习 1 通过&quot;)
+</code></pre>
+<h3>练习 2：精确率与召回率</h3>
+<p>用本课的 <code>best_proba</code> 和 <code>y_test</code>，分别用阈值 0.3、0.5、0.7 计算精确率和召回率，存进 DataFrame <code>pr_table</code>（列：<code>threshold</code>、<code>precision</code>、<code>recall</code>）。随着阈值升高，两个指标怎么变化？</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+pr_table.round(3)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert pr_table[&quot;recall&quot;].is_monotonic_decreasing and pr_table[&quot;precision&quot;].iloc[2] &gt;= pr_table[&quot;precision&quot;].iloc[0]
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：调一棵树</h3>
+<p>对决策树（<code>DecisionTreeClassifier(random_state=0)</code>）用 <code>GridSearchCV</code> 搜索 <code>max_depth</code> ∈ {2, 3, 4, 5, 6, 8, 10, None} 和 <code>min_samples_leaf</code> ∈ {1, 5, 10, 20}，评分用 <code>"accuracy"</code>，5 折。存最佳参数 <code>tree_best_params</code> 和交叉验证分数 <code>tree_best_score</code>。它比随机森林好还是差？</p>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(tree_best_params, round(tree_best_score, 3))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert 0.75 &lt; tree_best_score &lt; 0.9
+print(&quot;✅ 练习 3 通过&quot;)
+</code></pre>
+<hr />
+<h2 id="s9">📝 课后作业</h2>
+<h3>作业 1：客户流失预测（60 分）</h3>
+<p>电信公司最关心的问题之一：<strong>哪些客户会流失（取消服务）？</strong> 这里使用 IBM 公开的电信客户流失示例数据（约 7,000 名客户，包含合同类型、月费、使用时长、各项服务等，<code>Churn</code> 列为是否流失）：</p>
+<pre><code class="language-python hljs-pending">churn = pd.read_csv(&quot;https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv&quot;)
+</code></pre>
+<ol>
+<li>数据体检和清洗（提示：<code>TotalCharges</code> 是文本，有空格需要处理；<code>customerID</code> 不能当特征）；</li>
+<li>EDA：流失率是多少？画图看 <code>Contract</code>、<code>tenure</code>、<code>MonthlyCharges</code>、<code>InternetService</code> 和流失的关系；</li>
+<li>建立至少 3 个模型（基准、逻辑回归、随机森林），用分层 5 折交叉验证比较 AUC；</li>
+<li>调参后在测试集上报告：混淆矩阵、精确率、召回率、AUC；</li>
+<li>业务问题：挽留一个客户的优惠成本是 50 美元，失去一个客户损失 500 美元。选择最佳阈值，计算模型能帮公司省多少钱（和"什么都不做"比较）；</li>
+<li>用随机森林的特征重要性或逻辑回归的系数，给业务部门写 3 条可执行的建议。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<blockquote>
+<p>说明：如果这个网址在你的网络环境下打不开，可以在 Kaggle 搜索 "Telco Customer Churn" 下载同名 CSV 后上传到 Colab。</p>
+</blockquote>
+<h3>作业 2：期末项目计划书（40 分）</h3>
+<p>下节课是期末项目展示。请提交一份项目计划书（Markdown，写在笔记本里）：</p>
+<ol>
+<li>研究问题（1–2 个，具体可回答）；</li>
+<li>数据来源（链接）和数据说明；</li>
+<li>计划用到的方法：清洗、分析、可视化、（可选）建模；</li>
+<li>预期的图表（至少 4 张，描述每张图要回答什么）；</li>
+<li>可能遇到的困难和应对办法。</li>
+</ol>
+<hr />
+<h2 id="s10">本课小结</h2>
+<ul>
+<li>分类：逻辑回归（输出概率）、决策树（易解释）、随机森林（通常更准）；<code>stratify=y</code> 分层划分。</li>
+<li>评估：先和基准比；混淆矩阵 → 精确率（报得准）、召回率（找得全）、F1、AUC；不平衡数据别只看准确率。</li>
+<li>Pipeline：<code>SimpleImputer</code> + 编码 + 模型，防止数据泄漏；<code>GridSearchCV</code> 调参。</li>
+<li>阈值要根据业务成本选择。</li>
+<li>无监督：K-Means 先标准化；用肘部法则和轮廓系数选 K；靠解读簇的特征来命名。</li>
+<li>应用：<code>joblib</code> 保存模型 → 封装成函数 → 放进产品；注意公平、时效和可解释性。</li>
+</ul>
+<p><strong>下节课预告</strong>：期末项目展示。</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) 癌症筛查中最不能接受漏诊，应重点关注：A. 准确率　B. 精确率　C. 召回率　D. 训练时间</li>
+<li>(S) 欺诈只占 1%，"全部预测为正常"的模型准确率为：A. 1%　B. 50%　C. 99%　D. 0%</li>
+<li>(T/F) AUC = 0.5 表示模型和随机猜测差不多。</li>
+<li>(S) K-Means 之前对特征做标准化，是因为：A. 加快速度　B. K-Means 按距离分组，单位大的特征会主导结果　C. 必须是正数　D. 没有必要</li>
+<li>(C) 提高分类阈值，精确率和召回率通常怎样变化？</li>
+<li>(C) 举一个机器学习模型可能带来不公平的例子，并说明如何防范。</li>
+</ol>
+<details><summary>查看答案</summary><p>1-C；2-C；3-T；4-B；5-精确率上升、召回率下降；6-例如贷款审批模型使用性别、种族或其代理变量（邮编），导致某些群体被系统性拒绝；防范：审查特征、分群体评估错误率、保持可解释性、遵守相关法规。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L18_ml_regression.html">&larr; 第 18 课</a><a href="L20_capstone_project.html">第 20 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

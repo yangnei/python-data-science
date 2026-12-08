@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>第 11 课 · pandas 进阶 III——合并与拼接（merge、join、concat）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L11_pandas_merge_concat">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" class="active" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/notebooks/L11_pandas_merge_concat.ipynb" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
+  <a class="nb-btn" href="notebooks/L11_pandas_merge_concat.ipynb" download>&#8595; 下载 .ipynb</a>
+  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+</aside>
+  <div id="lesson" class="md"><h1>第 11 课：pandas 进阶 III——合并与拼接（merge、join、concat）</h1>
+<p><strong>本课目标</strong>：学完这节课，你应该能够</p>
+<ol>
+<li>解释为什么数据要分表存储，以及"明细表"和"维度表"的区别；</li>
+<li>用 <code>merge</code> 按一个或多个键合并表格，区分 inner / left / right / outer；</li>
+<li>用 <code>indicator</code> 和 <code>validate</code> 检查合并质量，识别"孤儿记录"和"行数爆炸"；</li>
+<li>处理真实数据中"同一事物不同叫法"的问题，并注意单位和口径；</li>
+<li>用 <code>concat</code> 拼接多个文件 / 多张表，用 <code>join</code> 按索引合并。</li>
+</ol>
+<p><strong>课堂节奏（约 2 小时）</strong>：merge 基础 30 分钟 → 质量检查 15 分钟 → 真实数据合并案例 25 分钟 → concat 15 分钟 → 课堂练习 35 分钟</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+pd.set_option(&quot;display.max_columns&quot;, 20)
+rng = np.random.default_rng(5)
+</code></pre>
+<h2 id="s1">0. 今天的数据：一家小网店</h2>
+<p>我们造三张表，模拟真实业务里常见的"分表存储"：</p>
+<ul>
+<li><code>customers</code>：顾客信息</li>
+<li><code>products</code>：商品信息</li>
+<li><code>orders</code>：订单明细（每行一个订单里的一种商品）</li>
+</ul>
+<pre><code class="language-python hljs-pending">customers = pd.DataFrame({
+    &quot;customer_id&quot;: [101, 102, 103, 104, 105, 106],
+    &quot;name&quot;: [&quot;Ava&quot;, &quot;Ben&quot;, &quot;Chen&quot;, &quot;Dina&quot;, &quot;Eli&quot;, &quot;Fay&quot;],
+    &quot;city&quot;: [&quot;Toronto&quot;, &quot;Waterloo&quot;, &quot;Toronto&quot;, &quot;Ottawa&quot;, &quot;Waterloo&quot;, &quot;Vancouver&quot;],
+    &quot;member&quot;: [True, False, True, True, False, False],
+})
+products = pd.DataFrame({
+    &quot;sku&quot;: [&quot;P1&quot;, &quot;P2&quot;, &quot;P3&quot;, &quot;P4&quot;, &quot;P5&quot;],
+    &quot;product&quot;: [&quot;Notebook&quot;, &quot;Pen Set&quot;, &quot;Backpack&quot;, &quot;Desk Lamp&quot;, &quot;Mug&quot;],
+    &quot;category&quot;: [&quot;Stationery&quot;, &quot;Stationery&quot;, &quot;Bags&quot;, &quot;Home&quot;, &quot;Home&quot;],
+    &quot;price&quot;: [4.5, 12.0, 49.9, 29.0, 9.5],
+})
+n = 60
+orders = pd.DataFrame({
+    &quot;order_id&quot;: np.arange(5001, 5001 + n),
+    &quot;date&quot;: pd.to_datetime(&quot;2025-01-01&quot;) + pd.to_timedelta(rng.integers(0, 90, n), unit=&quot;D&quot;),
+    &quot;customer_id&quot;: rng.choice([101, 102, 103, 104, 105, 107], n),   # 107 不在顾客表里！
+    &quot;sku&quot;: rng.choice([&quot;P1&quot;, &quot;P2&quot;, &quot;P3&quot;, &quot;P4&quot;, &quot;P5&quot;], n, p=[.3, .2, .15, .15, .2]),
+    &quot;qty&quot;: rng.integers(1, 6, n),
+})
+orders.head()
+</code></pre>
+<h2 id="s2">1. 合并：<code>merge</code></h2>
+<p><code>pd.merge(left, right, on="键", how="方式")</code>，类似 SQL 的 JOIN：</p>
+<table>
+<thead>
+<tr>
+<th>how</th>
+<th>保留哪些行</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>inner</code>（默认）</td>
+<td>两边都有的键</td>
+</tr>
+<tr>
+<td><code>left</code></td>
+<td>左表全部，右表匹配不到填 NaN</td>
+</tr>
+<tr>
+<td><code>right</code></td>
+<td>右表全部</td>
+</tr>
+<tr>
+<td><code>outer</code></td>
+<td>两边全部</td>
+</tr>
+</tbody>
+</table>
+<p>实用参数：</p>
+<ul>
+<li><code>left_on</code> / <code>right_on</code>：两边键名不同时</li>
+<li><code>indicator=True</code>：多一列 <code>_merge</code>，告诉你每行来自哪边——排查问题神器</li>
+<li><code>validate="many_to_one"</code>：检查键的对应关系，防止意外"行数爆炸"</li>
+<li><code>suffixes=("_x", "_y")</code>：两边有同名列时的后缀</li>
+</ul>
+<p>先把商品信息合并到订单上，计算金额：</p>
+<pre><code class="language-python hljs-pending">sales = orders.merge(products, on=&quot;sku&quot;, how=&quot;left&quot;, validate=&quot;many_to_one&quot;)
+sales[&quot;amount&quot;] = sales[&quot;qty&quot;] * sales[&quot;price&quot;]
+sales.head()
+</code></pre>
+<pre><code class="language-python hljs-pending"># 再合并顾客信息：比较不同 how 的结果行数
+for how in [&quot;inner&quot;, &quot;left&quot;, &quot;right&quot;, &quot;outer&quot;]:
+    print(how, len(sales.merge(customers, on=&quot;customer_id&quot;, how=how)))
+</code></pre>
+<pre><code class="language-python hljs-pending">check = sales.merge(customers, on=&quot;customer_id&quot;, how=&quot;outer&quot;, indicator=True)
+print(check[&quot;_merge&quot;].value_counts())
+check.loc[check[&quot;_merge&quot;] != &quot;both&quot;, [&quot;order_id&quot;, &quot;customer_id&quot;, &quot;name&quot;, &quot;_merge&quot;]].drop_duplicates(&quot;customer_id&quot;)
+</code></pre>
+<p><strong>解读</strong>：<code>left_only</code> 是顾客 107 的订单（顾客表里没有这个人，可能是数据录入错误）；<code>right_only</code> 是 Fay（106），她从没下过单。实际工作中，合并后<strong>先检查行数和 <code>_merge</code></strong>，再往下分析。</p>
+<pre><code class="language-python hljs-pending">full = sales.merge(customers, on=&quot;customer_id&quot;, how=&quot;left&quot;)
+full[&quot;name&quot;] = full[&quot;name&quot;].fillna(&quot;Unknown&quot;)
+full.head()
+</code></pre>
+<h3><code>join</code>：按索引合并</h3>
+<p><code>df.join(other)</code> 是"按索引的 left merge"的简写，适合另一张表已经把键设为索引的情况。</p>
+<pre><code class="language-python hljs-pending">cust_idx = customers.set_index(&quot;customer_id&quot;)
+orders.join(cust_idx, on=&quot;customer_id&quot;, how=&quot;left&quot;).head(3)
+</code></pre>
+<h3>合并的"行数爆炸"：多对多</h3>
+<p>如果两边的键都有重复，merge 会产生<strong>笛卡尔积</strong>：左边 3 行 × 右边 4 行 = 12 行。这通常是 bug。<code>validate</code> 参数能提前报错：</p>
+<table>
+<thead>
+<tr>
+<th>validate</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"one_to_one"</code> / <code>"1:1"</code></td>
+<td>两边键都唯一</td>
+</tr>
+<tr>
+<td><code>"one_to_many"</code> / <code>"1:m"</code></td>
+<td>左边唯一</td>
+</tr>
+<tr>
+<td><code>"many_to_one"</code> / <code>"m:1"</code></td>
+<td>右边唯一（最常见：明细表 merge 维度表）</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">promo = pd.DataFrame({&quot;sku&quot;: [&quot;P1&quot;, &quot;P1&quot;, &quot;P3&quot;], &quot;promo&quot;: [&quot;Spring&quot;, &quot;Summer&quot;, &quot;Spring&quot;]})
+exploded = orders.merge(promo, on=&quot;sku&quot;)
+print(len(orders[orders[&quot;sku&quot;].isin([&quot;P1&quot;, &quot;P3&quot;])]), &quot;→&quot;, len(exploded), &quot;行（P1 的每个订单被复制了 2 次）&quot;)
+try:
+    orders.merge(promo, on=&quot;sku&quot;, validate=&quot;many_to_one&quot;)
+except Exception as e:
+    print(&quot;validate 报错:&quot;, type(e).__name__, e)
+</code></pre>
+<h2 id="s3">2. 真实例子：合并两个来源的国家数据</h2>
+<p>现实中最常见的合并难题：<strong>同一个东西，两个数据源叫法不一样</strong>。</p>
+<p>把 OECD 的医疗支出数据（<code>healthexp</code>）和 Our World in Data 的人口、GDP、碳排放数据合并，回答：<strong>医疗支出占 GDP 的比例是多少？</strong></p>
+<pre><code class="language-python hljs-pending">health = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/healthexp.csv&quot;)
+owid = pd.read_csv(&quot;https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv&quot;,
+                   usecols=[&quot;country&quot;, &quot;year&quot;, &quot;population&quot;, &quot;gdp&quot;, &quot;co2_per_capita&quot;])
+print(health[&quot;Country&quot;].unique())
+print(owid.shape)
+</code></pre>
+<pre><code class="language-python hljs-pending"># 第一次尝试：直接合并
+m1 = health.merge(owid, left_on=[&quot;Country&quot;, &quot;Year&quot;], right_on=[&quot;country&quot;, &quot;year&quot;], how=&quot;left&quot;, indicator=True)
+print(m1[&quot;_merge&quot;].value_counts())
+print(&quot;没匹配上的国家:&quot;, m1.loc[m1[&quot;_merge&quot;] == &quot;left_only&quot;, &quot;Country&quot;].unique())
+</code></pre>
+<pre><code class="language-python hljs-pending"># 查一下 OWID 里这两个国家叫什么
+print(owid.loc[owid[&quot;country&quot;].str.contains(&quot;United|America|Brit&quot;, na=False), &quot;country&quot;].unique())
+</code></pre>
+<pre><code class="language-python hljs-pending"># 第二次：先统一名称，再合并
+name_map = {&quot;USA&quot;: &quot;United States&quot;, &quot;Great Britain&quot;: &quot;United Kingdom&quot;}
+health[&quot;country_std&quot;] = health[&quot;Country&quot;].replace(name_map)
+merged = health.merge(owid, left_on=[&quot;country_std&quot;, &quot;Year&quot;], right_on=[&quot;country&quot;, &quot;year&quot;],
+                      how=&quot;left&quot;, validate=&quot;one_to_one&quot;, indicator=True)
+print(merged[&quot;_merge&quot;].value_counts())
+
+merged[&quot;gdp_per_capita&quot;] = merged[&quot;gdp&quot;] / merged[&quot;population&quot;]
+merged[&quot;health_share_gdp_pct&quot;] = merged[&quot;Spending_USD&quot;] / merged[&quot;gdp_per_capita&quot;] * 100
+merged.query(&quot;Year in [1980, 2000, 2018]&quot;).pivot(index=&quot;Country&quot;, columns=&quot;Year&quot;, values=&quot;health_share_gdp_pct&quot;).round(1)
+</code></pre>
+<p><strong>发现</strong>：2018 年美国的比例明显高于其他国家（官方统计约 17%，其他国家约 10%–12%），这一点和公开报道一致。</p>
+<p>⚠️ 但是 1980 年的数字（3% 左右）明显偏低——官方统计当年大约是 6%–9%。原因是<strong>口径不一致</strong>：医疗支出用的是<strong>当年价格</strong>，而 OWID 的 GDP 是按<strong>固定年份价格</strong>（经过通胀调整）计算的，越早的年份，分母被"放大"得越多。</p>
+<p>这是一个非常真实的教训：<strong>代码合并成功了，不代表数字是对的</strong>。合并不同来源的数据时，一定要核对单位和口径，并和公开的权威数字对照一下。</p>
+<h2 id="s4">3. 拼接：<code>concat</code></h2>
+<p>真实场景：每个月一个文件（<code>sales_2024_01.csv</code>、<code>sales_2024_02.csv</code>……），需要合成一张大表。</p>
+<pre><code class="language-python hljs-pending"># 用出租车数据模拟&quot;每天一个文件&quot;
+taxis = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/taxis.csv&quot;, parse_dates=[&quot;pickup&quot;])
+import os
+os.makedirs(&quot;daily&quot;, exist_ok=True)
+for day, part in taxis.groupby(taxis[&quot;pickup&quot;].dt.date):
+    part.to_csv(f&quot;daily/taxis_{day}.csv&quot;, index=False)
+print(sorted(os.listdir(&quot;daily&quot;))[:5], len(os.listdir(&quot;daily&quot;)), &quot;个文件&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">import glob
+files = sorted(glob.glob(&quot;daily/taxis_*.csv&quot;))
+parts = []
+for f in files:
+    df = pd.read_csv(f)
+    df[&quot;source_file&quot;] = os.path.basename(f)       # 记录来源，方便追查问题
+    parts.append(df)
+all_taxis = pd.concat(parts, ignore_index=True)
+print(all_taxis.shape, &quot;原始:&quot;, taxis.shape)
+</code></pre>
+<p>⚠️ <strong>不要</strong>在循环里反复 <code>all = pd.concat([all, df])</code>——每次都复制整张表，文件多时非常慢。正确做法：先把每块放进列表，最后 <code>concat</code> 一次。</p>
+<h3><code>concat</code> 的更多用法</h3>
+<ul>
+<li><code>pd.concat([df1, df2])</code>：上下拼接（行数相加），列按名字对齐</li>
+<li><code>pd.concat([df1, df2], axis=1)</code>：左右拼接，行按索引对齐</li>
+<li><code>ignore_index=True</code>：重新编号</li>
+<li><code>keys=[...]</code>：给每块加一个标签，形成多级索引</li>
+</ul>
+<p><strong>concat vs merge</strong>：concat 是"堆叠"，不看内容；merge 是"按键匹配"。</p>
+<pre><code class="language-python hljs-pending">q1 = pd.DataFrame({&quot;region&quot;: [&quot;East&quot;, &quot;West&quot;], &quot;sales&quot;: [120, 95]})
+q2 = pd.DataFrame({&quot;region&quot;: [&quot;East&quot;, &quot;West&quot;, &quot;North&quot;], &quot;sales&quot;: [130, 101, 40]})
+print(pd.concat([q1, q2], keys=[&quot;Q1&quot;, &quot;Q2&quot;]))
+print(pd.concat([q1, q2], ignore_index=True))
+</code></pre>
+<pre><code class="language-python hljs-pending"># 列不一致时，缺的地方是 NaN
+q3 = pd.DataFrame({&quot;region&quot;: [&quot;East&quot;], &quot;sales&quot;: [140], &quot;returns&quot;: [3]})
+pd.concat([q1, q3], ignore_index=True)
+</code></pre>
+<hr />
+<h2 id="s5">🧪 课堂练习</h2>
+<h3>练习 1：找出问题数据</h3>
+<ol>
+<li>用 <code>merge(..., indicator=True)</code> 找出 <code>orders</code> 中所有<strong>顾客编号在顾客表里不存在</strong>的订单号，存为列表 <code>orphan_orders</code>。</li>
+<li>找出<strong>从未下单</strong>的顾客姓名，存为列表 <code>never_bought</code>。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+print(len(orphan_orders), never_bought)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert sorted(orphan_orders) == sorted(orders.loc[orders[&quot;customer_id&quot;] == 107, &quot;order_id&quot;].tolist())
+assert never_bought == [&quot;Fay&quot;]
+print(&quot;✅ 练习 1 通过&quot;)
+</code></pre>
+<h3>练习 2：订单报表</h3>
+<ol>
+<li>把 <code>orders</code>、<code>products</code>、<code>customers</code> 三张表合并成 <code>report</code>：保留所有订单（不存在的顾客姓名填 <code>"Unknown"</code>），用 <code>validate</code> 检查关系；</li>
+<li>计算每个城市（<code>city</code>，缺失填 <code>"Unknown"</code>）每个品类（<code>category</code>）的销售额（<code>qty * price</code>），做成宽表 <code>city_cat</code>（行城市、列品类，空的填 0）。</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+city_cat
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(report) == len(orders)
+assert np.isclose(city_cat.values.sum(), (orders.merge(products, on=&quot;sku&quot;).eval(&quot;qty * price&quot;)).sum())
+assert &quot;Unknown&quot; in city_cat.index
+print(&quot;✅ 练习 2 通过&quot;)
+</code></pre>
+<h3>练习 3：两个 key 的合并</h3>
+<p>下面是两家门店每天的客流（<code>traffic</code>）和销售（<code>sales</code>）。注意 <code>sales</code> 的列名和 <code>traffic</code> 不一样，而且有一天的销售记录缺失。</p>
+<ol>
+<li>按"门店 + 日期"合并成 <code>daily</code>，保留所有客流记录；</li>
+<li>计算转化率 <code>conv = orders / visitors</code>；</li>
+<li>找出销售记录缺失的那一行，存为 <code>missing_row</code>（DataFrame）。</li>
+</ol>
+<pre><code class="language-python hljs-pending">traffic = pd.DataFrame({&quot;store&quot;: [&quot;A&quot;, &quot;A&quot;, &quot;A&quot;, &quot;B&quot;, &quot;B&quot;, &quot;B&quot;],
+                        &quot;date&quot;: pd.to_datetime([&quot;2025-03-01&quot;, &quot;2025-03-02&quot;, &quot;2025-03-03&quot;] * 2),
+                        &quot;visitors&quot;: [520, 610, 480, 300, 350, 290]})
+sales = pd.DataFrame({&quot;shop&quot;: [&quot;A&quot;, &quot;A&quot;, &quot;A&quot;, &quot;B&quot;, &quot;B&quot;],
+                      &quot;day&quot;: pd.to_datetime([&quot;2025-03-01&quot;, &quot;2025-03-02&quot;, &quot;2025-03-03&quot;, &quot;2025-03-01&quot;, &quot;2025-03-03&quot;]),
+                      &quot;orders&quot;: [52, 70, 41, 33, 25]})
+# TODO: 在这里写你的代码
+...
+daily
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(daily) == 6 and missing_row[[&quot;store&quot;]].values.tolist() == [[&quot;B&quot;]]
+assert missing_row[&quot;date&quot;].iloc[0] == pd.Timestamp(&quot;2025-03-02&quot;)
+print(&quot;✅ 练习 3 通过&quot;)
+</code></pre>
+<hr />
+<h2 id="s6">📝 课后作业</h2>
+<h3>作业 1：学校成绩多表合并（50 分）</h3>
+<p>下面是一所学校的三张表。请完成：</p>
+<ol>
+<li>把三张表合并成一张"成绩总表"：每行一名学生的一门课成绩，包含学生姓名、年级、课程名、学分、成绩。合并前后检查行数，并用 <code>validate</code> 参数保证关系正确。</li>
+<li>计算每名学生的<strong>加权平均分</strong>（按学分加权：Σ(成绩×学分)/Σ学分），按从高到低排名。</li>
+<li>做一张宽表：行是学生，列是课程名，值是成绩；没选的课显示为空。</li>
+<li>找出：有成绩记录但学生表里没有的学号；以及一门成绩都没有的学生。</li>
+</ol>
+<pre><code class="language-python hljs-pending">students = pd.DataFrame({&quot;sid&quot;: [1, 2, 3, 4, 5],
+                         &quot;name&quot;: [&quot;王一&quot;, &quot;李二&quot;, &quot;张三&quot;, &quot;赵四&quot;, &quot;钱五&quot;],
+                         &quot;grade&quot;: [10, 10, 11, 11, 12]})
+courses = pd.DataFrame({&quot;cid&quot;: [&quot;M&quot;, &quot;E&quot;, &quot;P&quot;, &quot;C&quot;],
+                        &quot;course&quot;: [&quot;数学&quot;, &quot;英语&quot;, &quot;物理&quot;, &quot;化学&quot;],
+                        &quot;credit&quot;: [4, 3, 3, 2]})
+results = pd.DataFrame({&quot;sid&quot;: [1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 6, 6],
+                        &quot;cid&quot;: [&quot;M&quot;, &quot;E&quot;, &quot;P&quot;, &quot;M&quot;, &quot;E&quot;, &quot;M&quot;, &quot;E&quot;, &quot;P&quot;, &quot;C&quot;, &quot;M&quot;, &quot;M&quot;, &quot;E&quot;],
+                        &quot;score&quot;: [88, 92, 79, 65, 74, 95, 89, 91, 87, 58, 70, 80]})
+
+# TODO: 在这里写你的代码
+...
+</code></pre>
+<h3>作业 2：给出租车数据配上天气（50 分）</h3>
+<p>天气会影响打车需求吗？下面的 <code>weather</code> 是为教学<strong>模拟</strong>的纽约 2019 年 3 月每日天气表（降水：英寸，最高气温：华氏度），格式和美国国家海洋和大气管理局（NOAA）的每日气象数据一致。把它和出租车数据合并分析。（选做加分：到 NOAA 官网下载中央公园站 2019 年 3 月的真实数据替换它，看看结论有没有变化。）</p>
+<ol>
+<li>把出租车数据按天汇总：行程数、平均车费、平均小费占比；</li>
+<li>和 <code>weather</code> 按日期合并（注意两边日期列的类型要一致），检查是否每天都匹配上；</li>
+<li>把天气分成"下雨（prcp &gt; 0.1）"和"不下雨"，比较两组每天的平均行程数和平均小费占比；</li>
+<li>在 Markdown 中写下结论，并说明为什么只凭一个月的数据下结论要谨慎。</li>
+</ol>
+<pre><code class="language-python hljs-pending">weather = pd.DataFrame({
+    &quot;date&quot;: pd.date_range(&quot;2019-03-01&quot;, &quot;2019-03-31&quot;),
+    &quot;prcp&quot;: [0.0, 0.33, 0.66, 0.0, 0.0, 0.0, 0.0, 0.0, 0.23, 0.72, 0.0, 0.01, 0.0, 0.0, 0.48, 0.0,
+             0.0, 0.0, 0.0, 0.0, 0.89, 0.37, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.13],
+    &quot;tmax&quot;: [44, 41, 38, 33, 31, 37, 33, 40, 45, 47, 45, 46, 51, 60, 70, 42, 42, 43, 50, 51, 52, 45, 44, 54, 49, 43, 52, 58, 60, 59, 57],
+})
+weather.head()
+</code></pre>
+<pre><code class="language-python hljs-pending"># TODO: 在这里写你的代码
+...
+</code></pre>
+<blockquote>
+<p>说明：作业 2 的天气数值是模拟的，不是真实观测值。真实数据可以在 NOAA 的 Climate Data Online（https://www.ncei.noaa.gov/cdo-web/）免费下载。</p>
+</blockquote>
+<hr />
+<h2 id="s7">本课小结</h2>
+<ul>
+<li><code>merge(how=...)</code>：inner / left / right / outer；键名不同用 <code>left_on</code> / <code>right_on</code>；多个键传列表。</li>
+<li>合并三件事：<strong>查行数</strong>、<code>indicator=True</code> 看 <code>_merge</code>、<code>validate=</code> 防止多对多爆炸。</li>
+<li>真实数据合并：先统一名称（<code>replace</code> / 映射表），再核对<strong>单位和口径</strong>。</li>
+<li><code>concat</code> 堆叠多个文件：先放进列表再一次性 <code>concat</code>；加一列记录来源。</li>
+<li><code>join</code> = 按索引的 left merge。</li>
+</ul>
+<p><strong>下节课预告</strong>：数据清洗 I——缺失值、重复值、错误值，真实数据的"脏"从哪里来？</p></div>
+
+  <h2 class="sec">课后小测</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) 保留左表全部行的合并方式是：A. inner　B. left　C. right　D. outer</li>
+<li>(S) 订单明细表 merge 商品表（每个商品一行），<code>validate</code> 应该是：A. <code>"one_to_one"</code>　B. <code>"one_to_many"</code>　C. <code>"many_to_one"</code>　D. <code>"many_to_many"</code></li>
+<li>(T/F) 合并后的行数比左表多，一定说明代码正确。</li>
+<li>(S) 查看每行来自哪张表，需要加：A. <code>how="outer"</code>　B. <code>indicator=True</code>　C. <code>suffixes</code>　D. <code>on=</code></li>
+<li>(C) 健康数据里叫 <code>USA</code>、OWID 里叫 <code>United States</code>，合并前怎么处理？</li>
+<li>(C) 读 100 个月度 CSV 并合并，为什么不推荐在循环里反复 <code>all = pd.concat([all, df])</code>？</li>
+</ol>
+<details><summary>查看答案</summary><p>1-B；2-C；3-F（很可能是多对多导致的"行数爆炸"）；4-B；5-先用映射表 <code>replace({"USA": "United States"})</code> 统一名称，再合并，并检查 <code>_merge</code>；6-每次都复制整张表，速度随文件数平方增长；应先放进列表，最后 concat 一次。</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <div class="foot-nav"><a href="L10_pandas_reshape_pivot.html">&larr; 第 10 课</a><a href="L12_cleaning_missing_duplicates.html">第 12 课 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>
