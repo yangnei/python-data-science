@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 9 · Advanced pandas I — Grouping and Aggregating with groupby</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L09_pandas_groupby">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L09_pandas_groupby.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" class="active" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L09_pandas_groupby.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L09_pandas_groupby.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 9: Advanced pandas I — Grouping and Aggregating with groupby</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Describe an analysis question in terms of "split → apply → combine";</li>
+<li>Group by one or more columns with <code>groupby</code> and compute statistics such as <code>sum</code>, <code>mean</code>, <code>size</code>, <code>count</code> and <code>nunique</code>;</li>
+<li>Compute several measures at once with <strong>named aggregation</strong> in <code>agg</code>, including custom functions;</li>
+<li>Tell apart <code>agg</code> (one row per group), <code>transform</code> (keeps the original number of rows) and <code>filter</code> (keep / drop whole groups), and use them for real problems such as "share within group", "rank within group" and "fill missing values with the group average";</li>
+<li>Group by time (<code>resample</code>, <code>pd.Grouper</code>) and take the top N in each group.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: basic grouping 25 min → agg 20 min → transform / filter 25 min → time grouping and top-N 15 min → in-class exercises 35 min</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+pd.set_option(&quot;display.max_columns&quot;, 20)
+BASE = &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/&quot;
+
+taxis = pd.read_csv(BASE + &quot;taxis.csv&quot;, parse_dates=[&quot;pickup&quot;, &quot;dropoff&quot;])
+titanic = pd.read_csv(BASE + &quot;titanic.csv&quot;)
+health = pd.read_csv(BASE + &quot;healthexp.csv&quot;)
+print(taxis.shape, titanic.shape, health.shape)
+</code></pre>
+<h2 id="s1">1. Split → apply → combine</h2>
+<p>Question: "What is the average NYC taxi fare in each borough?"</p>
+<ol>
+<li><strong>Split</strong>: divide all trips into groups by <code>pickup_borough</code>;</li>
+<li><strong>Apply</strong>: average the <code>fare</code> in each group;</li>
+<li><strong>Combine</strong>: put the group results together into a new Series.</li>
+</ol>
+<pre><code class="language-python hljs-pending">df.groupby(&quot;group_col&quot;)[&quot;value_col&quot;].agg_function()
+</code></pre>
+<pre><code class="language-python hljs-pending">taxis.groupby(&quot;pickup_borough&quot;)[&quot;fare&quot;].mean().round(2)
+</code></pre>
+<pre><code class="language-python hljs-pending"># Look inside a groupby object: each group is a piece of the original table
+g = taxis.groupby(&quot;pickup_borough&quot;)
+print(g.ngroups, &quot;groups&quot;)
+print(g.size())
+g.get_group(&quot;Bronx&quot;).head(3)
+</code></pre>
+<h3>Common aggregation functions</h3>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>size()</code></td>
+<td>Number of <strong>rows</strong> per group (missing values included)</td>
+</tr>
+<tr>
+<td><code>count()</code></td>
+<td>Number of <strong>non-missing</strong> values per group</td>
+</tr>
+<tr>
+<td><code>sum</code> / <code>mean</code> / <code>median</code> / <code>min</code> / <code>max</code> / <code>std</code></td>
+<td>The usual statistics</td>
+</tr>
+<tr>
+<td><code>nunique()</code></td>
+<td>Number of distinct values</td>
+</tr>
+<tr>
+<td><code>first()</code> / <code>last()</code></td>
+<td>First / last value</td>
+</tr>
+<tr>
+<td><code>quantile(0.9)</code></td>
+<td>Quantile</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">print(titanic.groupby(&quot;class&quot;)[&quot;age&quot;].size())     # total passengers per class
+print(titanic.groupby(&quot;class&quot;)[&quot;age&quot;].count())    # of whom have an age recorded
+</code></pre>
+<h3>Grouping by several columns</h3>
+<p>The result's index is a <strong>MultiIndex</strong>, covered in detail in Lesson 10. Add <code>as_index=False</code> to get an ordinary table instead.</p>
+<pre><code class="language-python hljs-pending"># Titanic: survival rate by class × sex
+titanic.groupby([&quot;class&quot;, &quot;sex&quot;])[&quot;survived&quot;].mean().round(3)
+</code></pre>
+<pre><code class="language-python hljs-pending">titanic.groupby([&quot;class&quot;, &quot;sex&quot;], as_index=False)[&quot;survived&quot;].mean().round(3)
+</code></pre>
+<p><strong>Conclusion</strong>: 97% of first-class women survived, but only 14% of third-class men. "Women and children first" and ticket class together decided who lived; the data makes history concrete.</p>
+<h2 id="s2">2. <code>agg</code>: several measures at once</h2>
+<p>The recommended style is <strong>named aggregation</strong>: <code>new_name=("source_col", "function")</code>, which gives clear, controllable column names.</p>
+<pre><code class="language-python hljs-pending">by_borough = taxis.groupby(&quot;pickup_borough&quot;).agg(
+    trips=(&quot;fare&quot;, &quot;size&quot;),
+    avg_fare=(&quot;fare&quot;, &quot;mean&quot;),
+    median_distance=(&quot;distance&quot;, &quot;median&quot;),
+    total_tips=(&quot;tip&quot;, &quot;sum&quot;),
+    zones=(&quot;pickup_zone&quot;, &quot;nunique&quot;),
+).round(2).sort_values(&quot;trips&quot;, ascending=False)
+by_borough
+</code></pre>
+<pre><code class="language-python hljs-pending"># Custom functions, e.g. &quot;share of zero tips&quot; and &quot;range&quot;
+def zero_share(s):
+    return (s == 0).mean()
+
+taxis.groupby(&quot;payment&quot;).agg(
+    trips=(&quot;tip&quot;, &quot;size&quot;),
+    avg_tip=(&quot;tip&quot;, &quot;mean&quot;),
+    zero_tip_share=(&quot;tip&quot;, zero_share),
+    fare_range=(&quot;fare&quot;, lambda s: s.max() - s.min()),
+).round(3)
+</code></pre>
+<p><strong>Interpretation</strong>: cash payments are almost 100% "zero tip". Another reminder that cash tips don't enter the system, so we can't conclude that cash passengers don't tip.</p>
+<h3>Several functions on several columns</h3>
+<pre><code class="language-python hljs-pending">titanic.groupby(&quot;class&quot;)[[&quot;age&quot;, &quot;fare&quot;]].agg([&quot;mean&quot;, &quot;median&quot;, &quot;max&quot;]).round(1)
+</code></pre>
+<h2 id="s3">3. <code>transform</code>: a result as long as the original table</h2>
+<p><code>agg</code> squeezes each group into one row; <code>transform</code> <strong>broadcasts the group result back to every row</strong>. Use it for:</p>
+<ul>
+<li>Percentage of the group total</li>
+<li>Difference from the group average ("how far above average")</li>
+<li>Standardizing within groups (z-score)</li>
+<li>Filling missing values with the group mean / median</li>
+</ul>
+<p><strong>Real example: health spending by country</strong>. <code>healthexp</code> holds per-person health spending (US dollars at purchasing-power parity) and life expectancy for 6 developed countries from 1970 to 2020 (from the OECD).</p>
+<pre><code class="language-python hljs-pending">health.head()
+</code></pre>
+<pre><code class="language-python hljs-pending">h = health.sort_values([&quot;Country&quot;, &quot;Year&quot;]).copy()
+h[&quot;country_avg_spend&quot;] = h.groupby(&quot;Country&quot;)[&quot;Spending_USD&quot;].transform(&quot;mean&quot;)
+h[&quot;spend_vs_first_year&quot;] = h[&quot;Spending_USD&quot;] / h.groupby(&quot;Country&quot;)[&quot;Spending_USD&quot;].transform(&quot;first&quot;)
+h[&quot;yoy_growth_pct&quot;] = h.groupby(&quot;Country&quot;)[&quot;Spending_USD&quot;].pct_change() * 100
+h.query(&quot;Year in [1970, 2000, 2020]&quot;).round(2)
+</code></pre>
+<p><strong>Finding</strong>: US health spending per person grew more than 30-fold from 1970 to 2020, far more than any other country, yet US life expectancy is not ahead; a famous puzzle in health economics.</p>
+<h3>Filling missing values with group statistics</h3>
+<p>177 Titanic passengers are missing an age. Rather than filling with the overall average, it makes more sense to fill with the <strong>median</strong> of passengers of "the same class and sex":</p>
+<pre><code class="language-python hljs-pending">t = titanic.copy()
+t[&quot;age_filled&quot;] = t[&quot;age&quot;].fillna(t.groupby([&quot;class&quot;, &quot;sex&quot;])[&quot;age&quot;].transform(&quot;median&quot;))
+print(&quot;Missing before:&quot;, t[&quot;age&quot;].isna().sum(), &quot; missing after:&quot;, t[&quot;age_filled&quot;].isna().sum())
+print(t.groupby([&quot;class&quot;, &quot;sex&quot;])[&quot;age&quot;].median())
+</code></pre>
+<h3>Ranking within groups</h3>
+<pre><code class="language-python hljs-pending">taxis[&quot;fare_rank_in_borough&quot;] = taxis.groupby(&quot;pickup_borough&quot;)[&quot;fare&quot;].rank(ascending=False, method=&quot;first&quot;)
+taxis.loc[taxis[&quot;fare_rank_in_borough&quot;] &lt;= 2, [&quot;pickup_borough&quot;, &quot;pickup_zone&quot;, &quot;dropoff_zone&quot;, &quot;distance&quot;, &quot;fare&quot;]].sort_values(&quot;pickup_borough&quot;)
+</code></pre>
+<h2 id="s4">4. <code>filter</code>: keep or drop whole groups by a group condition</h2>
+<p>Example: analyze only pickup zones with ≥ 50 trips (averages from zones with too few trips are unreliable).</p>
+<pre><code class="language-python hljs-pending">busy_zones = taxis.groupby(&quot;pickup_zone&quot;).filter(lambda g: len(g) &gt;= 50)
+print(taxis[&quot;pickup_zone&quot;].nunique(), &quot;zones →&quot;, busy_zones[&quot;pickup_zone&quot;].nunique(), &quot;busy zones&quot;)
+busy_zones.groupby(&quot;pickup_zone&quot;)[&quot;tip&quot;].mean().sort_values(ascending=False).head(5).round(2)
+</code></pre>
+<h2 id="s5">5. Top N per group</h2>
+<ul>
+<li><code>df.sort_values(...).groupby(...).head(n)</code>: sort, then take the first n rows of each group</li>
+<li><code>df.groupby(...)["col"].nlargest(n)</code>: the n largest values in each group</li>
+</ul>
+<pre><code class="language-python hljs-pending"># The 2 highest-fare trips in each borough
+(taxis.sort_values(&quot;fare&quot;, ascending=False)
+      .groupby(&quot;pickup_borough&quot;)
+      .head(2)[[&quot;pickup_borough&quot;, &quot;pickup_zone&quot;, &quot;dropoff_zone&quot;, &quot;fare&quot;]]
+      .sort_values(&quot;pickup_borough&quot;))
+</code></pre>
+<h2 id="s6">6. Grouping by time</h2>
+<ul>
+<li><code>df.resample("D", on="date_col")</code>: resample by day / week (<code>W</code>) / month (<code>MS</code>, month start)</li>
+<li><code>pd.Grouper(key="date_col", freq="W")</code>: can be combined with other grouping columns</li>
+<li>Or pull out the hour or weekday with <code>.dt</code> first, then <code>groupby</code></li>
+</ul>
+<pre><code class="language-python hljs-pending">daily = taxis.resample(&quot;D&quot;, on=&quot;pickup&quot;).agg(trips=(&quot;fare&quot;, &quot;size&quot;), revenue=(&quot;total&quot;, &quot;sum&quot;))
+daily.head(7)
+</code></pre>
+<pre><code class="language-python hljs-pending">weekly_color = taxis.groupby([pd.Grouper(key=&quot;pickup&quot;, freq=&quot;W&quot;), &quot;color&quot;])[&quot;fare&quot;].size()
+weekly_color.head(6)
+</code></pre>
+<pre><code class="language-python hljs-pending"># Average trips per weekday and hour: first count trips per day per hour, then average by weekday × hour
+hourly = taxis.set_index(&quot;pickup&quot;).resample(&quot;h&quot;)[&quot;fare&quot;].size().to_frame(&quot;trips&quot;)
+hourly[&quot;weekday&quot;] = hourly.index.day_name()
+hourly[&quot;hour&quot;] = hourly.index.hour
+hourly.groupby(&quot;hour&quot;)[&quot;trips&quot;].mean().round(1).sort_values(ascending=False).head(5)
+</code></pre>
+<hr />
+<h2 id="s7">🧪 In-class exercises</h2>
+<h3>Exercise 1: Titanic group statistics</h3>
+<ol>
+<li>For each port of embarkation (<code>embark_town</code>), the number of passengers, the survival rate and the average fare, using named aggregation with column names <code>n</code>, <code>survival</code>, <code>avg_fare</code>, as <code>by_port</code>;</li>
+<li>Group by <code>who</code> (man / woman / child) and <code>class</code> and compute the survival rate, as a Series <code>who_class</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(by_port.round(3))
+print(who_class.round(3))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert list(by_port.columns) == [&quot;n&quot;, &quot;survival&quot;, &quot;avg_fare&quot;] and by_port[&quot;n&quot;].sum() == 889
+assert np.isclose(who_class.loc[(&quot;child&quot;, &quot;First&quot;)], titanic.query(&quot;who == 'child' and `class` == 'First'&quot;)[&quot;survived&quot;].mean())
+print(&quot;✅ Exercise 1 passed&quot;)
+</code></pre>
+<h3>Exercise 2: Shares within each borough</h3>
+<ol>
+<li>Add <code>fare_share_in_borough</code> to <code>taxis</code>: each trip's fare as a share of all fares in its pickup borough (<code>pickup_borough</code>);</li>
+<li>Add <code>above_borough_avg</code>: whether the fare is above that borough's average fare (boolean);</li>
+<li>Compute the share of trips "above the borough average" in each borough, as <code>above_ratio</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(above_ratio.round(3))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert np.allclose(taxis.groupby(&quot;pickup_borough&quot;)[&quot;fare_share_in_borough&quot;].sum(), 1)
+assert above_ratio.between(0, 1).all() and len(above_ratio) == taxis[&quot;pickup_borough&quot;].nunique()
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: Growth in health spending</h3>
+<p>Using <code>health</code>:</p>
+<ol>
+<li>Compute each country's <strong>compound annual growth rate</strong> (CAGR) of per-person spending over 1970–2020: <code>(last year / first year) ** (1 / years) - 1</code>, as a Series <code>cagr</code> (hint: sort first, then <code>agg(first=..., last=..., years=...)</code> or use <code>apply</code>);</li>
+<li>Find the year of highest life expectancy for each country, as a DataFrame <code>best_year</code> with columns <code>Country</code>, <code>Year</code>, <code>Life_Expectancy</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print((cagr * 100).round(2).sort_values())
+best_year
+</code></pre>
+<pre><code class="language-python hljs-pending">assert cagr.idxmax() == &quot;Great Britain&quot; and len(best_year) == 6
+print(&quot;✅ Exercise 3 passed&quot;)
+</code></pre>
+<h3>Exercise 4: Only zones with enough data</h3>
+<p>Find the pickup zones (<code>pickup_zone</code>) with ≥ 100 trips, compute their average trip distance, and take the 3 zones with the longest average, as a Series <code>far_zones</code>.</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+far_zones
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(far_zones) == 3 and (taxis[&quot;pickup_zone&quot;].value_counts()[far_zones.index] &gt;= 100).all()
+print(&quot;✅ Exercise 4 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s8">📝 Homework</h2>
+<h3>Homework 1: Digging into the tips data (50 points)</h3>
+<pre><code class="language-python hljs-pending">tips = pd.read_csv(BASE + &quot;tips.csv&quot;)
+</code></pre>
+<ol>
+<li>Add <code>tip_pct</code> (tip as a percentage of the bill). Group by <code>day</code> and <code>time</code> and compute the average <code>tip_pct</code>, average party size and number of records (named aggregation). Which combination is most "generous"? Is the sample big enough?</li>
+<li>Use <code>transform</code> to add <code>vs_day_avg</code>: each record's <code>tip_pct</code> minus the average <code>tip_pct</code> for <strong>that day</strong>. Which record is furthest above its day's average? What is special about it?</li>
+<li>For each <code>size</code> (party size), compute the average bill and the average spend per person. Do bigger tables spend more or less per person?</li>
+<li>Write up your findings in 2–3 sentences, and point out at least one place where you "can't draw a conclusion".</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: Global CO2 emissions analysis (50 points)</h3>
+<p>Our World in Data's CO2 data (one row per country per year):</p>
+<pre><code class="language-python hljs-pending">co2 = pd.read_csv(&quot;https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv&quot;,
+                  usecols=[&quot;country&quot;, &quot;year&quot;, &quot;iso_code&quot;, &quot;population&quot;, &quot;gdp&quot;, &quot;co2&quot;, &quot;co2_per_capita&quot;])
+co2 = co2[co2[&quot;iso_code&quot;].notna() &amp; ~co2[&quot;iso_code&quot;].str.startswith(&quot;OWID&quot;, na=False)]   # drop aggregate rows such as &quot;World&quot; and &quot;Asia&quot;
+</code></pre>
+<ol>
+<li>Add a <code>decade</code> column (e.g. 1990, 2000, 2010); looking only at 1960 onward, compute each country's <strong>average annual emissions</strong> per decade;</li>
+<li>Find the 10 countries with the largest average emissions in the 2010s;</li>
+<li>For each country, compute 2022 emissions as a share of its <strong>peak year's emissions</strong> (<code>transform("max")</code>). Which big emitters are clearly "past their peak" (share &lt; 0.8)?</li>
+<li>Use <code>filter</code> to keep only countries with data <strong>for every year</strong> since 2000, compute their change in per-person emissions over 2000–2022 (last year − first year), and list the 5 biggest increases and the 5 biggest decreases.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<hr />
+<h2 id="s9">Lesson summary</h2>
+<ul>
+<li><code>groupby</code> = split → apply → combine; <code>size</code> counts rows, <code>count</code> counts non-missing values.</li>
+<li>Named aggregation with <code>agg</code>: <code>new_col=("source_col", function)</code>, where the function can be a string, a custom function or a <code>lambda</code>.</li>
+<li><code>transform</code> keeps the number of rows: shares within groups, comparison with the group average, filling missing values within groups, <code>rank</code>, <code>pct_change</code>.</li>
+<li><code>filter</code> keeps whole groups by a group condition; sort + <code>groupby().head(n)</code> gives the top N per group.</li>
+<li>Time grouping: <code>resample(on=...)</code>, <code>pd.Grouper(key=..., freq=...)</code>, <code>.dt.hour</code>.</li>
+</ul>
+<p><strong>Next lesson</strong>: MultiIndex, <code>stack</code> / <code>unstack</code> and pivot tables: turning grouped results into reports you can read at a glance.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) The number of rows in each group (including missing values) is given by: A. <code>count()</code> &nbsp; B. <code>size()</code> &nbsp; C. <code>nunique()</code> &nbsp; D. <code>len()</code></li>
+<li>(S) To add a column "share of this customer's total spending for each order", use: A. <code>agg</code> &nbsp; B. <code>transform</code> &nbsp; C. <code>filter</code> &nbsp; D. <code>apply</code></li>
+<li>(T/F) <code>groupby(...).filter(lambda g: len(g) &gt;= 50)</code> may return fewer rows than the original table.</li>
+<li>(S) The correct named-aggregation syntax is: A. <code>agg(total="amount.sum")</code> &nbsp; B. <code>agg(total=("amount", "sum"))</code> &nbsp; C. <code>agg({"total": sum})</code> &nbsp; D. <code>agg("amount", "sum", name="total")</code></li>
+<li>(C) Fill missing Titanic ages with the median age of passengers of the same class and sex.</li>
+<li>(C) Why do you <code>groupby("Country")</code> before <code>pct_change()</code> when computing growth rates per country?</li>
+</ol>
+<details><summary>Show answers</summary><p>1-B; 2-B; 3-T; 4-B; 5-<code>t["age"].fillna(t.groupby(["class", "sex"])["age"].transform("median"))</code>; 6-Otherwise the last year of one country is compared with the first year of the next, producing a bogus "growth rate".</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L08_pandas_transform.html">&larr; Lesson 8</a><a href="L10_pandas_reshape_pivot.html">Lesson 10 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

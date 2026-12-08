@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
 </head>
 <body data-page="L03_numpy_broadcasting">
-<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" class="active" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></nav></div></header>
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><div class="nav-tools"><a class="lang-toggle" href="en/L03_numpy_broadcasting.html" hreflang="en" title="English version">EN</a><button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">首页</a><a href="index.html#toc">目录</a><a href="L02_numpy_basics.html" class="active" title="第 2–4 课">NumPy</a><a href="L05_toolbox_time_files.html" title="第 5–6 课">工具箱</a><a href="L07_pandas_read_select.html" title="第 7–8 课">pandas</a><a href="L09_pandas_groupby.html" title="第 9–11 课">pandas 进阶</a><a href="L12_cleaning_missing_duplicates.html" title="第 12–13 课">数据清洗</a><a href="L14_matplotlib_basics.html" title="第 14–15 课">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="第 16–17 课">Seaborn</a><a href="L18_ml_regression.html" title="第 18–19 课">机器学习</a><a href="syllabus.html">课程安排</a><a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a></nav></div></header>
 <main>
 <article>
 <aside class="nb-bar">
@@ -337,7 +337,7 @@ print(&quot;✅ 练习 4 通过&quot;)
 <li><code>brighter</code>：亮度 +60，但不能超过 255（用 <code>clip</code>）。</li>
 <li><code>binary</code>：大于平均亮度的像素设为 255，否则 0。</li>
 <li><code>small</code>：缩小为 32×32，每个新像素是原图对应 2×2 方块的平均值。（提示：<code>reshape(32, 2, 32, 2)</code> 再对两个轴求平均）</li>
-<li>（选做）安装好 Matplotlib 后可用 <code>plt.imshow(img, cmap="gray")</code> 看看效果——我们第 7 课会正式学画图。</li>
+<li>（选做）安装好 Matplotlib 后可用 <code>plt.imshow(img, cmap="gray")</code> 看看效果——我们第 14 课会正式学画图。</li>
 </ol>
 <pre><code class="language-python hljs-pending">yy, xx = np.mgrid[0:64, 0:64]
 img = (128 + 100 * np.sin(xx / 6) * np.cos(yy / 9) + rng.normal(0, 10, (64, 64))).clip(0, 255).astype(np.uint8)

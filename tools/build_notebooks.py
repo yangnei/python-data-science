@@ -33,7 +33,7 @@ def strip_solution(code):
         s = line.strip()
         if s == "# BEGIN SOLUTION":
             indent = line[: len(line) - len(line.lstrip())]
-            out.append(indent + "# TODO: 在这里写你的代码")
+            out.append(indent + TODO)
             out.append(indent + "...")
             skipping = True
         elif s == "# END SOLUTION":
@@ -46,12 +46,19 @@ def clean(code):
     return "\n".join(l for l in code.splitlines() if l.strip() not in ("# BEGIN SOLUTION", "# END SOLUTION"))
 
 SNIPDIR = pathlib.Path(__file__).resolve().parent.parent / "snippets"
+import os
+EN = os.environ.get("COURSE_LANG") == "en"
+TODO = "# TODO: write your code here" if EN else "# TODO: 在这里写你的代码"
+TEACHER_TAG = " (Teacher edition, with solutions)" if EN else "（教师版 · 含答案）"
 
 def expand(text):
     out = []
     for line in text.splitlines():
         if line.startswith("#@include "):
-            out.append((SNIPDIR / (line.split()[1] + ".py")).read_text().rstrip("\n"))
+            name = line.split()[1]
+            f = SNIPDIR / (name + (".en.py" if EN else ".py"))
+            if not f.exists(): f = SNIPDIR / (name + ".py")
+            out.append(f.read_text().rstrip("\n"))
         else:
             out.append(line)
     return "\n".join(out)
@@ -76,7 +83,7 @@ def build(src, outdir, repo_hint=None):
             if kind == "md":
                 if variant == "teacher" and body.startswith("# "):
                     first, _, rest = body.partition("\n")
-                    body = first + "（教师版 · 含答案）\n" + rest
+                    body = first + TEACHER_TAG + "\n" + rest
                 nb.cells.append(new_markdown_cell(body))
             else:
                 code = strip_solution(body) if variant == "student" else clean(body)

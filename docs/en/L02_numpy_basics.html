@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 2 · NumPy Basics — Arrays, Arithmetic and Boolean Masks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L02_numpy_basics">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L02_numpy_basics.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" class="active" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L02_numpy_basics.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L02_numpy_basics.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 2: NumPy Basics — Arrays, Arithmetic and Boolean Masks</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Explain how a NumPy array (<code>ndarray</code>) differs from a Python list, and why data science depends on it;</li>
+<li>Create arrays in several ways and inspect <code>shape</code>, <code>ndim</code>, <code>dtype</code> and <code>size</code>;</li>
+<li>Do element-wise arithmetic and common statistics (<code>sum</code>, <code>mean</code>, <code>max</code>, ...) on arrays, and understand the <code>axis</code> argument;</li>
+<li>Filter data with indexing, slicing, boolean operators (<code>&amp;</code>, <code>|</code>, <code>~</code>) and boolean masks.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: explanation + demos 60 min → in-class exercises 45 min → review and wrap-up 15 min</p>
+<blockquote>
+<p>How to use this notebook: run each code cell in order in Colab (<code>Shift + Enter</code>). Places marked <code>TODO</code> are where you write your own code.</p>
+</blockquote>
+<h2 id="s1">0. Setup</h2>
+<p>Colab comes with NumPy preinstalled; just import it. By convention it is abbreviated <code>np</code>.</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+print(&quot;NumPy version:&quot;, np.__version__)
+</code></pre>
+<h2 id="s2">1. Why NumPy?</h2>
+<p>Python lists are flexible and can hold anything, but that flexibility makes them slow for numerical work: every element is a separate Python object.</p>
+<p>What sets a NumPy array (<code>ndarray</code>) apart:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Python <code>list</code></th>
+<th>NumPy <code>ndarray</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Element type</td>
+<td>Can be mixed</td>
+<td>Uniform (one <code>dtype</code>)</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>Scattered object pointers</td>
+<td>One contiguous block</td>
+</tr>
+<tr>
+<td>Operations</td>
+<td>Need a loop</td>
+<td>Whole-array operations (vectorized)</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>Slow</td>
+<td>Usually dozens of times faster</td>
+</tr>
+</tbody>
+</table>
+<p>A quick comparison first: multiply a million numbers by 2.</p>
+<pre><code class="language-python hljs-pending">import time
+
+py_list = list(range(1_000_000))
+np_arr = np.arange(1_000_000)
+
+t0 = time.perf_counter()
+doubled_list = [x * 2 for x in py_list]
+t1 = time.perf_counter()
+doubled_arr = np_arr * 2
+t2 = time.perf_counter()
+
+print(f&quot;List comprehension: {(t1 - t0) * 1000:.1f} ms&quot;)
+print(f&quot;NumPy array: {(t2 - t1) * 1000:.1f} ms&quot;)
+</code></pre>
+<h2 id="s3">2. Creating arrays</h2>
+<p>The most common ways:</p>
+<ul>
+<li><code>np.array(list)</code>: create from existing data</li>
+<li><code>np.zeros</code>, <code>np.ones</code>, <code>np.full</code>: create an array filled with one value</li>
+<li><code>np.arange(start, stop, step)</code>: like <code>range</code>, but returns an array</li>
+<li><code>np.linspace(start, stop, num)</code>: <code>num</code> evenly spaced points over an interval (end point included)</li>
+<li><code>np.random.default_rng(seed)</code>: a random number generator (a fixed <code>seed</code> makes results reproducible)</li>
+</ul>
+<pre><code class="language-python hljs-pending">a = np.array([3, 1, 4, 1, 5, 9, 2, 6])
+b = np.array([[1, 2, 3],
+              [4, 5, 6]])
+
+print(a)
+print(b)
+print(&quot;zeros:&quot;, np.zeros(4))
+print(&quot;full:&quot;, np.full((2, 3), 7))
+print(&quot;arange:&quot;, np.arange(0, 20, 5))
+print(&quot;linspace:&quot;, np.linspace(0, 1, 5))
+
+rng = np.random.default_rng(42)
+print(&quot;Random integers:&quot;, rng.integers(1, 7, size=10))   # roll a die 10 times
+</code></pre>
+<h3>Array attributes</h3>
+<ul>
+<li><code>shape</code>: the length of each dimension, e.g. <code>(2, 3)</code> means 2 rows and 3 columns</li>
+<li><code>ndim</code>: the number of dimensions</li>
+<li><code>size</code>: the total number of elements</li>
+<li><code>dtype</code>: the element type, e.g. <code>int64</code>, <code>float64</code>, <code>bool</code></li>
+</ul>
+<pre><code class="language-python hljs-pending">for name, arr in [(&quot;a&quot;, a), (&quot;b&quot;, b)]:
+    print(f&quot;{name}: shape={arr.shape}, ndim={arr.ndim}, size={arr.size}, dtype={arr.dtype}&quot;)
+
+# dtype is &quot;upcast&quot; automatically: mixing integers and decimals gives float
+print(np.array([1, 2, 3.5]).dtype)
+# You can also convert by hand
+print(np.array([1.9, 2.5, -0.7]).astype(int))   # note: the decimals are truncated, not rounded
+</code></pre>
+<h2 id="s4">3. Array arithmetic</h2>
+<p>NumPy operations are <strong>element-wise</strong>: adding two arrays of the same shape adds the matching positions. When you combine an array with a single number, the number applies to every element.</p>
+<pre><code class="language-python hljs-pending">prices = np.array([12.5, 8.0, 23.9, 5.5])
+qty = np.array([2, 10, 1, 4])
+
+print(&quot;Subtotals:&quot;, prices * qty)
+print(&quot;20% off:&quot;, prices * 0.8)
+print(&quot;Total:&quot;, (prices * qty).sum())
+print(&quot;Squares:&quot;, qty ** 2)
+print(&quot;Floor division and remainder:&quot;, qty // 3, qty % 3)
+</code></pre>
+<h3>Common statistics and <code>axis</code></h3>
+<p>For a 2-D array, <code>axis=0</code> means <strong>collapse down the rows</strong> (one value per column), and <code>axis=1</code> means <strong>collapse across the columns</strong> (one value per row).</p>
+<p>Memory aid: <code>axis</code> is the dimension that "disappears".</p>
+<pre><code class="language-python hljs-pending"># Scores of 3 students × 4 quizzes
+scores = np.array([[78, 85, 92, 88],
+                   [64, 70, 58, 75],
+                   [90, 95, 98, 94]])
+
+print(&quot;Overall mean:&quot;, scores.mean())
+print(&quot;Mean per quiz (axis=0):&quot;, scores.mean(axis=0))
+print(&quot;Mean per student (axis=1):&quot;, scores.mean(axis=1))
+print(&quot;Best score per student:&quot;, scores.max(axis=1))
+print(&quot;Quiz index of the best score:&quot;, scores.argmax(axis=1))
+print(&quot;Standard deviation:&quot;, scores.std().round(2))
+</code></pre>
+<h2 id="s5">4. Indexing and slicing</h2>
+<p>As with lists, indices start at 0 and negative numbers count from the end. For a 2-D array use <code>arr[row, col]</code>.</p>
+<p>A slice <code>start:stop:step</code> includes start and excludes stop.</p>
+<p>⚠️ <strong>Important difference</strong>: a NumPy slice is a <strong>view</strong> of the original array, so modifying the slice changes the original! Use <code>.copy()</code> when you need an independent copy.</p>
+<pre><code class="language-python hljs-pending">print(scores[0])        # first row
+print(scores[1, 2])     # row 2, column 3
+print(scores[:, 0])     # first column
+print(scores[-1, -2:])  # last two values of the last row
+print(scores[::2])      # every other row
+
+part = scores[0, :2]
+part[0] = 0
+print(&quot;After modifying the slice, the original array is:\n&quot;, scores)
+scores[0, 0] = 78  # change it back
+
+safe = scores[0, :2].copy()
+safe[0] = -1
+print(&quot;With copy() the original is unaffected:&quot;, scores[0])
+</code></pre>
+<h2 id="s6">5. Boolean operations and boolean masks</h2>
+<p>Comparisons (<code>&gt;</code>, <code>==</code>, <code>!=</code> ...) on an array return a <strong>boolean array</strong> of the same shape.</p>
+<p>When combining several conditions:</p>
+<ul>
+<li>Use <code>&amp;</code> (and), <code>|</code> (or), <code>~</code> (not); <strong>do not</strong> use <code>and</code> / <code>or</code> / <code>not</code></li>
+<li>Put parentheses around each condition: <code>(x &gt; 0) &amp; (x &lt; 10)</code></li>
+</ul>
+<p>Put a boolean array inside square brackets and you select the elements that are <code>True</code>. This is called a <strong>boolean mask</strong>.</p>
+<pre><code class="language-python hljs-pending">temps = np.array([-5, 3, 12, 18, 25, 31, 22, 9, -2])
+
+hot = temps &gt; 20
+print(hot)
+print(&quot;Hot days:&quot;, temps[hot])
+print(&quot;Mild days:&quot;, temps[(temps &gt;= 10) &amp; (temps &lt;= 25)])
+print(&quot;Extreme days:&quot;, temps[(temps &lt; 0) | (temps &gt; 30)])
+print(&quot;Not below zero:&quot;, temps[~(temps &lt; 0)])
+
+# True counts as 1 and False as 0, so you can count and take proportions directly
+print(&quot;Number of hot days:&quot;, hot.sum(), &quot;share:&quot;, hot.mean())
+
+# np.any / np.all
+print(&quot;Any below zero?&quot;, np.any(temps &lt; 0), &quot;  All above -10?&quot;, np.all(temps &gt; -10))
+</code></pre>
+<h3>Modifying data with a mask, and <code>np.where</code></h3>
+<pre><code class="language-python hljs-pending">readings = np.array([12.1, -999.0, 13.4, 12.8, -999.0, 14.0])  # -999 means a sensor fault
+
+clean = readings.copy()
+clean[clean == -999.0] = np.nan          # replace fault values with NaN (Not a Number)
+print(clean)
+print(&quot;Mean ignoring NaN:&quot;, np.nanmean(clean))
+
+# np.where(condition, value if true, value if false)
+labels = np.where(temps &gt; 20, &quot;hot&quot;, &quot;not hot&quot;)
+print(labels)
+</code></pre>
+<h2 id="s7">6. Real example: four years of Seattle weather</h2>
+<p>Time to practise on real data: Seattle's daily precipitation (mm), high / low temperature (°C) and wind speed (m/s) for 2012–2015. We read the numeric columns straight into a NumPy array (<code>np.loadtxt</code> is covered in detail in Lesson 4; here we just use it).</p>
+<pre><code class="language-python hljs-pending">import urllib.request
+urllib.request.urlretrieve(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/seattle-weather.csv&quot;,
+                           &quot;seattle-weather.csv&quot;)
+w = np.loadtxt(&quot;seattle-weather.csv&quot;, delimiter=&quot;,&quot;, skiprows=1, usecols=(1, 2, 3, 4))
+precip, tmax, tmin, wind = w.T          # split into columns
+print(w.shape, w[:3])
+</code></pre>
+<pre><code class="language-python hljs-pending">print(&quot;Total days:&quot;, len(precip))
+print(&quot;Share of rainy days (precip &gt; 0):&quot;, (precip &gt; 0).mean().round(3))
+print(&quot;Average yearly precipitation:&quot;, (precip.sum() / 4).round(0), &quot;mm&quot;)
+print(&quot;Hottest day:&quot;, tmax.max(), &quot;°C, day index&quot;, tmax.argmax())
+print(&quot;Freezing days (low &lt; 0):&quot;, (tmin &lt; 0).sum())
+print(&quot;Average daily temperature range:&quot;, (tmax - tmin).mean().round(1), &quot;°C&quot;)
+
+# How many &quot;miserable&quot; days were cold, wet and windy at once?
+bad = (tmax &lt; 8) &amp; (precip &gt; 5) &amp; (wind &gt; 4)
+print(&quot;Miserable days:&quot;, bad.sum())
+print(&quot;Average wind speed on those days:&quot;, wind[bad].mean().round(1))
+</code></pre>
+<pre><code class="language-python hljs-pending"># Split into the 4 years (2012 is a leap year with 366 days) and compare precipitation
+years = np.split(precip, [366, 366 + 365, 366 + 365 * 2])
+for y, arr in zip([2012, 2013, 2014, 2015], years):
+    print(y, &quot;precipitation&quot;, arr.sum().round(0), &quot;mm, rainy days:&quot;, (arr &gt; 0).sum())
+</code></pre>
+<p><strong>Conclusion</strong>: Seattle's reputation for "always raining" is roughly true: a little over 40% of days have some precipitation, yet the yearly total is not remarkable (about 1,100 mm, similar to Shanghai). It rains often, but lightly.</p>
+<hr />
+<h2 id="s8">🧪 In-class exercises</h2>
+<h3>Exercise 1: Creating arrays</h3>
+<ol>
+<li>Use <code>np.arange</code> to create all <strong>even</strong> numbers from 1 to 20 (20 included) and store them as <code>evens</code>.</li>
+<li>Use <code>np.linspace</code> to take 11 evenly spaced points between 0 and 100 and store them as <code>ticks</code>.</li>
+<li>Create a 3×4 array filled with <code>0.5</code>, store it as <code>halves</code>, and print its <code>shape</code> and <code>dtype</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(evens)
+print(ticks)
+print(halves.shape, halves.dtype)
+</code></pre>
+<pre><code class="language-python hljs-pending"># Automatic check (just run it; no error means you got it right)
+assert evens.tolist() == list(range(2, 21, 2))
+assert np.allclose(ticks, [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100])
+assert halves.shape == (3, 4) and np.all(halves == 0.5)
+print(&quot;✅ Exercise 1 passed&quot;)
+</code></pre>
+<h3>Exercise 2: Grade statistics</h3>
+<p>Below are the grades of 5 students in 3 courses (rows are students, columns are courses).</p>
+<ol>
+<li>Compute the average for each course, <code>course_mean</code> (length 3).</li>
+<li>Compute each student's total, <code>student_total</code> (length 5).</li>
+<li>Find the index <code>best</code> of the student with the highest total.</li>
+</ol>
+<pre><code class="language-python hljs-pending">grades = np.array([[82, 74, 90],
+                   [55, 68, 61],
+                   [91, 88, 95],
+                   [70, 79, 66],
+                   [64, 92, 73]])
+# TODO: write your code here
+...
+print(course_mean, student_total, best)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert np.allclose(course_mean, [72.4, 80.2, 77.0])
+assert student_total.tolist() == [246, 184, 274, 215, 229]
+assert best == 2
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: Filtering with boolean masks</h3>
+<p>Keep using <code>grades</code>:</p>
+<ol>
+<li>Count the <strong>failing</strong> grades (&lt; 60) and store the count as <code>n_fail</code>.</li>
+<li>Take all grades between 70 and 89 (both included) and store them as <code>mid</code> (a 1-D array).</li>
+<li>Copy <code>grades</code> into <code>curved</code> and add 5 points to every grade below 65 (don't change the original <code>grades</code>).</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(n_fail, mid)
+print(curved)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert n_fail == 1
+assert sorted(mid.tolist()) == [70, 73, 74, 79, 82, 88]
+assert curved[1].tolist() == [60, 68, 66] and grades[1, 0] == 55
+print(&quot;✅ Exercise 3 passed&quot;)
+</code></pre>
+<h3>Exercise 4 (challenge): Dice simulation</h3>
+<p>Use <code>rng = np.random.default_rng(0)</code> to simulate rolling two dice 10,000 times, giving two arrays <code>d1</code> and <code>d2</code> of length 10,000.</p>
+<ol>
+<li>Compute the sum of the two dice, <code>total</code>.</li>
+<li>Estimate the probability that the sum equals 7, <code>p7</code> (the theoretical value is 1/6 ≈ 0.1667).</li>
+<li>Estimate the probability that both dice show the same number, <code>p_double</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending">rng = np.random.default_rng(0)
+# TODO: write your code here
+...
+print(f&quot;P(sum=7) ≈ {p7:.4f}, P(double) ≈ {p_double:.4f}&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert total.shape == (10_000,) and total.min() &gt;= 2 and total.max() &lt;= 12
+assert abs(p7 - 1/6) &lt; 0.02 and abs(p_double - 1/6) &lt; 0.02
+print(&quot;✅ Exercise 4 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s9">📝 Homework</h2>
+<p><strong>How to submit</strong>: complete it in this notebook, check that "Run all" (<code>Runtime → Run all</code>) gives no errors, then hand in the <code>.ipynb</code> file.</p>
+<h3>Homework 1: City temperature analysis (40 points)</h3>
+<p>The code below generates a city's daily high temperature (°C) for the 365 days of a year. Complete the following:</p>
+<ol>
+<li>The yearly average, maximum and minimum temperature, and on which day (index) the maximum occurs.</li>
+<li>How many days are above 30°C? How many are below 0°C?</li>
+<li>Reshape the array to <code>(52, 7)</code> (using only the first 364 days), compute the average temperature of each week as <code>weekly_mean</code>, and find the hottest week (index).</li>
+<li>Build a label array of the same length, <code>season_label</code>: <code>"cold"</code> below 5°C, <code>"mild"</code> for 5–25°C, <code>"hot"</code> above 25°C. (Hint: <code>np.where</code> can be nested, or use <code>np.select</code>.)</li>
+</ol>
+<pre><code class="language-python hljs-pending">rng = np.random.default_rng(2024)
+day = np.arange(365)
+daily_temp = (12 - 15 * np.cos(2 * np.pi * (day - 15) / 365) + rng.normal(0, 3, 365)).round(1)
+
+# TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: Hand-written vs NumPy (30 points)</h3>
+<ol>
+<li>Write a <strong>pure Python</strong> function <code>py_mean_std(values)</code> that uses a loop to compute the mean and (population) standard deviation of a list and returns <code>(mean, std)</code>.</li>
+<li>Check with <code>np.mean</code> and <code>np.std</code> that the results agree (use <code>np.isclose</code>).</li>
+<li>Compare the run time of both approaches on 1,000,000 random numbers, and explain the difference in a sentence or two.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 3: Questions to think about (30 points; answer in words in the text cell below)</h3>
+<ol>
+<li>Do <code>scores[0, :2]</code> and <code>scores[[0], :2]</code> return the same shape? What is each one? (Try it.)</li>
+<li>Why does <code>(temps &gt; 0) and (temps &lt; 20)</code> raise an error? What does the error message mean?</li>
+<li>Give an example from your own life of a data problem that the "boolean mask" idea could solve.</li>
+</ol>
+<p><em>Write your answers here:</em></p>
+<p>1.
+2.
+3.</p>
+<hr />
+<h2 id="s10">Lesson summary</h2>
+<ul>
+<li><code>ndarray</code> has a uniform type and contiguous memory, so it is fast; it is the foundation of the whole Python data science ecosystem.</li>
+<li>Creating: <code>array</code>, <code>zeros</code>/<code>ones</code>/<code>full</code>, <code>arange</code>, <code>linspace</code>, <code>default_rng</code>.</li>
+<li>Operations are element-wise; statistics use <code>axis</code> to say which dimension "disappears".</li>
+<li>A slice is a <strong>view</strong>; use <code>.copy()</code> when you need independent data.</li>
+<li>Boolean mask = condition + square brackets; combine conditions with <code>&amp; | ~</code> and parentheses.</li>
+</ul>
+<p><strong>Next lesson</strong>: broadcasting, or how arrays of different shapes are combined, plus vectorized thinking and reshaping tricks.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) The result of <code>np.arange(2, 11, 3)</code> is: A. <code>[2, 5, 8]</code> &nbsp; B. <code>[2, 5, 8, 11]</code> &nbsp; C. <code>[3, 6, 9]</code> &nbsp; D. <code>[2, 4, 6, 8, 10]</code></li>
+<li>(S) <code>scores</code> has shape (5, 3) (5 students × 3 courses). The average for each course is: A. <code>scores.mean()</code> &nbsp; B. <code>scores.mean(axis=0)</code> &nbsp; C. <code>scores.mean(axis=1)</code> &nbsp; D. <code>scores.mean(axis=2)</code></li>
+<li>(T/F) <code>b = a[1:4]; b[0] = 100</code> does not change <code>a</code>.</li>
+<li>(S) To select the numbers in <code>x</code> between 10 and 20 (inclusive), the correct code is: A. <code>x[10 &lt;= x &lt;= 20]</code> &nbsp; B. <code>x[(x &gt;= 10) and (x &lt;= 20)]</code> &nbsp; C. <code>x[(x &gt;= 10) &amp; (x &lt;= 20)]</code> &nbsp; D. <code>x[x &gt;= 10 &amp; x &lt;= 20]</code></li>
+<li>(C) <code>temps</code> is an array of temperatures for the 365 days of a year. Write one line of code for the share of days above 30 degrees.</li>
+<li>(C) Why is <code>np.array([1, 2, 3.5]).dtype</code> <code>float64</code>?</li>
+</ol>
+<details><summary>Show answers</summary><p>1-A; 2-B; 3-F (a slice is a view, so it changes a); 4-C; 5-<code>(temps &gt; 30).mean()</code>; 6-All elements of a NumPy array must share one type, so the integers are "upcast" to floats.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L01_course_intro.html">&larr; Lesson 1</a><a href="L03_numpy_broadcasting.html">Lesson 3 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

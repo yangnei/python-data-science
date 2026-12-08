@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 4 · Advanced NumPy II — Fancy Indexing, Random Simulation and Intro to Linear Algebra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L04_numpy_indexing_random_linalg">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L04_numpy_indexing_random_linalg.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" class="active" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L04_numpy_indexing_random_linalg.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L04_numpy_indexing_random_linalg.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 4: Advanced NumPy II — Fancy Indexing, Random Simulation and Intro to Linear Algebra</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Read a real CSV straight into an array with <code>np.genfromtxt</code> / <code>np.loadtxt</code>, and save arrays with <code>np.save</code> / <code>np.load</code>;</li>
+<li>Use integer arrays for <strong>fancy indexing</strong> to sample, reorder and look up data;</li>
+<li>Generate random numbers from various distributions with <code>np.random.default_rng</code>, and answer practical questions with <strong>Monte Carlo simulation</strong> and the <strong>bootstrap</strong>;</li>
+<li>Understand matrix multiplication <code>@</code> and use it for weighted totals; solve linear systems with <code>np.linalg.solve</code> and fit least squares with <code>lstsq</code>.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: reading/writing data 10 min → fancy indexing 20 min → randomness and simulation 35 min → linear algebra 25 min → in-class exercises 30 min</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+rng = np.random.default_rng(2025)
+np.set_printoptions(suppress=True, precision=3)
+</code></pre>
+<h2 id="s1">1. Reading real data with NumPy</h2>
+<p>Today we use a classic real dataset: <strong>fuel economy of 398 car models from 1970–1982</strong> (the UCI Auto MPG dataset). Columns include fuel economy <code>mpg</code> (miles per gallon), cylinders, displacement, horsepower, weight (lb), acceleration time, model year, origin and name.</p>
+<p><code>np.genfromtxt</code> can handle missing values (empty cells become <code>nan</code>); <code>loadtxt</code> is faster but needs clean data. A NumPy array holds only one type, so we read only the numeric columns.</p>
+<pre><code class="language-python hljs-pending">import urllib.request
+URL = &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/mpg.csv&quot;
+urllib.request.urlretrieve(URL, &quot;mpg.csv&quot;)
+
+with open(&quot;mpg.csv&quot;) as f:
+    header = f.readline().strip().split(&quot;,&quot;)
+print(header)
+
+cols = [0, 1, 2, 3, 4, 5, 6]               # the first 7 columns are numeric
+cars = np.genfromtxt(&quot;mpg.csv&quot;, delimiter=&quot;,&quot;, skip_header=1, usecols=cols)
+names = np.genfromtxt(&quot;mpg.csv&quot;, delimiter=&quot;,&quot;, skip_header=1, usecols=8, dtype=str)
+print(cars.shape, names[:3])
+print(&quot;Number of missing cells:&quot;, np.isnan(cars).sum())
+</code></pre>
+<pre><code class="language-python hljs-pending">mpg, cyl, disp, hp, weight, accel, year = cars.T     # split the columns into 7 1-D arrays
+print(&quot;Average fuel economy:&quot;, np.mean(mpg).round(1), &quot;mpg&quot;)
+print(&quot;Average horsepower (ignoring missing):&quot;, np.nanmean(hp).round(1))
+
+# Convert to &quot;litres per 100 km&quot;, the unit used in Canada and most of the world: 235.215 / mpg
+l_per_100km = 235.215 / mpg
+print(&quot;Most fuel-efficient car:&quot;, names[l_per_100km.argmin()], l_per_100km.min().round(2), &quot;L/100km&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending"># Save and load NumPy's own format (fast, keeps the dtype)
+np.save(&quot;cars.npy&quot;, cars)
+np.savez(&quot;cars_parts.npz&quot;, mpg=mpg, weight=weight)
+back = np.load(&quot;cars_parts.npz&quot;)
+print(back[&quot;mpg&quot;][:5], np.load(&quot;cars.npy&quot;).shape)
+</code></pre>
+<h2 id="s2">2. Fancy indexing</h2>
+<p>Besides slices and boolean masks, you can use an <strong>integer array</strong> as the index to pick elements at any positions, in any order you like.</p>
+<ul>
+<li><code>a[[3, 0, 2]]</code>: take elements 3, 0 and 2</li>
+<li><code>a[np.argsort(a)]</code>: reorder into sorted order</li>
+<li><code>arr2d[row_array, col_array]</code>: take elements in pairs</li>
+<li>Fancy indexing returns a <strong>copy</strong> (not a view)</li>
+</ul>
+<pre><code class="language-python hljs-pending">idx = np.argsort(mpg)[::-1][:5]          # indices of the 5 most fuel-efficient cars
+for i in idx:
+    print(f&quot;{names[i]:&lt;35} {mpg[i]:&gt;5} mpg  {int(year[i]) + 1900}&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending"># Randomly sample 5 cars (without replacement)
+sample_idx = rng.choice(len(mpg), size=5, replace=False)
+print(sample_idx, names[sample_idx])
+
+# Lookup table: map &quot;number of cylinders&quot; to a &quot;tax band&quot;, using an array as the table
+tax_table = np.array([0, 0, 0, 100, 150, 200, 300, 0, 500])   # index = number of cylinders
+tax = tax_table[cyl.astype(int)]
+print(np.unique(cyl), &quot;→&quot;, np.unique(tax))
+</code></pre>
+<pre><code class="language-python hljs-pending"># 2-D fancy indexing: take each student's &quot;best course&quot; from a score table
+scores = rng.integers(50, 100, size=(4, 3))
+best_col = scores.argmax(axis=1)
+print(scores)
+print(&quot;Each student's best score:&quot;, scores[np.arange(4), best_col])
+</code></pre>
+<h2 id="s3">3. Random numbers and simulation</h2>
+<p><code>rng = np.random.default_rng(seed)</code> is the recommended style today (the older <code>np.random.seed</code> + <code>np.random.rand</code> is still common, but not recommended).</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Purpose</th>
+<th>Real-world example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rng.integers(lo, hi, size)</code></td>
+<td>Uniform integers</td>
+<td>Dice rolls, random IDs</td>
+</tr>
+<tr>
+<td><code>rng.random(size)</code></td>
+<td>Uniform decimals in [0, 1)</td>
+<td>Whether a probabilistic event happens</td>
+</tr>
+<tr>
+<td><code>rng.normal(mean, std, size)</code></td>
+<td>Normal distribution</td>
+<td>Heights, measurement error</td>
+</tr>
+<tr>
+<td><code>rng.binomial(n, p, size)</code></td>
+<td>Binomial distribution</td>
+<td>How many of 100 visitors place an order</td>
+</tr>
+<tr>
+<td><code>rng.poisson(lam, size)</code></td>
+<td>Poisson distribution</td>
+<td>Customers per hour, support calls</td>
+</tr>
+<tr>
+<td><code>rng.exponential(scale, size)</code></td>
+<td>Exponential distribution</td>
+<td>Time between two customer arrivals</td>
+</tr>
+<tr>
+<td><code>rng.choice(a, size, p=…)</code></td>
+<td>Sampling with probabilities</td>
+<td>A weighted prize draw</td>
+</tr>
+<tr>
+<td><code>rng.permutation(a)</code> / <code>rng.shuffle(a)</code></td>
+<td>Shuffling</td>
+<td>Random group assignment</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">print(&quot;Dice:&quot;, rng.integers(1, 7, 10))
+print(&quot;Heights:&quot;, rng.normal(170, 8, 5).round(1))
+print(&quot;100 visitors at 3% conversion, orders over 5 days:&quot;, rng.binomial(100, 0.03, 5))
+print(&quot;Calls per hour:&quot;, rng.poisson(12, 8))
+print(&quot;Random 4 groups:&quot;, np.array_split(rng.permutation([&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;, &quot;E&quot;, &quot;F&quot;, &quot;G&quot;, &quot;H&quot;]), 4))
+</code></pre>
+<h3>Example 1: Monte Carlo simulation — how many croissants should a café bake?</h3>
+<p>A café bakes croissants every morning. Daily demand roughly follows a Poisson distribution with mean 80. Each croissant costs $1.20 to make and sells for $3.50; anything unsold that day is thrown away. <strong>How many should it bake each day to maximize profit?</strong></p>
+<p>The Monte Carlo idea: simulate 100,000 random days, compute the average profit for each stock level, and pick the largest.</p>
+<pre><code class="language-python hljs-pending">demand = rng.poisson(80, size=100_000)          # simulated demand for 100,000 days
+stock_options = np.arange(60, 111, 5)
+
+profits = []
+for stock in stock_options:
+    sold = np.minimum(demand, stock)
+    profit = sold * 3.5 - stock * 1.2
+    profits.append(profit.mean())
+profits = np.array(profits)
+
+for s, p in zip(stock_options, profits):
+    bar = &quot;█&quot; * int((p - profits.min()) / 3)
+    print(f&quot;Bake {s:&gt;3}: average profit ${p:6.1f} {bar}&quot;)
+print(&quot;Best stock level:&quot;, stock_options[profits.argmax()])
+</code></pre>
+<p><strong>Broadcasting</strong> can remove this for loop too: turn <code>stock_options</code> into a column <code>(11, 1)</code> and combine it with <code>demand</code> <code>(100000,)</code> to get an <code>(11, 100000)</code> profit table.</p>
+<pre><code class="language-python hljs-pending">profit_table = np.minimum(demand, stock_options[:, None]) * 3.5 - stock_options[:, None] * 1.2
+print(profit_table.shape, np.allclose(profit_table.mean(axis=1), profits))
+</code></pre>
+<h3>Example 2: The bootstrap — how reliable is an average?</h3>
+<p>We only have one sample. How do we know how uncertain the "average fuel economy" is?</p>
+<p><strong>The bootstrap</strong>: resample from the sample <strong>with replacement</strong> many times, computing the mean each time; the spread of those means reflects how much the estimate wobbles. The middle 95% of them is a 95% confidence interval.</p>
+<pre><code class="language-python hljs-pending">usa = mpg[np.char.find(np.genfromtxt(&quot;mpg.csv&quot;, delimiter=&quot;,&quot;, skip_header=1, usecols=7, dtype=str), &quot;usa&quot;) &gt;= 0]
+print(&quot;US car sample size:&quot;, len(usa), &quot; average mpg:&quot;, usa.mean().round(2))
+
+boot_idx = rng.integers(0, len(usa), size=(10_000, len(usa)))   # generate 10,000 sets of indices at once
+boot_means = usa[boot_idx].mean(axis=1)
+lo, hi = np.percentile(boot_means, [2.5, 97.5])
+print(f&quot;95% confidence interval: [{lo:.2f}, {hi:.2f}]&quot;)
+</code></pre>
+<h3>Example 3: A/B testing — is the new button really better?</h3>
+<p>A website randomly splits visitors into two groups: group A sees the old button and 52 of 1,000 place an order; group B sees the new button and 68 of 1,000 place an order. Could a 1.6-point difference just be luck?</p>
+<p>The <strong>permutation test</strong> idea: if the button really makes no difference, then after shuffling everyone's "ordered / didn't order" labels and regrouping, how likely is a difference of 1.6 points or more?</p>
+<pre><code class="language-python hljs-pending">a = np.r_[np.ones(52), np.zeros(948)]
+b = np.r_[np.ones(68), np.zeros(932)]
+observed = b.mean() - a.mean()
+pooled = np.r_[a, b]
+
+diffs = np.empty(10_000)
+for i in range(10_000):
+    perm = rng.permutation(pooled)
+    diffs[i] = perm[1000:].mean() - perm[:1000].mean()
+p_value = (diffs &gt;= observed).mean()
+print(f&quot;Observed difference: {observed:.3f}, one-sided p-value ≈ {p_value:.3f}&quot;)
+</code></pre>
+<p>The p-value is about 0.07: if the button made no difference, there would be roughly a 7% chance of seeing a difference this large by luck alone. By the usual 5% standard, <strong>the evidence is not yet strong enough</strong>; keep collecting data.</p>
+<h2 id="s4">4. Introduction to linear algebra</h2>
+<h3>4.1 Matrix multiplication <code>@</code>: the tool for weighted totals</h3>
+<p><code>A @ B</code>: each row of A meets each column of B, "multiply matching entries, then add". The number of columns of A must equal the number of rows of B.</p>
+<p><strong>Example: final grades</strong>. 4 students × 3 components (homework, quizzes, final project), weighted 40% / 20% / 40%.</p>
+<pre><code class="language-python hljs-pending">grades = np.array([[85, 78, 92],
+                   [70, 88, 65],
+                   [95, 90, 98],
+                   [60, 75, 80]])
+weights = np.array([0.4, 0.2, 0.4])
+print(&quot;Final grades:&quot;, grades @ weights)
+
+# Several weighting schemes at once: (4,3) @ (3,2) -&gt; (4,2)
+schemes = np.array([[0.4, 0.3],
+                    [0.2, 0.2],
+                    [0.4, 0.5]])
+print(grades @ schemes)
+</code></pre>
+<p><strong>Example: a portfolio</strong>. Daily returns of 3 stocks over 5 days, portfolio weights 50% / 30% / 20%; portfolio daily return = return matrix @ weights.</p>
+<pre><code class="language-python hljs-pending">daily_ret = np.array([[0.012, -0.004, 0.006],
+                      [-0.008, 0.010, 0.002],
+                      [0.004, 0.003, -0.011],
+                      [0.015, -0.002, 0.007],
+                      [-0.003, 0.006, 0.001]])
+w = np.array([0.5, 0.3, 0.2])
+port = daily_ret @ w
+print(&quot;Portfolio daily returns:&quot;, port)
+print(&quot;5-day cumulative:&quot;, (np.prod(1 + port) - 1).round(4))
+cov = np.cov(daily_ret, rowvar=False)               # covariance matrix (3,3)
+print(&quot;Portfolio volatility (daily):&quot;, np.sqrt(w @ cov @ w).round(4))
+</code></pre>
+<h3>4.2 Solving linear systems with <code>np.linalg.solve</code></h3>
+<p><strong>Example: a blending problem</strong>. A drinks factory blends juice from three ingredients. The sugar, vitamin C and volume per litre of each are below, and 10 litres of juice must contain 900 g of sugar and 4,000 mg of vitamin C. How many litres of each ingredient are needed?</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Ingredient A</th>
+<th>Ingredient B</th>
+<th>Ingredient C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sugar (g/L)</td>
+<td>120</td>
+<td>80</td>
+<td>60</td>
+</tr>
+<tr>
+<td>Vitamin C (mg/L)</td>
+<td>300</td>
+<td>500</td>
+<td>350</td>
+</tr>
+<tr>
+<td>Volume (L)</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">A = np.array([[120, 80, 60],
+              [300, 500, 350],
+              [1, 1, 1]])
+b = np.array([900, 4000, 10])
+x = np.linalg.solve(A, b)
+print(&quot;Litres of A, B, C:&quot;, x.round(3))
+print(&quot;Check:&quot;, A @ x)
+</code></pre>
+<h3>4.3 Least-squares fitting with <code>np.linalg.lstsq</code></h3>
+<p>When there are more equations than unknowns (far more data points than parameters), there is no exact solution; we find the one with the "smallest sum of squared errors". This is the mathematical core of <strong>linear regression</strong> (Lesson 18 does it again with scikit-learn).</p>
+<p><strong>Example: do heavier cars burn more fuel?</strong> Predict fuel economy from weight: <code>mpg ≈ a + b × weight</code>.</p>
+<pre><code class="language-python hljs-pending">X = np.column_stack([np.ones_like(weight), weight / 1000])   # add a column of 1s for the intercept; weight in thousands of lb
+coef, residuals, rank, _ = np.linalg.lstsq(X, mpg, rcond=None)
+a_hat, b_hat = coef
+print(f&quot;mpg ≈ {a_hat:.2f} + ({b_hat:.2f}) × weight (1000 lb)&quot;)
+
+pred = X @ coef
+r2 = 1 - ((mpg - pred) ** 2).sum() / ((mpg - mpg.mean()) ** 2).sum()
+print(f&quot;R² = {r2:.3f} (weight explains about {r2:.0%} of the variation in mpg)&quot;)
+print(&quot;Predicted mpg for a 3,000 lb car:&quot;, round(a_hat + b_hat * 3, 1), &quot;mpg&quot;)
+</code></pre>
+<hr />
+<h2 id="s5">🧪 In-class exercises</h2>
+<h3>Exercise 1: Fancy indexing</h3>
+<p>Using <code>mpg</code>, <code>year</code> and <code>names</code>:</p>
+<ol>
+<li>Find the names of the 3 cars with the <strong>worst</strong> fuel economy (lowest mpg), ordered from worst to better, as a list <code>worst3</code>.</li>
+<li>Among cars from 1980 onward (<code>year &gt;= 80</code>), find the name of the most fuel-efficient one, <code>best_80s</code>. (Hint: get the indices with a mask and <code>np.nonzero</code>, or <code>argmax</code> on the sub-array and map back to the original array.)</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(worst3, best_80s)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(worst3) == 3 and mpg[names == worst3[0]].min() == mpg.min()
+assert best_80s == &quot;mazda glc&quot;
+print(&quot;✅ Exercise 1 passed&quot;)
+</code></pre>
+<h3>Exercise 2: The birthday problem (Monte Carlo)</h3>
+<p>In a class of 30, what is the probability that at least two people share a birthday? (Ignore leap years and assume birthdays are spread evenly over 365 days.)</p>
+<p>Use <code>rng.integers</code> to simulate 20,000 classes and estimate the probability <code>p_same</code>. (Hint: generate a <code>(20000, 30)</code> array; sort each row and check whether any neighbours are equal: <code>np.diff(np.sort(...), axis=1) == 0</code>.)</p>
+<p>The theoretical value is about 0.706.</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(f&quot;Estimated probability: {p_same:.3f}&quot;)
+assert abs(p_same - 0.706) &lt; 0.02
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: Bookkeeping with matrix multiplication</h3>
+<p>A small grocery chain has a sales matrix <code>qty</code> for 3 stores and 4 products this week (stores × products), with unit prices <code>price</code> and unit costs <code>cost</code>:</p>
+<ol>
+<li>Each store's revenue, <code>revenue</code> (length 3);</li>
+<li>Each store's gross margin, <code>margin</code> (length 3);</li>
+<li>Total units of each product across all stores, <code>total_qty</code> (length 4; hint: you can use <code>np.ones(3) @ qty</code>).</li>
+</ol>
+<pre><code class="language-python hljs-pending">qty = np.array([[120, 40, 15, 60],
+                [ 90, 55, 22, 48],
+                [150, 30, 10, 75]])
+price = np.array([2.5, 6.0, 18.0, 3.2])
+cost = np.array([1.6, 4.1, 12.5, 2.0])
+# TODO: write your code here
+...
+print(revenue, margin, total_qty)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert np.allclose(revenue, [1002.0, 1104.6, 975.0])
+assert np.allclose(margin, [338.5, 364.1, 337.0])
+assert np.allclose(total_qty, [360, 125, 47, 183])
+print(&quot;✅ Exercise 3 passed&quot;)
+</code></pre>
+<h3>Exercise 4: Least squares with several variables</h3>
+<p>Besides weight, add horsepower <code>hp</code> and fit <code>mpg ≈ a + b × weight (1000 lb) + c × horsepower/100</code>. Note that <code>hp</code> has missing values, so first drop the rows with missing values using a mask. Compute the coefficients <code>coef2</code> and <code>r2_2</code>, and compare with the R² from weight alone.</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(&quot;Coefficients:&quot;, coef2.round(3), &quot; R²:&quot;, round(r2_2, 3))
+assert len(coef2) == 3 and 0.70 &lt; r2_2 &lt; 0.72
+print(&quot;✅ Exercise 4 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s6">📝 Homework</h2>
+<h3>Homework 1: Queue simulation — how many tellers should a bank open? (40 points)</h3>
+<p>In a bank branch between 9 and 10 am, the gaps between customer arrivals follow an exponential distribution with mean 1.5 minutes (<code>rng.exponential(1.5)</code>), and each customer's service time follows an exponential distribution with mean 4 minutes.</p>
+<ol>
+<li>Write a function <code>simulate(n_windows, rng)</code>: simulate one hour of customers, assign each in arrival order to the teller who is <strong>free earliest</strong>, and return the average waiting time of all customers. (Hint: keep an array of length <code>n_windows</code> recording "when each teller is free", and use <code>argmin</code> for each new customer.)</li>
+<li>Simulate 500 times each for 2, 3, 4 and 5 tellers and compare the average waiting times.</li>
+<li>If the bank's target is "average wait no more than 3 minutes", how many tellers are needed at minimum? Write your conclusion in a sentence or two.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: "USA vs Japan" in the fuel-economy data (40 points)</h3>
+<p>Using <code>mpg.csv</code>:</p>
+<ol>
+<li>Read the origin column (column 7, strings) and get separate mpg arrays for US and Japanese cars;</li>
+<li>Use the bootstrap to compute a 95% confidence interval for each group's average mpg;</li>
+<li>Use a permutation test to decide whether "Japanese cars have higher average mpg than US cars" is significant (one-sided p-value);</li>
+<li>Write your conclusion in 3–4 sentences, including the limitations of this data (1970–1982).</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 3: Questions to think about (20 points)</h3>
+<ol>
+<li>Fancy indexing <code>a[[1, 2]]</code> returns a copy, while the slice <code>a[1:3]</code> returns a view. Write code that demonstrates each.</li>
+<li>In the A/B test of Example 3, if each group had 10,000 people and the order rates were still 5.2% and 6.8%, would the p-value get bigger or smaller? Change the code and check.</li>
+</ol>
+<p><em>Write your answers here:</em></p>
+<p>1.
+2.</p>
+<hr />
+<h2 id="s7">Lesson summary</h2>
+<ul>
+<li>Reading data: <code>genfromtxt</code> (handles missing values) / <code>loadtxt</code>; saving: <code>np.save</code> / <code>np.savez</code>.</li>
+<li>Fancy indexing: pick elements with integer arrays, together with <code>argsort</code>, <code>choice</code> and lookup tables; it returns a copy.</li>
+<li>Randomness: <code>default_rng(seed)</code>; Monte Carlo = average over many random simulations; bootstrap = resample with replacement to estimate uncertainty; permutation test = shuffle the labels to see whether a difference could be chance.</li>
+<li>Linear algebra: <code>@</code> for weighted totals; <code>solve</code> for systems of equations; <code>lstsq</code> for least-squares fitting (linear regression).</li>
+</ul>
+<p><strong>Next lesson</strong>: the data scientist's "toolbox": timing, dates and time zones, CSV and JSON.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) <code>a[np.argsort(a)[::-1][:3]]</code> gives: A. the 3 smallest numbers &nbsp; B. the 3 largest numbers (largest first) &nbsp; C. the first 3 elements &nbsp; D. the last 3 elements</li>
+<li>(S) The best distribution for simulating "customers arriving per hour" is: A. normal &nbsp; B. uniform &nbsp; C. Poisson &nbsp; D. binomial</li>
+<li>(T/F) The bootstrap resamples from the sample <strong>without</strong> replacement.</li>
+<li>(S) <code>A</code> has shape (4, 3) and <code>w</code> has shape (3,). The shape of <code>A @ w</code> is: A. (4,) &nbsp; B. (3,) &nbsp; C. (4, 3) &nbsp; D. error</li>
+<li>(C) Use <code>rng = np.random.default_rng(0)</code> to simulate 1000 coin flips and compute the share of heads.</li>
+<li>(C) An A/B test has a p-value of 0.07. How would you explain that to your boss?</li>
+</ol>
+<details><summary>Show answers</summary><p>1-B; 2-C; 3-F (with replacement); 4-A; 5-<code>rng.integers(0, 2, 1000).mean()</code> (or <code>rng.random(1000) &lt; 0.5</code> then take the mean); 6-If the two versions were really no different, there is about a 7% chance of seeing a gap this big by luck alone. The evidence isn't strong enough yet; suggest collecting more data rather than saying "it has no effect".</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L03_numpy_broadcasting.html">&larr; Lesson 3</a><a href="L05_toolbox_time_files.html">Lesson 5 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

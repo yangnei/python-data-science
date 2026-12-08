@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 15 · Matplotlib II — Bar Charts, Pie Charts, Histograms, Box Plots, Layout and Customization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L15_matplotlib_charts_layout">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L15_matplotlib_charts_layout.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" class="active" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L15_matplotlib_charts_layout.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L15_matplotlib_charts_layout.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 15: Matplotlib II — Bar Charts, Pie Charts, Histograms, Box Plots, Layout and Customization</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Choose a suitable chart type for the question (comparison / composition / distribution / relationship / trend);</li>
+<li>Draw single, grouped, stacked and horizontal bar charts, with values labelled on the bars;</li>
+<li>Draw pie and donut charts, and know when <strong>not</strong> to use a pie chart;</li>
+<li>Show distributions with histograms and box plots, and read a box plot's five numbers and outliers;</li>
+<li>Lay out multiple subplots with <code>subplots</code> and <code>GridSpec</code>, customize tick formats, colours and style sheets, and produce charts ready to drop into a report.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: choosing charts 10 min → bar charts 25 min → pie charts 10 min → histograms and box plots 25 min → layout and customization 20 min → in-class exercises 30 min</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+import matplotlib.ticker as mtick
+# -- Font setup: lets charts show CJK text too (run once; English labels work without it) --
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # render minus signs correctly
+BASE = &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/&quot;
+titanic = pd.read_csv(BASE + &quot;titanic.csv&quot;)
+taxis = pd.read_csv(BASE + &quot;taxis.csv&quot;, parse_dates=[&quot;pickup&quot;, &quot;dropoff&quot;])
+tips = pd.read_csv(BASE + &quot;tips.csv&quot;)
+peng = pd.read_csv(BASE + &quot;penguins.csv&quot;).dropna()
+</code></pre>
+<h2 id="s1">1. Choosing the right chart</h2>
+<table>
+<thead>
+<tr>
+<th>What you want to show</th>
+<th>Recommended chart</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Comparison</strong> of sizes across categories</td>
+<td>Bar chart (horizontal when there are many categories or long names)</td>
+</tr>
+<tr>
+<td><strong>Composition</strong>: each part's share of the whole</td>
+<td>Stacked bar chart; pie / donut chart (only with ≤ 5 categories)</td>
+</tr>
+<tr>
+<td><strong>Distribution</strong>: how values are spread, any outliers</td>
+<td>Histogram, box plot, (Seaborn) violin plot</td>
+</tr>
+<tr>
+<td><strong>Relationship</strong>: whether two variables are related</td>
+<td>Scatter plot</td>
+</tr>
+<tr>
+<td><strong>Trend</strong>: change over time</td>
+<td>Line chart</td>
+</tr>
+</tbody>
+</table>
+<h2 id="s2">2. Bar charts</h2>
+<h3>2.1 A basic bar chart + value labels</h3>
+<p><strong>Real example: Titanic survival rate by class</strong></p>
+<pre><code class="language-python hljs-pending">rate = titanic.groupby(&quot;class&quot;)[&quot;survived&quot;].mean().reindex([&quot;First&quot;, &quot;Second&quot;, &quot;Third&quot;])
+
+fig, ax = plt.subplots(figsize=(6, 4))
+bars = ax.bar([&quot;First&quot;, &quot;Second&quot;, &quot;Third&quot;], rate.values, color=[&quot;#2a6f97&quot;, &quot;#61a5c2&quot;, &quot;#a9d6e5&quot;])
+ax.bar_label(bars, labels=[f&quot;{v:.0%}&quot; for v in rate.values], padding=3)
+ax.yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
+ax.set_ylim(0, 0.8)
+ax.set_title(&quot;The higher the class, the higher the survival rate&quot;)
+ax.spines[[&quot;top&quot;, &quot;right&quot;]].set_visible(False)      # remove the top and right frame for a cleaner look
+plt.show()
+</code></pre>
+<h3>2.2 Horizontal bar charts: many categories, long names</h3>
+<p><strong>Real example: the 10 most common NYC taxi pickup zones</strong></p>
+<pre><code class="language-python hljs-pending">top_zones = taxis[&quot;pickup_zone&quot;].value_counts().head(10).sort_values()
+
+fig, ax = plt.subplots(figsize=(8, 5))
+ax.barh(top_zones.index, top_zones.values, color=&quot;tab:orange&quot;)
+for i, v in enumerate(top_zones.values):
+    ax.text(v + 3, i, str(v), va=&quot;center&quot;)
+ax.set(title=&quot;The 10 pickup zones with the most trips (March 2019)&quot;, xlabel=&quot;Trips&quot;)
+ax.spines[[&quot;top&quot;, &quot;right&quot;]].set_visible(False)
+plt.show()
+</code></pre>
+<h3>2.3 Grouped bar charts</h3>
+<p>Matplotlib has no direct "grouped bar chart" function; compute each group's bar positions yourself (with NumPy):</p>
+<pre><code class="language-python hljs-pending">pivot = titanic.pivot_table(index=&quot;class&quot;, columns=&quot;sex&quot;, values=&quot;survived&quot;).reindex([&quot;First&quot;, &quot;Second&quot;, &quot;Third&quot;])
+x = np.arange(len(pivot))
+width = 0.38
+
+fig, ax = plt.subplots(figsize=(7, 4))
+b1 = ax.bar(x - width / 2, pivot[&quot;female&quot;], width, label=&quot;Women&quot;, color=&quot;#e07a5f&quot;)
+b2 = ax.bar(x + width / 2, pivot[&quot;male&quot;], width, label=&quot;Men&quot;, color=&quot;#3d405b&quot;)
+ax.bar_label(b1, fmt=&quot;%.2f&quot;, padding=2); ax.bar_label(b2, fmt=&quot;%.2f&quot;, padding=2)
+ax.set_xticks(x, [&quot;First&quot;, &quot;Second&quot;, &quot;Third&quot;])
+ax.set(ylim=(0, 1.1), ylabel=&quot;Survival rate&quot;, title=&quot;In every class, women survived far more often than men&quot;)
+ax.legend()
+plt.show()
+</code></pre>
+<blockquote>
+<p>A quicker way: <code>pivot.plot(kind="bar", ax=ax)</code>. pandas has built-in plotting methods based on Matplotlib, handy for quick exploration.</p>
+</blockquote>
+<h3>2.4 Stacked bar charts: showing composition</h3>
+<p><strong>Real example: payment methods by taxi borough</strong></p>
+<pre><code class="language-python hljs-pending">comp = pd.crosstab(taxis[&quot;pickup_borough&quot;], taxis[&quot;payment&quot;], normalize=&quot;index&quot;)
+
+fig, ax = plt.subplots(figsize=(8, 4))
+bottom = np.zeros(len(comp))
+for col, color in zip(comp.columns, [&quot;#457b9d&quot;, &quot;#e9c46a&quot;]):
+    ax.bar(comp.index, comp[col], bottom=bottom, label=col, color=color)
+    for i, (v, b) in enumerate(zip(comp[col], bottom)):
+        ax.text(i, b + v / 2, f&quot;{v:.0%}&quot;, ha=&quot;center&quot;, va=&quot;center&quot;, color=&quot;white&quot;, fontsize=10)
+    bottom += comp[col].values
+ax.yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
+ax.set_title(&quot;Payment methods by borough: credit cards dominate&quot;)
+ax.legend(loc=&quot;upper left&quot;, bbox_to_anchor=(1, 1))
+plt.show()
+</code></pre>
+<h2 id="s3">3. Pie and donut charts</h2>
+<p>A pie chart only suits: <strong>few categories (≤ 5), showing "share of the whole", with clearly different parts</strong>.</p>
+<p>Human eyes compare angles and areas far less accurately than lengths, so a bar chart is usually better.</p>
+<pre><code class="language-python hljs-pending">counts = titanic[&quot;embark_town&quot;].value_counts()
+
+fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
+axes[0].pie(counts, labels=counts.index, autopct=&quot;%1.1f%%&quot;, startangle=90,
+            colors=[&quot;#264653&quot;, &quot;#2a9d8f&quot;, &quot;#e9c46a&quot;], wedgeprops=dict(edgecolor=&quot;white&quot;))
+axes[0].set_title(&quot;Pie chart: port of embarkation&quot;)
+
+axes[1].pie(counts, labels=counts.index, autopct=&quot;%1.1f%%&quot;, startangle=90, pctdistance=0.8,
+            colors=[&quot;#264653&quot;, &quot;#2a9d8f&quot;, &quot;#e9c46a&quot;], wedgeprops=dict(width=0.4, edgecolor=&quot;white&quot;))
+axes[1].text(0, 0, f&quot;{counts.sum()}\npassengers&quot;, ha=&quot;center&quot;, va=&quot;center&quot;, fontsize=12)
+axes[1].set_title(&quot;Donut chart: room for the total in the middle&quot;)
+plt.show()
+</code></pre>
+<p><strong>A bad example</strong>: a pie chart of 10 zones tells you almost nothing:</p>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
+z = taxis[&quot;pickup_zone&quot;].value_counts().head(10)
+axes[0].pie(z, labels=z.index, textprops={&quot;fontsize&quot;: 7})
+axes[0].set_title(&quot;Bad: a pie of 10 categories is hard to compare&quot;)
+axes[1].barh(z.index[::-1], z.values[::-1])
+axes[1].set_title(&quot;Better: the same data as a bar chart&quot;)
+plt.tight_layout()
+plt.show()
+</code></pre>
+<h2 id="s4">4. Histograms: how values are distributed</h2>
+<p><code>ax.hist(data, bins=n_bins)</code>. Too few bins hide the shape and too many look "noisy"; 20–50 is common.</p>
+<p><strong>Real example: the distribution of taxi fares</strong></p>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+for ax, b in zip(axes, [5, 30, 200]):
+    ax.hist(taxis[&quot;fare&quot;], bins=b, color=&quot;tab:blue&quot;, edgecolor=&quot;white&quot;)
+    ax.set(title=f&quot;bins = {b}&quot;, xlim=(0, 80), xlabel=&quot;Fare ($)&quot;)
+plt.tight_layout()
+plt.show()
+</code></pre>
+<p>The fare distribution is <strong>right-skewed</strong> (the long tail is on the right): most trips are cheap and a few long trips are expensive. For right-skewed data, <strong>mean &gt; median</strong>.</p>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(8, 4))
+ax.hist(taxis[&quot;fare&quot;], bins=60, range=(0, 80), color=&quot;lightgray&quot;, edgecolor=&quot;white&quot;)
+ax.axvline(taxis[&quot;fare&quot;].mean(), color=&quot;red&quot;, linestyle=&quot;--&quot;, label=f&quot;Mean {taxis['fare'].mean():.1f}&quot;)
+ax.axvline(taxis[&quot;fare&quot;].median(), color=&quot;blue&quot;, label=f&quot;Median {taxis['fare'].median():.1f}&quot;)
+ax.set(title=&quot;Right-skewed: a few expensive trips pull the mean up&quot;, xlabel=&quot;Fare ($)&quot;, ylabel=&quot;Trips&quot;)
+ax.legend()
+plt.show()
+</code></pre>
+<h3>Overlaying several histograms: comparing groups</h3>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(8, 4))
+for sp, color in zip(peng[&quot;species&quot;].unique(), [&quot;tab:orange&quot;, &quot;tab:purple&quot;, &quot;tab:green&quot;]):
+    ax.hist(peng.loc[peng[&quot;species&quot;] == sp, &quot;flipper_length_mm&quot;], bins=20, alpha=0.5, label=sp, color=color)
+ax.set(title=&quot;Flipper lengths of the three species barely overlap&quot;, xlabel=&quot;Flipper length (mm)&quot;, ylabel=&quot;Penguins&quot;)
+ax.legend()
+plt.show()
+</code></pre>
+<h2 id="s5">5. Box plots: five numbers in one picture</h2>
+<pre><code>   outlier o
+          ─┬─  upper whisker: the largest value ≤ Q3 + 1.5×IQR
+           │
+        ┌──┴──┐ Q3 (75th percentile)
+        │     │
+        ├─────┤ median
+        │     │
+        └──┬──┘ Q1 (25th percentile)       IQR = Q3 − Q1
+           │
+          ─┴─  lower whisker: the smallest value ≥ Q1 − 1.5×IQR
+</code></pre>
+<p>Box plots are great for <strong>comparing the distributions of several groups side by side</strong>.</p>
+<p><strong>Real example: tip percentage by day of the week</strong></p>
+<pre><code class="language-python hljs-pending">tips[&quot;tip_pct&quot;] = tips[&quot;tip&quot;] / tips[&quot;total_bill&quot;] * 100
+days = [&quot;Thur&quot;, &quot;Fri&quot;, &quot;Sat&quot;, &quot;Sun&quot;]
+data = [tips.loc[tips[&quot;day&quot;] == d, &quot;tip_pct&quot;] for d in days]
+
+fig, ax = plt.subplots(figsize=(8, 4.5))
+bp = ax.boxplot(data, tick_labels=[&quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;, &quot;Sun&quot;], patch_artist=True, widths=0.5)
+for patch, c in zip(bp[&quot;boxes&quot;], [&quot;#a8dadc&quot;, &quot;#a8dadc&quot;, &quot;#457b9d&quot;, &quot;#457b9d&quot;]):
+    patch.set_facecolor(c)
+ax.set(title=&quot;The median tip is about 15% every day; weekends are more spread out&quot;, ylabel=&quot;Tip as % of bill&quot;)
+ax.grid(axis=&quot;y&quot;, alpha=0.3)
+plt.show()
+</code></pre>
+<pre><code class="language-python hljs-pending"># Where do the numbers in a box plot come from?
+s = tips.loc[tips[&quot;day&quot;] == &quot;Sun&quot;, &quot;tip_pct&quot;]
+q1, med, q3 = s.quantile([0.25, 0.5, 0.75])
+iqr = q3 - q1
+print(f&quot;Q1={q1:.1f}, median={med:.1f}, Q3={q3:.1f}, IQR={iqr:.1f}&quot;)
+print(&quot;Outliers:&quot;, s[(s &gt; q3 + 1.5 * iqr) | (s &lt; q1 - 1.5 * iqr)].round(1).tolist())
+</code></pre>
+<h2 id="s6">6. Laying out multiple subplots</h2>
+<ul>
+<li><code>plt.subplots(rows, cols, figsize=…, sharex=True, sharey=True)</code></li>
+<li><code>axes</code> is a 2-D array; take one with <code>axes[0, 1]</code>; <code>axes.flat</code> iterates over them one by one</li>
+<li>Irregular layouts: <code>fig.add_gridspec</code> or <code>plt.subplot_mosaic</code></li>
+<li><code>fig.suptitle</code> for an overall title; <code>plt.tight_layout()</code> / <code>layout="constrained"</code> adjust spacing automatically</li>
+</ul>
+<p><strong>Real example: a one-page "taxi operations overview"</strong></p>
+<pre><code class="language-python hljs-pending">taxis[&quot;hour&quot;] = taxis[&quot;pickup&quot;].dt.hour
+fig, axd = plt.subplot_mosaic([[&quot;trend&quot;, &quot;trend&quot;, &quot;pay&quot;],
+                               [&quot;hist&quot;, &quot;box&quot;, &quot;pay&quot;]],
+                              figsize=(14, 7), layout=&quot;constrained&quot;)
+
+daily = taxis.set_index(&quot;pickup&quot;).resample(&quot;D&quot;)[&quot;fare&quot;].size()
+axd[&quot;trend&quot;].plot(daily.index, daily.values, marker=&quot;o&quot;, markersize=3)
+axd[&quot;trend&quot;].set(title=&quot;Trips per day&quot;, ylabel=&quot;Trips&quot;)
+
+pay = taxis[&quot;payment&quot;].value_counts()
+axd[&quot;pay&quot;].pie(pay, labels=pay.index, autopct=&quot;%1.0f%%&quot;, wedgeprops=dict(width=0.4))
+axd[&quot;pay&quot;].set_title(&quot;Payment method&quot;)
+
+axd[&quot;hist&quot;].hist(taxis[&quot;distance&quot;], bins=40, range=(0, 20), color=&quot;tab:green&quot;, edgecolor=&quot;white&quot;)
+axd[&quot;hist&quot;].set(title=&quot;Trip distance distribution&quot;, xlabel=&quot;Miles&quot;)
+
+boroughs = taxis[&quot;pickup_borough&quot;].dropna().unique()
+axd[&quot;box&quot;].boxplot([taxis.loc[taxis[&quot;pickup_borough&quot;] == b, &quot;fare&quot;] for b in boroughs],
+                   tick_labels=boroughs, showfliers=False)
+axd[&quot;box&quot;].set(title=&quot;Fares by borough (outliers hidden)&quot;, ylabel=&quot;US$&quot;)
+
+fig.suptitle(&quot;NYC taxi operations overview, March 2019&quot;, fontsize=16)
+fig.savefig(&quot;taxi_dashboard.png&quot;, dpi=150)
+plt.show()
+</code></pre>
+<h2 id="s7">7. Customizing the details</h2>
+<h3>7.1 Tick formats</h3>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Syntax</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Percentages</td>
+<td><code>ax.yaxis.set_major_formatter(mtick.PercentFormatter(1.0))</code></td>
+</tr>
+<tr>
+<td>Thousands separators</td>
+<td><code>mtick.StrMethodFormatter("{x:,.0f}")</code></td>
+</tr>
+<tr>
+<td>Currency</td>
+<td><code>mtick.FuncFormatter(lambda v, _: f"${v:,.0f}")</code></td>
+</tr>
+<tr>
+<td>Dates</td>
+<td><code>import matplotlib.dates as mdates; ax.xaxis.set_major_formatter(mdates.DateFormatter("%m-%d"))</code></td>
+</tr>
+<tr>
+<td>Tick spacing</td>
+<td><code>ax.xaxis.set_major_locator(mtick.MultipleLocator(5))</code></td>
+</tr>
+</tbody>
+</table>
+<h3>7.2 Style sheets</h3>
+<p><code>plt.style.available</code> lists all built-in styles; <code>with plt.style.context("ggplot"):</code> applies one to a single block of code.</p>
+<pre><code class="language-python hljs-pending">print(plt.style.available[:10])
+
+fig, axes = plt.subplots(1, 3, figsize=(15, 3.5))
+for ax_, style in zip(axes, [&quot;default&quot;, &quot;ggplot&quot;, &quot;fivethirtyeight&quot;]):
+    with plt.style.context(style):
+        plt.rcParams[&quot;font.family&quot;] = CN_FONT
+        f, a = plt.subplots(figsize=(5, 3))
+        a.bar([&quot;A&quot;, &quot;B&quot;, &quot;C&quot;], [3, 5, 2])
+        a.set_title(f&quot;Style: {style}&quot;)
+        f.canvas.draw()
+        img = np.asarray(f.canvas.buffer_rgba())
+        plt.close(f)
+    ax_.imshow(img); ax_.axis(&quot;off&quot;)
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.show()
+</code></pre>
+<h3>7.3 A chart "ready for the report": from default to polished</h3>
+<pre><code class="language-python hljs-pending">monthly = taxis.groupby(taxis[&quot;pickup&quot;].dt.day_name())[&quot;total&quot;].sum().reindex(
+    [&quot;Monday&quot;, &quot;Tuesday&quot;, &quot;Wednesday&quot;, &quot;Thursday&quot;, &quot;Friday&quot;, &quot;Saturday&quot;, &quot;Sunday&quot;])
+day_labels = [&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;, &quot;Sun&quot;]
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 4.5))
+axes[0].bar(monthly.index, monthly.values)
+axes[0].set_title(&quot;Default&quot;)
+
+ax = axes[1]
+colors = [&quot;#bbbbbb&quot;] * 7
+colors[int(np.argmax(monthly.values))] = &quot;#d62828&quot;
+bars = ax.bar(day_labels, monthly.values, color=colors, width=0.6)
+ax.bar_label(bars, labels=[f&quot;${v / 1000:.1f}k&quot; for v in monthly.values], padding=3, fontsize=9)
+ax.yaxis.set_major_formatter(mtick.FuncFormatter(lambda v, _: f&quot;${v / 1000:.0f}k&quot;))
+ax.spines[[&quot;top&quot;, &quot;right&quot;, &quot;left&quot;]].set_visible(False)
+ax.tick_params(left=False)
+ax.grid(axis=&quot;y&quot;, alpha=0.3)
+ax.set_title(f&quot;{day_labels[int(np.argmax(monthly.values))]} brings in the most revenue&quot;, loc=&quot;left&quot;, fontsize=14, fontweight=&quot;bold&quot;)
+ax.text(0, 1.02, &quot;NYC taxis, March 2019: total revenue by weekday (including tips and tolls)&quot;, transform=ax.transAxes,
+        fontsize=9, color=&quot;gray&quot;)
+plt.tight_layout()
+plt.show()
+</code></pre>
+<p>The polished version does these things: a <strong>conclusion as the title</strong>, a subtitle naming the data source, colour used to <strong>highlight what matters</strong>, values labelled directly on the bars, unnecessary frames and ticks removed, and a consistent currency format.</p>
+<hr />
+<h2 id="s8">🧪 In-class exercises</h2>
+<h3>Exercise 1: A grouped bar chart of penguins</h3>
+<p>Draw a grouped bar chart: the x axis shows the three islands (<code>island</code>), with one bar per species (<code>species</code>) on each island showing how many penguins there are, labelled with numbers. Where an island has no penguins of a species, the bar height is 0. Make the title state your finding.</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Exercise 2: Histogram + box plot combo</h3>
+<p>Make a 1-row, 2-column figure comparing the fares (<code>fare</code>) of Titanic <strong>survivors</strong> and <strong>victims</strong>:</p>
+<ol>
+<li>Left: the two groups' fare histograms overlaid (<code>alpha=0.5</code>, x axis limited to 0–200);</li>
+<li>Right: the two groups' box plots side by side (outliers hidden with <code>showfliers=False</code>), with the y axis formatted in dollars;</li>
+<li>Add an overall title. What is your conclusion?</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Exercise 3: Fix a "bad chart"</h3>
+<p>The chart below has many problems. Find at least 4 of them and draw an improved version.</p>
+<pre><code class="language-python hljs-pending">bad = tips.groupby(&quot;day&quot;)[&quot;total_bill&quot;].mean()
+fig, ax = plt.subplots(figsize=(5, 3))
+ax.bar(bad.index, bad.values, color=[&quot;red&quot;, &quot;green&quot;, &quot;blue&quot;, &quot;yellow&quot;])
+ax.set_ylim(15, 22)
+plt.show()
+</code></pre>
+<p><em>List of problems:</em></p>
+<p>1.
+2.
+3.
+4.</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<hr />
+<h2 id="s9">📝 Homework</h2>
+<h3>Homework 1: A Titanic infographic (50 points)</h3>
+<p>Use <code>subplot_mosaic</code> or <code>GridSpec</code> to make a 2×3 "Titanic passenger overview" infographic containing at least:</p>
+<ol>
+<li>Number of passengers in each class (bar chart, with numbers);</li>
+<li>Survival rate by sex × class (grouped bar chart);</li>
+<li>Age distribution (histogram, with the mean and median marked);</li>
+<li>Fares by class (box plot, log scale);</li>
+<li>Composition by port of embarkation (donut chart);</li>
+<li>One chart of your own choosing.</li>
+</ol>
+<p>Requirements: an overall title, a conclusion-style title on every subplot, a consistent colour scheme, saved as a 300 dpi PNG.</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: Your data, your charts (50 points)</h3>
+<p>Using the data you chose yourself (Lessons 7 and 12 homework), make 3 charts of different types (from bar / stacked / histogram / box / pie / scatter / line). For each chart:</p>
+<ol>
+<li>First write down the question this chart answers;</li>
+<li>Explain why you chose this chart type;</li>
+<li>A conclusion-style title, axis labels, units and the data source;</li>
+<li>"Polish" at least one chart (highlight what matters, remove clutter, label values directly).</li>
+</ol>
+<hr />
+<h2 id="s10">Lesson summary</h2>
+<ul>
+<li>Choosing charts: comparison → bar; composition → stacked bar / pie with few categories; distribution → histogram / box plot; relationship → scatter; trend → line.</li>
+<li>Bar charts: <code>bar</code> / <code>barh</code>; grouped with x offsets; stacked with <code>bottom=</code>; label values with <code>bar_label</code>.</li>
+<li>Pie charts: only with few categories; donut with <code>wedgeprops=dict(width=...)</code>.</li>
+<li>Histograms show shape (skew, multiple peaks); box plots compare several groups side by side (Q1, median, Q3, whiskers, outliers).</li>
+<li>Layout: <code>subplots</code>, <code>subplot_mosaic</code>, <code>layout="constrained"</code>, <code>suptitle</code>; customizing: <code>ticker</code> formatters, style sheets, removing frames, highlighting.</li>
+</ul>
+<p><strong>Next lesson</strong>: Seaborn, statistical charts in one line of code, with grouping and faceting built in.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) The best chart for trip counts across 10 zones is: A. pie chart &nbsp; B. horizontal bar chart &nbsp; C. line chart &nbsp; D. scatter plot</li>
+<li>(S) In a right-skewed distribution: A. mean &lt; median &nbsp; B. mean &gt; median &nbsp; C. they are equal &nbsp; D. can't tell</li>
+<li>(T/F) The "box" of a box plot contains the middle 50% of the data.</li>
+<li>(S) In a stacked bar chart, the argument the second segment needs is: A. <code>width</code> &nbsp; B. <code>bottom</code> &nbsp; C. <code>stack=True</code> &nbsp; D. <code>align</code></li>
+<li>(C) Write code that formats the y-axis ticks as percentages (the data are fractions between 0 and 1).</li>
+<li>(C) When is a pie chart acceptable?</li>
+</ol>
+<details><summary>Show answers</summary><p>1-B; 2-B; 3-T (Q1 to Q3); 4-B; 5-<code>ax.yaxis.set_major_formatter(mtick.PercentFormatter(1.0))</code>; 6-Few categories (≤ 5), showing shares of a whole, with clearly different parts.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L14_matplotlib_basics.html">&larr; Lesson 14</a><a href="L16_seaborn_distribution_relational.html">Lesson 16 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

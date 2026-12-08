@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 13 · Data Cleaning II — Large Datasets and Filling Gaps in Time Series</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L13_cleaning_large_timeseries">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L13_cleaning_large_timeseries.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" class="active" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L13_cleaning_large_timeseries.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L13_cleaning_large_timeseries.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 13: Data Cleaning II — Large Datasets and Filling Gaps in Time Series</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Estimate how much memory a dataset takes, and shrink it with <code>usecols</code>, <code>dtype</code>, <code>category</code> and <code>downcast</code>;</li>
+<li>Read files too big for memory in pieces with <code>chunksize</code>, summarizing as you go;</li>
+<li>Store large data in Parquet format and understand why it's faster and smaller than CSV;</li>
+<li>Find "invisible" gaps in a time series (missing dates, "false zeros"), and fill in the dates with <code>asfreq</code> / <code>reindex</code>;</li>
+<li>Choose between <code>ffill</code>, <code>bfill</code> and <code>interpolate</code> (and the <code>limit</code> parameter) based on what the data means;</li>
+<li>Smooth "weekly report" style data with <code>resample</code> and <code>rolling</code>.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: large files 45 min → completing and filling time series 45 min → in-class exercises 30 min</p>
+<pre><code class="language-python hljs-pending">import time, os
+import numpy as np
+import pandas as pd
+pd.set_option(&quot;display.max_columns&quot;, 20)
+pd.set_option(&quot;display.width&quot;, 160)
+</code></pre>
+<h2 id="s1">0. Today's data: global COVID-19 data (Our World in Data)</h2>
+<p>OWID compiled daily cases, deaths, tests and vaccinations for more than 200 countries and territories from 2020 to 2024. The CSV file is about <strong>98 MB, 430,000 rows and 67 columns</strong>, which already counts as "big" for a laptop.</p>
+<p>Source: the Our World in Data COVID-19 dataset (no longer updated since August 2024), CC BY 4.0 licence.</p>
+<pre><code class="language-python hljs-pending">URL = &quot;https://raw.githubusercontent.com/owid/covid-19-data/master/public/data/owid-covid-data.csv&quot;
+if not os.path.exists(&quot;covid.csv&quot;):
+    t0 = time.perf_counter()
+    import urllib.request
+    urllib.request.urlretrieve(URL, &quot;covid.csv&quot;)
+    print(f&quot;Download took {time.perf_counter() - t0:.1f} seconds&quot;)
+print(f&quot;File size: {os.path.getsize('covid.csv') / 1e6:.1f} MB&quot;)
+</code></pre>
+<h2 id="s2">1. Peek first, then read everything</h2>
+<p>When you don't know what a file looks like, <strong>don't read the whole thing straight away</strong>:</p>
+<pre><code class="language-python hljs-pending">peek = pd.read_csv(&quot;covid.csv&quot;, nrows=5)
+print(len(peek.columns), &quot;columns&quot;)
+print(peek.columns.tolist())
+</code></pre>
+<h2 id="s3">2. Read everything at once: how much memory does it take?</h2>
+<pre><code class="language-python hljs-pending">t0 = time.perf_counter()
+full = pd.read_csv(&quot;covid.csv&quot;)
+print(f&quot;Read took {time.perf_counter() - t0:.1f} seconds, shape {full.shape}&quot;)
+print(f&quot;Memory used: {full.memory_usage(deep=True).sum() / 1e6:.0f} MB&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">mem = full.memory_usage(deep=True).sort_values(ascending=False) / 1e6
+mem.head(8).round(1)
+</code></pre>
+<p>The text columns (<code>iso_code</code>, <code>continent</code>, <code>location</code>, <code>date</code>) take a lot of memory: every string is a separate Python object.</p>
+<h2 id="s4">3. Four ways to make data smaller</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>How</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read only the columns you need</td>
+<td><code>usecols=[...]</code></td>
+<td>The most direct</td>
+</tr>
+<tr>
+<td>Repetitive text → category</td>
+<td><code>dtype={"location": "category"}</code></td>
+<td>Often saves 90%+</td>
+</tr>
+<tr>
+<td>Lower numeric precision</td>
+<td><code>float64 → float32</code>, <code>pd.to_numeric(downcast=...)</code></td>
+<td>Saves half</td>
+</tr>
+<tr>
+<td>Parse dates</td>
+<td><code>parse_dates=["date"]</code></td>
+<td>Strings → 8-byte integers</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">cols = [&quot;iso_code&quot;, &quot;continent&quot;, &quot;location&quot;, &quot;date&quot;, &quot;population&quot;,
+        &quot;new_cases&quot;, &quot;new_deaths&quot;, &quot;total_vaccinations&quot;, &quot;people_fully_vaccinated_per_hundred&quot;, &quot;total_tests&quot;]
+dtypes = {&quot;iso_code&quot;: &quot;category&quot;, &quot;continent&quot;: &quot;category&quot;, &quot;location&quot;: &quot;category&quot;,
+          &quot;new_cases&quot;: &quot;float32&quot;, &quot;new_deaths&quot;: &quot;float32&quot;, &quot;total_vaccinations&quot;: &quot;float64&quot;,
+          &quot;people_fully_vaccinated_per_hundred&quot;: &quot;float32&quot;, &quot;total_tests&quot;: &quot;float64&quot;, &quot;population&quot;: &quot;float64&quot;}
+
+t0 = time.perf_counter()
+covid = pd.read_csv(&quot;covid.csv&quot;, usecols=cols, dtype=dtypes, parse_dates=[&quot;date&quot;])
+print(f&quot;Read took {time.perf_counter() - t0:.1f} seconds&quot;)
+print(f&quot;Memory used: {covid.memory_usage(deep=True).sum() / 1e6:.1f} MB (was {full.memory_usage(deep=True).sum() / 1e6:.0f} MB)&quot;)
+covid.dtypes
+</code></pre>
+<pre><code class="language-python hljs-pending">del full          # free the big table's memory
+import gc; gc.collect();
+</code></pre>
+<p>⚠️ <code>float32</code> has only about 7 significant digits. Numbers that can run into the hundreds of millions, like "total vaccination doses", lose precision in <code>float32</code>, so we kept those as <code>float64</code>. <strong>Think about the range of values before lowering precision</strong>.</p>
+<h2 id="s5">4. Reading in chunks: what if the file is bigger than memory?</h2>
+<p><code>chunksize=n</code> makes <code>read_csv</code> return an iterator that gives you n rows at a time. The idea: <strong>summarize each chunk, then combine the small results</strong>.</p>
+<p><strong>Question</strong>: what are the total reported cases and deaths on each continent?</p>
+<pre><code class="language-python hljs-pending">t0 = time.perf_counter()
+partials = []
+for i, chunk in enumerate(pd.read_csv(&quot;covid.csv&quot;, usecols=[&quot;continent&quot;, &quot;location&quot;, &quot;new_cases&quot;, &quot;new_deaths&quot;],
+                                      chunksize=100_000)):
+    chunk = chunk.dropna(subset=[&quot;continent&quot;])        # rows with no continent are aggregates such as &quot;World&quot; and &quot;European Union&quot;
+    partials.append(chunk.groupby(&quot;continent&quot;)[[&quot;new_cases&quot;, &quot;new_deaths&quot;]].sum())
+print(f&quot;{i + 1} chunks in total, took {time.perf_counter() - t0:.1f} seconds&quot;)
+
+by_continent = pd.concat(partials).groupby(level=0).sum()     # combine the small per-chunk results
+(by_continent / 1e6).round(2).rename(columns={&quot;new_cases&quot;: &quot;cases (millions)&quot;, &quot;new_deaths&quot;: &quot;deaths (millions)&quot;})
+</code></pre>
+<p>⚠️ Be careful when summarizing in chunks: <code>sum</code>, <code>count</code> and <code>max</code> can be "split, then combined", but <strong>you can't simply average the averages</strong> (the chunks have different numbers of rows). The right way is to accumulate the "sum" and the "count" separately and divide at the end.</p>
+<h2 id="s6">5. Parquet: the format of choice for big data</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>CSV</th>
+<th>Parquet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Storage</td>
+<td>Row by row, plain text</td>
+<td>Column by column, binary, compressed</td>
+</tr>
+<tr>
+<td>Type information</td>
+<td>Not stored (re-inferred every time)</td>
+<td>Stored (dates and categories are kept)</td>
+</tr>
+<tr>
+<td>Reading a few columns</td>
+<td>Still scans the whole file</td>
+<td>Reads only the needed columns; very fast</td>
+</tr>
+<tr>
+<td>Opens in Excel</td>
+<td>✅</td>
+<td>❌</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending"># A fair comparison: the same 10 columns saved as CSV and as Parquet
+covid.to_csv(&quot;covid_10cols.csv&quot;, index=False)
+covid.to_parquet(&quot;covid.parquet&quot;, index=False)
+print(f&quot;CSV: {os.path.getsize('covid_10cols.csv') / 1e6:.1f} MB  →  Parquet: {os.path.getsize('covid.parquet') / 1e6:.1f} MB&quot;)
+
+t0 = time.perf_counter(); a = pd.read_csv(&quot;covid_10cols.csv&quot;, usecols=[&quot;location&quot;, &quot;date&quot;, &quot;new_cases&quot;]); t1 = time.perf_counter()
+b = pd.read_parquet(&quot;covid.parquet&quot;, columns=[&quot;location&quot;, &quot;date&quot;, &quot;new_cases&quot;]); t2 = time.perf_counter()
+print(f&quot;Reading 3 columns: CSV {t1 - t0:.2f} s, Parquet {t2 - t1:.2f} s&quot;)
+print(b.dtypes)        # date and category types are kept
+</code></pre>
+<h2 id="s7">6. "Invisible gaps" in time series</h2>
+<p>A time series can have two kinds of gaps:</p>
+<ol>
+<li><strong>The value is NaN</strong>: the day has a record, but some measure has no data; <code>isna()</code> can see it;</li>
+<li><strong>The whole row doesn't exist</strong>: there is no record for that day at all; <code>isna()</code> <strong>can't see it</strong>!</li>
+</ol>
+<p>There is an even sneakier kind: "<strong>false zeros</strong>", where the value is 0 but really means "not reported".</p>
+<p><strong>Real example: Canada's daily new cases</strong></p>
+<pre><code class="language-python hljs-pending">ca = covid[covid[&quot;location&quot;] == &quot;Canada&quot;].set_index(&quot;date&quot;).sort_index()
+ca[&quot;new_cases&quot;].loc[&quot;2021-03-01&quot;:&quot;2021-03-21&quot;]
+</code></pre>
+<p>See it? From 2021, Canada <strong>reported the week's cases once, on Sundays</strong>, and every other day shows 0. Plotting "daily cases" directly gives a sawtooth line, and the "daily average" is misleading too.</p>
+<p>The right approach: summarize by week (<code>resample("W")</code>), or use a 7-day rolling average (<code>rolling(7)</code>).</p>
+<pre><code class="language-python hljs-pending">weekly = ca[&quot;new_cases&quot;].resample(&quot;W&quot;).sum()
+rolling7 = ca[&quot;new_cases&quot;].rolling(7).mean()
+pd.DataFrame({&quot;raw&quot;: ca[&quot;new_cases&quot;], &quot;7-day average&quot;: rolling7.round(0)}).loc[&quot;2021-03-01&quot;:&quot;2021-03-21&quot;].T
+</code></pre>
+<h3>Finding missing dates: <code>asfreq</code> / <code>reindex</code></h3>
+<pre><code class="language-python hljs-pending">vax = ca[&quot;total_vaccinations&quot;].dropna()
+print(&quot;Days with vaccination data:&quot;, len(vax), &quot; from&quot;, vax.index.min().date(), &quot;to&quot;, vax.index.max().date())
+full_range = pd.date_range(vax.index.min(), vax.index.max(), freq=&quot;D&quot;)
+print(&quot;Total days in that period:&quot;, len(full_range), &quot; missing days:&quot;, len(full_range) - len(vax))
+
+vax_daily = vax.reindex(full_range)       # fill in the dates; missing days become NaN
+gaps = vax_daily.isna().astype(int).groupby(vax_daily.notna().cumsum()).sum()
+print(&quot;Longest run of missing days:&quot;, gaps.max())
+</code></pre>
+<h2 id="s8">7. Filling: <code>ffill</code>, <code>bfill</code>, <code>interpolate</code></h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Meaning</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ffill()</code></td>
+<td>Fill with the <strong>previous</strong> known value</td>
+<td>State-like data (prices, stock levels, cumulative totals "at least this much")</td>
+</tr>
+<tr>
+<td><code>bfill()</code></td>
+<td>Fill with the <strong>next</strong> known value</td>
+<td>Gaps at the start; data reported "as of" a date</td>
+</tr>
+<tr>
+<td><code>interpolate()</code></td>
+<td><strong>Draw a line</strong> between the values before and after</td>
+<td>Quantities that change continuously (temperature, cumulative vaccinations)</td>
+</tr>
+<tr>
+<td><code>interpolate(method="time")</code></td>
+<td>Interpolate weighted by time intervals</td>
+<td>When dates are unevenly spaced</td>
+</tr>
+<tr>
+<td><code>limit=n</code></td>
+<td>Fill at most n in a row</td>
+<td>Stops long gaps being "made up"</td>
+</tr>
+</tbody>
+</table>
+<p><strong>A small example: sensor temperatures</strong></p>
+<pre><code class="language-python hljs-pending">idx = pd.date_range(&quot;2025-01-01 00:00&quot;, periods=10, freq=&quot;h&quot;)
+temp = pd.Series([2.0, 2.5, np.nan, np.nan, 4.0, np.nan, np.nan, np.nan, np.nan, 1.0], index=idx)
+pd.DataFrame({
+    &quot;raw&quot;: temp,
+    &quot;ffill&quot;: temp.ffill(),
+    &quot;bfill&quot;: temp.bfill(),
+    &quot;interpolate&quot;: temp.interpolate(),
+    &quot;interpolate(limit=2)&quot;: temp.interpolate(limit=2),
+}).round(2)
+</code></pre>
+<p><strong>Real example: Canada's cumulative vaccinations</strong></p>
+<p>Cumulative vaccinations can only go up, so:</p>
+<ul>
+<li><code>ffill</code> = "at least this many have been given" (a conservative estimate, with plateaus)</li>
+<li><code>interpolate</code> = "assume steady growth during the gap" (smoother and closer to reality)</li>
+</ul>
+<pre><code class="language-python hljs-pending">compare = pd.DataFrame({
+    &quot;raw&quot;: vax_daily,
+    &quot;ffill&quot;: vax_daily.ffill(),
+    &quot;interpolate&quot;: vax_daily.interpolate(method=&quot;time&quot;),
+})
+first_gap = vax_daily[vax_daily.isna()].index[0]
+compare.loc[first_gap - pd.Timedelta(days=2): first_gap + pd.Timedelta(days=4)].round(0)
+</code></pre>
+<h3>Filling by group: each country separately</h3>
+<p>When you <code>ffill</code> a long table of several countries, <strong>you must group by country first</strong>; otherwise the last value of one country gets "filled" into the start of the next!</p>
+<pre><code class="language-python hljs-pending">g7 = [&quot;Canada&quot;, &quot;France&quot;, &quot;Germany&quot;, &quot;Italy&quot;, &quot;Japan&quot;, &quot;United Kingdom&quot;, &quot;United States&quot;]
+sub = covid[covid[&quot;location&quot;].isin(g7)].sort_values([&quot;location&quot;, &quot;date&quot;]).copy()
+sub[&quot;location&quot;] = sub[&quot;location&quot;].cat.remove_unused_categories()
+
+wrong = sub[&quot;people_fully_vaccinated_per_hundred&quot;].ffill()                                 # ❌ fills across countries
+right = sub.groupby(&quot;location&quot;, observed=True)[&quot;people_fully_vaccinated_per_hundred&quot;].ffill()   # ✅
+first_rows = sub.groupby(&quot;location&quot;, observed=True).head(1).index
+pd.DataFrame({&quot;location&quot;: sub.loc[first_rows, &quot;location&quot;], &quot;wrong&quot;: wrong[first_rows], &quot;right&quot;: right[first_rows]})
+</code></pre>
+<pre><code class="language-python hljs-pending">sub[&quot;fully_vax_pct&quot;] = right
+snapshot = sub[sub[&quot;date&quot;] == &quot;2021-12-31&quot;].set_index(&quot;location&quot;)[&quot;fully_vax_pct&quot;]
+snapshot.sort_values(ascending=False).round(1)
+</code></pre>
+<h2 id="s9">8. Small tricks for adding and removing data</h2>
+<pre><code class="language-python hljs-pending">ca_small = ca[[&quot;new_cases&quot;, &quot;new_deaths&quot;]].loc[&quot;2022-01-02&quot;:&quot;2022-01-30&quot;].copy()
+ca_small.insert(0, &quot;week&quot;, ca_small.index.isocalendar().week.values)     # insert a column at a given position
+ca_small = ca_small[ca_small[&quot;new_cases&quot;] &gt; 0]                           # drop the &quot;false zero&quot; rows
+ca_small[&quot;cfr_pct&quot;] = (ca_small[&quot;new_deaths&quot;] / ca_small[&quot;new_cases&quot;] * 100).round(2)
+ca_small
+</code></pre>
+<hr />
+<h2 id="s10">🧪 In-class exercises</h2>
+<h3>Exercise 1: Saving memory</h3>
+<p>Read only the five columns <code>location</code>, <code>date</code>, <code>new_cases</code>, <code>new_deaths</code> and <code>population</code>, make <code>location</code> a <code>category</code>, the numeric columns <code>float32</code>, and parse the dates as a date type, as <code>small</code>. It should take less than 15 MB of memory.</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+mb = small.memory_usage(deep=True).sum() / 1e6
+print(f&quot;{mb:.1f} MB&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert small.shape[1] == 5 and str(small[&quot;location&quot;].dtype) == &quot;category&quot; and mb &lt; 15
+assert pd.api.types.is_datetime64_any_dtype(small[&quot;date&quot;])
+print(&quot;✅ Exercise 1 passed&quot;)
+</code></pre>
+<h3>Exercise 2: Averaging in chunks</h3>
+<p>Read <code>covid.csv</code> in chunks with <code>chunksize=50_000</code> (only <code>location</code> and <code>new_cases</code>) and compute the average <code>new_cases</code> over all records for <strong>Japan</strong> (<code>Japan</code>), <code>japan_mean</code> (ignoring missing values). Requirement: don't stitch all the chunks together and compute at the end; accumulate the "sum" and the "count" chunk by chunk. Compare with the result computed directly.</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+direct = covid.loc[covid[&quot;location&quot;] == &quot;Japan&quot;, &quot;new_cases&quot;].mean()
+print(round(japan_mean, 2), round(float(direct), 2))
+assert np.isclose(japan_mean, direct, rtol=1e-4)
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: Filling gaps in the Seattle weather</h3>
+<p>Below we <strong>randomly deleted</strong> 60 days from the real Seattle weather data (simulating a weather-station failure), as <code>broken</code>.</p>
+<ol>
+<li>Use <code>asfreq("D")</code> to complete the dates, as <code>restored</code>;</li>
+<li>Fill <code>temp_max</code> with <code>ffill</code> and with <code>interpolate</code>, and compute each method's mean absolute error against the true values (<code>truth</code>), <code>mae_ffill</code> and <code>mae_interp</code> (only over the deleted days);</li>
+<li>Which method is better, and why?</li>
+</ol>
+<pre><code class="language-python hljs-pending">weather = pd.read_csv(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/seattle-weather.csv&quot;,
+                      parse_dates=[&quot;date&quot;]).set_index(&quot;date&quot;)
+truth = weather[&quot;temp_max&quot;]
+rng = np.random.default_rng(1)
+drop_days = rng.choice(truth.index[1:-1], size=60, replace=False)
+broken = weather.drop(index=drop_days)
+print(len(weather), &quot;→&quot;, len(broken))
+# TODO: write your code here
+...
+print(f&quot;ffill error {mae_ffill:.2f}°C, interpolate error {mae_interp:.2f}°C&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(restored) == len(weather) and restored[&quot;temp_max&quot;].isna().sum() == 60
+assert mae_interp &lt; mae_ffill
+print(&quot;✅ Exercise 3 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s11">📝 Homework</h2>
+<h3>Homework 1: Comparing COVID in the G7 (60 points)</h3>
+<p>Using <code>covid</code> (or the slimmed-down version from Exercise 1), look only at the G7 countries:</p>
+<ol>
+<li>Deal with the weekly-reporting problem: compute each country's <strong>weekly</strong> new cases (<code>resample("W")</code>, grouped by country), then convert to <strong>per million people</strong>;</li>
+<li><code>ffill</code> <code>people_fully_vaccinated_per_hundred</code> by country (at most 14 days in a row), and build a wide table of each country's full-vaccination rate on the last day of each month (rows: months, columns: countries);</li>
+<li>The date each country's full-vaccination rate <strong>first exceeded 50%</strong>;</li>
+<li>Save the cleaned G7 data as Parquet and compare file size and read speed with CSV;</li>
+<li>Summarize in 3–4 sentences, and explain each cleaning decision you made (why weekly, why limit=14).</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: Gaps in stock price data (40 points)</h3>
+<p>Stocks only have prices on trading days; weekends and holidays have no data. Using the real stock prices in the Vega datasets (<strong>monthly</strong> closing prices of MSFT, AMZN, IBM, GOOG and AAPL, 2000–2010):</p>
+<pre><code class="language-python hljs-pending">stocks = pd.read_csv(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/stocks.csv&quot;, parse_dates=[&quot;date&quot;])
+</code></pre>
+<ol>
+<li>Convert to a wide table (rows: dates, columns: ticker symbols). Which stocks have no data in which months, and why? (Hint: GOOG only listed in 2004.)</li>
+<li><code>resample("D")</code> the monthly data to daily and compare filling with <code>ffill</code> and with <code>interpolate</code>. Which fits the meaning of a "stock price" better?</li>
+<li>Compute each stock's monthly return (<code>pct_change</code>). Note: the gap before a stock listed <strong>should not</strong> be filled. Why?</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<hr />
+<h2 id="s12">Lesson summary</h2>
+<ul>
+<li>Large files: peek with <code>nrows</code> → <code>usecols</code> + <code>dtype</code> (<code>category</code>, <code>float32</code>) + <code>parse_dates</code>; check with <code>memory_usage(deep=True)</code>.</li>
+<li>Even larger files: <code>chunksize</code>, split then combine (for averages, accumulate sums and counts separately).</li>
+<li>Storage: Parquet is smaller, faster and keeps types.</li>
+<li>Time series: <code>reindex</code> / <code>asfreq</code> expose "invisible gaps"; watch out for "false zeros" (weekly reporting) and handle them with <code>resample</code> / <code>rolling</code>.</li>
+<li>Filling: <code>ffill</code> (states), <code>bfill</code>, <code>interpolate</code> (continuous quantities), with <code>limit</code> to avoid making things up; with several entities, <code>groupby</code> before filling.</li>
+</ul>
+<p><strong>Next lesson</strong>: Matplotlib, turning numbers into pictures.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) A column has 430,000 rows but only 200-odd distinct country names. The most memory-efficient type is: A. object &nbsp; B. str &nbsp; C. category &nbsp; D. float32</li>
+<li>(S) The correct way to compute a mean in chunks: A. average the chunk averages &nbsp; B. accumulate the total and the count separately, divide at the end &nbsp; C. use only the first chunk &nbsp; D. take the median of the chunks</li>
+<li>(T/F) Parquet files let you read only the columns you need, and are faster than CSV.</li>
+<li>(S) A cumulative vaccination count is missing a few days. The best fill method is: A. fill with 0 &nbsp; B. <code>interpolate()</code> &nbsp; C. unlimited <code>bfill()</code> &nbsp; D. drop them</li>
+<li>(C) In a long table with many countries, why do you <code>groupby("location")</code> before <code>ffill</code>?</li>
+<li>(C) Canada's case data is reported only on Sundays, with 0 on all other days. What problem does this cause, and how do you handle it?</li>
+</ol>
+<details><summary>Show answers</summary><p>1-C; 2-B; 3-T; 4-B (cumulative values grow steadily, so interpolation is closer to reality; or ffill as a conservative estimate); 5-Otherwise the last value of one country gets filled into the start of the next; 6-"Fake zeros": daily data looks like a saw blade and daily averages mislead; use <code>resample("W").sum()</code> or <code>rolling(7).mean()</code>.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L12_cleaning_missing_duplicates.html">&larr; Lesson 12</a><a href="L14_matplotlib_basics.html">Lesson 14 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

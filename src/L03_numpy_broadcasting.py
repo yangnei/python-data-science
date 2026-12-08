@@ -334,7 +334,7 @@ print("✅ 练习 4 通过")
 2. `brighter`：亮度 +60，但不能超过 255（用 `clip`）。
 3. `binary`：大于平均亮度的像素设为 255，否则 0。
 4. `small`：缩小为 32×32，每个新像素是原图对应 2×2 方块的平均值。（提示：`reshape(32, 2, 32, 2)` 再对两个轴求平均）
-5. （选做）安装好 Matplotlib 后可用 `plt.imshow(img, cmap="gray")` 看看效果——我们第 7 课会正式学画图。
+5. （选做）安装好 Matplotlib 后可用 `plt.imshow(img, cmap="gray")` 看看效果——我们第 14 课会正式学画图。
 
 # %%
 yy, xx = np.mgrid[0:64, 0:64]

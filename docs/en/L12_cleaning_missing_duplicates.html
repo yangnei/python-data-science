@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 12 · Data Cleaning I — Missing Values, Duplicates, Wrong Values and Outliers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L12_cleaning_missing_duplicates">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L12_cleaning_missing_duplicates.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" class="active" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L12_cleaning_missing_duplicates.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L12_cleaning_missing_duplicates.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 12: Data Cleaning I — Missing Values, Duplicates, Wrong Values and Outliers</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Give a dataset a systematic "check-up": missing values, duplicates, wrong types, inconsistent values, outliers;</li>
+<li>Recognize disguised missing values (<code>"N/A"</code>, <code>"-"</code>, <code>-999</code>, empty strings) and turn them all into <code>NaN</code>;</li>
+<li>Choose a strategy for missing values that fits the situation (drop, fill with a constant, fill with a statistic, fill by group) and justify it;</li>
+<li>Find and handle duplicate records (exact duplicates, duplicates on key columns);</li>
+<li>Fix types with <code>to_numeric</code> / <code>to_datetime</code>, and standardize categories with string methods;</li>
+<li>Find outliers with the IQR rule and z-scores, and tell "errors" apart from "real extreme values".</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: data check-up 15 min → missing values 35 min → duplicates 15 min → types and categories 15 min → outliers 15 min → in-class exercises 25 min</p>
+<blockquote>
+<p>An old saying: data scientists spend 80% of their time cleaning data. Cleaning isn't as simple as "making the data tidy"; every decision affects the conclusions, so <strong>you must be able to justify every step</strong>.</p>
+</blockquote>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+pd.set_option(&quot;display.max_columns&quot;, 30)
+BASE = &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/&quot;
+</code></pre>
+<h2 id="s1">0. Today's data: very realistic dirty data</h2>
+<p>We take the real penguin data and <strong>simulate</strong> a table that several researchers entered by hand and then combined, a very common situation in real projects. The code below deliberately adds several kinds of common problems (we simulated these problems, but every one of them really happens in practice):</p>
+<pre><code class="language-python hljs-pending">peng = pd.read_csv(BASE + &quot;penguins.csv&quot;)
+rng = np.random.default_rng(12)
+
+messy = peng.copy()
+messy.insert(0, &quot;record_id&quot;, np.arange(1001, 1001 + len(messy)))
+messy[&quot;observer&quot;] = rng.choice([&quot;Dr. Gorman&quot;, &quot;dr gorman&quot;, &quot;Gorman &quot;, &quot;K. Gorman&quot;, &quot;B. Smith&quot;], len(messy))
+messy[&quot;date&quot;] = pd.date_range(&quot;2007-11-01&quot;, periods=len(messy), freq=&quot;D&quot;).strftime(&quot;%Y-%m-%d&quot;)
+# Disguised missing values and data-entry errors
+messy[&quot;body_mass_g&quot;] = messy[&quot;body_mass_g&quot;].astype(object)
+messy.loc[[5, 40, 77], &quot;body_mass_g&quot;] = &quot;N/A&quot;
+messy.loc[[12, 150], &quot;body_mass_g&quot;] = -999
+messy.loc[[200], &quot;body_mass_g&quot;] = &quot;4,350&quot;
+messy.loc[[30], &quot;flipper_length_mm&quot;] = 2010.0          # an extra 0 typed
+messy.loc[[60, 61], &quot;island&quot;] = [&quot;biscoe&quot;, &quot;Torgersen &quot;]
+messy.loc[[90], &quot;sex&quot;] = &quot;.&quot;
+messy.loc[[100, 101, 102], &quot;date&quot;] = [&quot;2008/01/15&quot;, &quot;15-01-2008&quot;, &quot;unknown&quot;]
+# Duplicate records: the same record entered twice
+messy = pd.concat([messy, messy.iloc[[3, 50, 51]]], ignore_index=True)
+messy.to_csv(&quot;penguins_messy.csv&quot;, index=False)
+print(messy.shape)
+</code></pre>
+<p>From here on, pretend you've just received <code>penguins_messy.csv</code> and don't know what's wrong with it.</p>
+<h2 id="s2">1. Data check-up checklist</h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shape, types</td>
+<td><code>shape</code>, <code>dtypes</code>, <code>info()</code></td>
+</tr>
+<tr>
+<td>Missing values</td>
+<td><code>isna().sum()</code>, <code>isna().mean()</code></td>
+</tr>
+<tr>
+<td>Duplicates</td>
+<td><code>duplicated().sum()</code>, on key columns <code>duplicated(subset=...)</code></td>
+</tr>
+<tr>
+<td>Category values</td>
+<td><code>value_counts(dropna=False)</code>, <code>unique()</code></td>
+</tr>
+<tr>
+<td>Numeric ranges</td>
+<td><code>describe()</code>, <code>min/max</code>, quantiles</td>
+</tr>
+<tr>
+<td>Wrong types</td>
+<td>A numeric column stored as <code>object</code>? A date column stored as strings?</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">df = pd.read_csv(&quot;penguins_messy.csv&quot;)
+df.info()
+</code></pre>
+<pre><code class="language-python hljs-pending">print(df.isna().sum())
+print(&quot;\nDuplicate rows:&quot;, df.duplicated().sum())
+print(&quot;\nDuplicate record_id:&quot;, df[&quot;record_id&quot;].duplicated().sum())
+</code></pre>
+<pre><code class="language-python hljs-pending">for col in [&quot;island&quot;, &quot;sex&quot;, &quot;observer&quot;]:
+    print(df[col].value_counts(dropna=False), &quot;\n&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">df.describe()
+</code></pre>
+<p><strong>Check-up report</strong> (this is what you'd write for a colleague / your boss):</p>
+<ol>
+<li><code>body_mass_g</code> has type <code>object</code>: it mixes text (<code>N/A</code>) and numbers with commas, plus "sentinel values" such as <code>-999</code>;</li>
+<li>The maximum of <code>flipper_length_mm</code> is 2010; a penguin's flipper can't be 2 metres long, so it's a data-entry error;</li>
+<li><code>island</code> has inconsistent capitalization and spaces; <code>sex</code> has a <code>"."</code>; <code>observer</code> spells the same person several ways;</li>
+<li>There are exact duplicate rows;</li>
+<li>The <code>date</code> column has different date formats, plus <code>"unknown"</code>.</li>
+</ol>
+<h2 id="s3">2. Disguised missing values</h2>
+<p>It's best to deal with them <strong>when reading</strong>: the <code>na_values</code> parameter tells pandas which values count as missing.</p>
+<pre><code class="language-python hljs-pending">df = pd.read_csv(&quot;penguins_messy.csv&quot;, na_values=[&quot;N/A&quot;, &quot;.&quot;, &quot;unknown&quot;, -999, &quot;-999&quot;])
+print(df[&quot;body_mass_g&quot;].isna().sum(), df[&quot;sex&quot;].isna().sum(), df[&quot;date&quot;].isna().sum())
+print(df[&quot;body_mass_g&quot;].dtype)        # still object, because of &quot;4,350&quot;
+</code></pre>
+<h3>Fixing numeric types: <code>pd.to_numeric</code></h3>
+<ul>
+<li><code>errors="coerce"</code>: anything that can't be converted becomes NaN (<strong>look at which values fail first; don't coerce blindly</strong>)</li>
+</ul>
+<pre><code class="language-python hljs-pending">mass_raw = df[&quot;body_mass_g&quot;]
+mass_num = pd.to_numeric(mass_raw, errors=&quot;coerce&quot;)
+print(&quot;Original values that failed to convert:&quot;, mass_raw[mass_num.isna() &amp; mass_raw.notna()].tolist())
+
+df[&quot;body_mass_g&quot;] = pd.to_numeric(mass_raw.str.replace(&quot;,&quot;, &quot;&quot;, regex=False) if mass_raw.dtype == object else mass_raw,
+                                  errors=&quot;coerce&quot;)
+print(df[&quot;body_mass_g&quot;].dtype, df[&quot;body_mass_g&quot;].isna().sum())
+</code></pre>
+<h2 id="s4">3. Missing values: understand first, then handle</h2>
+<h3>3.1 How many are missing, where, and are they "missing together"?</h3>
+<pre><code class="language-python hljs-pending">print((df.isna().mean() * 100).round(1).sort_values(ascending=False))
+
+# Missingness patterns: which rows are missing several columns at once?
+print(df.isna().sum(axis=1).value_counts().sort_index())
+df[df.isna().sum(axis=1) &gt;= 4]
+</code></pre>
+<p>A few rows are missing almost every measurement (some of them are also duplicate entries); most likely nothing was measured that day. <strong>Dropping</strong> such rows is reasonable.</p>
+<h3>3.2 Strategies</h3>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Code</th>
+<th>When to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Drop rows</td>
+<td><code>dropna()</code>, <code>dropna(subset=[...])</code>, <code>dropna(thresh=n)</code></td>
+<td>Very few missing; or the whole row is useless</td>
+</tr>
+<tr>
+<td>Drop columns</td>
+<td><code>drop(columns=...)</code></td>
+<td>A column is mostly missing and not important</td>
+</tr>
+<tr>
+<td>Fill with a constant</td>
+<td><code>fillna(0)</code>, <code>fillna("Unknown")</code></td>
+<td>Missing has a clear meaning (e.g. "didn't buy" = 0)</td>
+</tr>
+<tr>
+<td>Fill with a statistic</td>
+<td><code>fillna(df[col].median())</code></td>
+<td>Numeric column, missing at random and not much</td>
+</tr>
+<tr>
+<td>Fill by group</td>
+<td><code>groupby(...).transform("median")</code></td>
+<td>When groups differ a lot (more accurate)</td>
+</tr>
+<tr>
+<td>Keep and flag</td>
+<td>Add a <code>col_missing</code> column</td>
+<td>Missingness itself may carry information</td>
+</tr>
+<tr>
+<td>Time-series filling</td>
+<td><code>ffill</code>, <code>interpolate</code></td>
+<td>Lesson 13</td>
+</tr>
+</tbody>
+</table>
+<p><strong>There is no universal method</strong>. The key question: "why is it missing?" If missingness is related to the outcome (for example, sicker patients are less likely to come back for follow-up), filling in carelessly introduces bias.</p>
+<pre><code class="language-python hljs-pending">clean = df.dropna(thresh=len(df.columns) - 3).copy()       # need at least (number of columns - 3) non-null values
+print(len(df), &quot;→&quot;, len(clean))
+
+# Compare methods: overall median vs median by species + sex
+overall = clean[&quot;body_mass_g&quot;].fillna(clean[&quot;body_mass_g&quot;].median())
+by_group = clean[&quot;body_mass_g&quot;].fillna(clean.groupby(&quot;species&quot;)[&quot;body_mass_g&quot;].transform(&quot;median&quot;))
+missing_rows = clean[&quot;body_mass_g&quot;].isna()
+pd.DataFrame({&quot;species&quot;: clean.loc[missing_rows, &quot;species&quot;],
+              &quot;filled with overall median&quot;: overall[missing_rows],
+              &quot;filled with species median&quot;: by_group[missing_rows]})
+</code></pre>
+<p>Gentoo penguins are more than 1 kg heavier than the other two species, so filling with the overall median systematically underestimates them; <strong>filling by group</strong> makes more sense.</p>
+<pre><code class="language-python hljs-pending">clean[&quot;mass_imputed&quot;] = clean[&quot;body_mass_g&quot;].isna()           # flag first, then fill
+clean[&quot;body_mass_g&quot;] = by_group
+clean[&quot;sex&quot;] = clean[&quot;sex&quot;].fillna(&quot;Unknown&quot;)
+print(clean[[&quot;body_mass_g&quot;, &quot;sex&quot;]].isna().sum())
+</code></pre>
+<h2 id="s5">4. Duplicates</h2>
+<ul>
+<li><code>df.duplicated()</code>: exact duplicate rows (by default the first occurrence isn't counted as a duplicate)</li>
+<li><code>df.duplicated(subset=["key"], keep=False)</code>: judge by key columns; <code>keep=False</code> flags every copy</li>
+<li><code>df.drop_duplicates(subset=..., keep="first"/"last")</code></li>
+</ul>
+<p><strong>Agree on the rule with the business side</strong>: two records with identical fields may be a double entry, or it may really have happened twice (the same person buying two identical coffees in one day).</p>
+<pre><code class="language-python hljs-pending">dups = clean[clean.duplicated(subset=[&quot;record_id&quot;], keep=False)].sort_values(&quot;record_id&quot;)
+dups[[&quot;record_id&quot;, &quot;species&quot;, &quot;island&quot;, &quot;body_mass_g&quot;, &quot;observer&quot;]]
+</code></pre>
+<pre><code class="language-python hljs-pending">before = len(clean)
+clean = clean.drop_duplicates(subset=[&quot;record_id&quot;], keep=&quot;first&quot;)
+print(before, &quot;→&quot;, len(clean))
+</code></pre>
+<h2 id="s6">5. Standardizing categories and formats</h2>
+<pre><code class="language-python hljs-pending">clean[&quot;island&quot;] = clean[&quot;island&quot;].str.strip().str.title()
+print(clean[&quot;island&quot;].value_counts())
+
+# Observer names: normalize first, then unify with a mapping table
+obs = clean[&quot;observer&quot;].str.strip().str.lower().str.replace(&quot;.&quot;, &quot;&quot;, regex=False)
+print(obs.value_counts())
+clean[&quot;observer&quot;] = obs.replace({&quot;dr gorman&quot;: &quot;K. Gorman&quot;, &quot;gorman&quot;: &quot;K. Gorman&quot;, &quot;k gorman&quot;: &quot;K. Gorman&quot;, &quot;b smith&quot;: &quot;B. Smith&quot;})
+print(clean[&quot;observer&quot;].value_counts())
+</code></pre>
+<pre><code class="language-python hljs-pending"># Mixed-format dates: format=&quot;mixed&quot; lets pandas infer each one separately (pandas 2.0+)
+# ⚠️ Don't casually add dayfirst=True: it would also read &quot;2007-11-01&quot; day-first, as January 11!
+# In &quot;15-01-2008&quot;, 15 can't be a month, so pandas works out January 15 by itself
+clean[&quot;date&quot;] = pd.to_datetime(clean[&quot;date&quot;], format=&quot;mixed&quot;, errors=&quot;coerce&quot;)
+print(clean[&quot;date&quot;].isna().sum(), clean[&quot;date&quot;].min(), clean[&quot;date&quot;].max())
+</code></pre>
+<h2 id="s7">6. Outliers</h2>
+<h3>Common ways to identify them</h3>
+<ul>
+<li><strong>Business rules</strong>: a penguin's flipper can't be longer than 300 mm; an age can't be negative</li>
+<li><strong>IQR rule</strong>: below Q1 − 1.5×IQR or above Q3 + 1.5×IQR (outside the "whiskers" of a box plot)</li>
+<li><strong>z-score</strong>: more than 3 standard deviations from the mean</li>
+</ul>
+<h3>How to handle them</h3>
+<ul>
+<li>Clearly an <strong>error</strong> → fix it (if you know the right value) or set it to NaN</li>
+<li>A <strong>real extreme value</strong> → keep it! (a billionaire's income, a huge order) Consider a log transform or analyzing it separately</li>
+<li>Not sure → flag it, and compare two versions of the analysis, "included" and "excluded"</li>
+</ul>
+<pre><code class="language-python hljs-pending">def iqr_bounds(s, k=1.5):
+    q1, q3 = s.quantile([0.25, 0.75])
+    iqr = q3 - q1
+    return q1 - k * iqr, q3 + k * iqr
+
+lo, hi = iqr_bounds(clean[&quot;flipper_length_mm&quot;])
+print(f&quot;IQR range: [{lo:.1f}, {hi:.1f}]&quot;)
+clean.loc[~clean[&quot;flipper_length_mm&quot;].between(lo, hi) &amp; clean[&quot;flipper_length_mm&quot;].notna(),
+          [&quot;record_id&quot;, &quot;species&quot;, &quot;flipper_length_mm&quot;]]
+</code></pre>
+<pre><code class="language-python hljs-pending"># 2010 is most likely 201.0 with an extra 0. If you know the pattern you can fix it, but write it down
+clean.loc[clean[&quot;flipper_length_mm&quot;] &gt; 1000, &quot;flipper_length_mm&quot;] /= 10
+clean[&quot;flipper_length_mm&quot;].describe()
+</code></pre>
+<h3>Real example: suspicious trips in the taxi data</h3>
+<pre><code class="language-python hljs-pending">taxis = pd.read_csv(BASE + &quot;taxis.csv&quot;, parse_dates=[&quot;pickup&quot;, &quot;dropoff&quot;])
+taxis[&quot;duration_min&quot;] = (taxis[&quot;dropoff&quot;] - taxis[&quot;pickup&quot;]).dt.total_seconds() / 60
+taxis[&quot;mph&quot;] = taxis[&quot;distance&quot;] / (taxis[&quot;duration_min&quot;] / 60)
+
+checks = {
+    &quot;distance is 0&quot;: taxis[&quot;distance&quot;] == 0,
+    &quot;duration &lt; 1 min&quot;: taxis[&quot;duration_min&quot;] &lt; 1,
+    &quot;duration &gt; 3 hours&quot;: taxis[&quot;duration_min&quot;] &gt; 180,
+    &quot;speed &gt; 60 mph (unlikely in a city)&quot;: taxis[&quot;mph&quot;] &gt; 60,
+    &quot;total &lt; fare&quot;: taxis[&quot;total&quot;] &lt; taxis[&quot;fare&quot;],
+}
+for name, mask in checks.items():
+    print(f&quot;{name:&lt;36} {mask.sum():&gt;4} trips&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">taxis[checks[&quot;speed &gt; 60 mph (unlikely in a city)&quot;]][[&quot;pickup&quot;, &quot;dropoff&quot;, &quot;distance&quot;, &quot;duration_min&quot;, &quot;mph&quot;, &quot;fare&quot;]].head()
+</code></pre>
+<p>These are all <strong>suspicious</strong> records: GPS drift, a meter mistake, or a genuine special case (say, a passenger who cancels right after getting in). Exclude them when analyzing "the average fare of normal trips", but say in your report how many you excluded and why.</p>
+<h2 id="s8">7. Write the cleaning process as a function</h2>
+<p>Cleaning steps should be <strong>repeatable</strong>: when new data arrives tomorrow, running the same function gives the same clean result.</p>
+<pre><code class="language-python hljs-pending">def clean_penguins(path):
+    d = pd.read_csv(path, na_values=[&quot;N/A&quot;, &quot;.&quot;, &quot;unknown&quot;, -999, &quot;-999&quot;])
+    d[&quot;body_mass_g&quot;] = pd.to_numeric(d[&quot;body_mass_g&quot;].astype(str).str.replace(&quot;,&quot;, &quot;&quot;, regex=False), errors=&quot;coerce&quot;)
+    d = d.dropna(thresh=len(d.columns) - 3).drop_duplicates(subset=[&quot;record_id&quot;])
+    d[&quot;island&quot;] = d[&quot;island&quot;].str.strip().str.title()
+    d.loc[d[&quot;flipper_length_mm&quot;] &gt; 1000, &quot;flipper_length_mm&quot;] /= 10
+    d[&quot;mass_imputed&quot;] = d[&quot;body_mass_g&quot;].isna()
+    d[&quot;body_mass_g&quot;] = d[&quot;body_mass_g&quot;].fillna(d.groupby(&quot;species&quot;)[&quot;body_mass_g&quot;].transform(&quot;median&quot;))
+    d[&quot;sex&quot;] = d[&quot;sex&quot;].fillna(&quot;Unknown&quot;)
+    d[&quot;date&quot;] = pd.to_datetime(d[&quot;date&quot;], format=&quot;mixed&quot;, errors=&quot;coerce&quot;)
+    return d.reset_index(drop=True)
+
+final = clean_penguins(&quot;penguins_messy.csv&quot;)
+print(final.shape)
+final.isna().sum()
+</code></pre>
+<hr />
+<h2 id="s9">🧪 In-class exercises</h2>
+<h3>Exercise 1: Missing values in the Titanic data</h3>
+<pre><code class="language-python hljs-pending">titanic = pd.read_csv(BASE + &quot;titanic.csv&quot;)
+</code></pre>
+<ol>
+<li>Compute the share of missing values in each column, as a Series <code>miss_pct</code> (in percent, sorted from highest to lowest);</li>
+<li><code>deck</code> is 77% missing, so drop that column; <code>embark_town</code> is missing only 2 values, so fill them with the mode (<code>mode()[0]</code>);</li>
+<li>Fill <code>age</code> with "the median by <code>class</code> and <code>sex</code>", and add an <code>age_missing</code> flag column. Store the result as <code>t</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending">titanic = pd.read_csv(BASE + &quot;titanic.csv&quot;)
+# TODO: write your code here
+...
+print(miss_pct.head(4).round(1))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert miss_pct.index[0] == &quot;deck&quot; and &quot;deck&quot; not in t.columns
+assert t[&quot;age&quot;].isna().sum() == 0 and t[&quot;age_missing&quot;].sum() == 177
+assert t[&quot;embark_town&quot;].isna().sum() == 0
+print(&quot;✅ Exercise 1 passed&quot;)
+</code></pre>
+<h3>Exercise 2: Cleaning a survey</h3>
+<p>Below is an export from an online survey (simulated data, but the problems are all common in real surveys). Clean it into <code>survey_clean</code>:</p>
+<ol>
+<li><code>age</code>: convert to numbers; set unreasonable ages (&lt; 10 or &gt; 100) to NaN;</li>
+<li><code>city</code>: strip spaces and standardize capitalization (Title Case); <code>"TO"</code> and <code>"Tor."</code> both mean Toronto;</li>
+<li><code>satisfaction</code>: only integers 1–5 are allowed; set anything else to NaN;</li>
+<li><code>email</code>: lower-case and strip spaces, de-duplicate by <code>email</code>, keeping the <strong>last</strong> submission (latest <code>submitted</code>).</li>
+</ol>
+<pre><code class="language-python hljs-pending">survey = pd.DataFrame({
+    &quot;email&quot;: [&quot;a@x.com&quot;, &quot;B@X.com &quot;, &quot;c@y.org&quot;, &quot;a@x.com&quot;, &quot;d@z.net&quot;, &quot;e@z.net&quot;],
+    &quot;submitted&quot;: pd.to_datetime([&quot;2025-03-01 10:00&quot;, &quot;2025-03-01 11:00&quot;, &quot;2025-03-02 09:00&quot;,
+                                 &quot;2025-03-03 08:00&quot;, &quot;2025-03-03 12:00&quot;, &quot;2025-03-04 15:00&quot;]),
+    &quot;age&quot;: [&quot;25&quot;, &quot;thirty&quot;, &quot;41&quot;, &quot;26&quot;, &quot;230&quot;, &quot;19&quot;],
+    &quot;city&quot;: [&quot; toronto&quot;, &quot;TO&quot;, &quot;Waterloo&quot;, &quot;Toronto&quot;, &quot;tor.&quot;, &quot;ottawa &quot;],
+    &quot;satisfaction&quot;: [5, 4, 7, 4, 3, &quot;N/A&quot;],
+})
+# TODO: write your code here
+...
+survey_clean
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(survey_clean) == 5
+assert survey_clean.loc[survey_clean[&quot;email&quot;] == &quot;a@x.com&quot;, &quot;age&quot;].item() == 26
+assert set(survey_clean[&quot;city&quot;]) == {&quot;Toronto&quot;, &quot;Waterloo&quot;, &quot;Ottawa&quot;}
+assert survey_clean[&quot;satisfaction&quot;].isna().sum() == 2 and survey_clean[&quot;age&quot;].isna().sum() == 2
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: Checking for outliers</h3>
+<p>Using <code>taxis</code>:</p>
+<ol>
+<li>Use the IQR rule (k=1.5) to count the outliers in <code>fare</code>, <code>n_fare_outliers</code>;</li>
+<li>Use z-scores (|z| &gt; 3) to count the outliers in <code>tip</code>, <code>n_tip_outliers</code>;</li>
+<li>Build <code>taxis_ok</code>: exclude trips with distance 0, a duration outside 1–180 minutes, or a speed &gt; 60 mph. Compare the average <code>fare</code> before and after.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(n_fare_outliers, n_tip_outliers, len(taxis), &quot;→&quot;, len(taxis_ok))
+print(taxis[&quot;fare&quot;].mean().round(2), &quot;→&quot;, taxis_ok[&quot;fare&quot;].mean().round(2))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert n_fare_outliers &gt; 0 and n_tip_outliers &gt; 0
+assert len(taxis_ok) &lt; len(taxis) and (taxis_ok[&quot;mph&quot;] &lt;= 60).all()
+print(&quot;✅ Exercise 3 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s10">📝 Homework</h2>
+<h3>Homework 1: A cleaning report for the fuel-economy data (50 points)</h3>
+<p>The <strong>raw version</strong> of the UCI fuel-economy data differs from the cleaned version in Seaborn: the raw file is space-separated, has no header, and writes missing horsepower as <code>?</code>.</p>
+<pre><code class="language-python hljs-pending">URL = &quot;https://archive.ics.uci.edu/ml/machine-learning-databases/auto-mpg/auto-mpg.data&quot;
+cols = [&quot;mpg&quot;, &quot;cylinders&quot;, &quot;displacement&quot;, &quot;horsepower&quot;, &quot;weight&quot;, &quot;acceleration&quot;, &quot;model_year&quot;, &quot;origin&quot;, &quot;car_name&quot;]
+</code></pre>
+<ol>
+<li>Read it correctly with <code>read_csv</code> (hint: <code>sep=r"\s+"</code>, <code>header=None</code>, <code>names=cols</code>, <code>na_values="?"</code>). If the UCI site is temporarily unreachable, use <code>BASE + "mpg.csv"</code> instead and explain the differences;</li>
+<li>Write a <strong>check-up report</strong> (Markdown): missing values, duplicates, types, outliers (e.g. check every numeric column with the IQR rule);</li>
+<li><code>origin</code> is coded 1/2/3; map it to usa/europe/japan; fix brand misspellings in <code>car_name</code> (see Lesson 8);</li>
+<li>Missing <code>horsepower</code>: compare how "drop", "overall median" and "median by number of cylinders" affect the "average horsepower";</li>
+<li>Write the cleaning process as a function <code>clean_auto_mpg(url)</code> that returns a clean DataFrame.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: Your data, your cleaning (50 points)</h3>
+<p>Keep using the dataset you found yourself in Lesson 7, Homework 2:</p>
+<ol>
+<li>Give it a complete "check-up" and list every problem you find;</li>
+<li>For each problem, give a treatment <strong>and a reason</strong> (as a table: problem / rows affected / treatment / reason);</li>
+<li>Wrap the cleaning process in a function that outputs clean data and saves it as a CSV;</li>
+<li>Compare how a key measure (such as a mean, or the row count) changes before and after cleaning.</li>
+</ol>
+<hr />
+<h2 id="s11">Lesson summary</h2>
+<ul>
+<li>Do the check-up and write the report first, then clean; be able to justify every decision.</li>
+<li>Disguised missing values: use <code>na_values</code> when reading; strip commas and units from numbers before <code>to_numeric</code>.</li>
+<li>Missing values: drop / fill with a constant / fill with a statistic / <strong>fill by group</strong> / flag; first ask "why is it missing?".</li>
+<li>Duplicates: <code>duplicated(subset=..., keep=...)</code>; agree on the rule with the business side.</li>
+<li>Standardizing categories: <code>strip</code>, <code>lower/title</code>, mapping tables; dates: <code>to_datetime(format="mixed")</code>.</li>
+<li>Outliers: business rules, IQR, z-score; tell "errors" from "real extreme values".</li>
+<li>Write cleaning as a function: repeatable and checkable.</li>
+</ul>
+<p><strong>Next lesson</strong>: Data cleaning II — techniques for reading large datasets, and filling gaps in time series (forward fill, interpolation).</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) When <code>pd.to_numeric(s, errors="coerce")</code> meets a value it can't convert, it: A. raises an error &nbsp; B. turns it into 0 &nbsp; C. turns it into NaN &nbsp; D. leaves it as is</li>
+<li>(S) A column is 77% missing and not important. The most sensible move is: A. fill with the mean &nbsp; B. drop the column &nbsp; C. drop every row with a missing value &nbsp; D. fill with 0</li>
+<li>(T/F) All outliers should be removed.</li>
+<li>(S) Deduplicate by email and keep the latest submission: A. <code>drop_duplicates("email")</code> &nbsp; B. <code>sort_values("submitted").drop_duplicates("email", keep="last")</code> &nbsp; C. <code>duplicated("email")</code> &nbsp; D. <code>groupby("email").first()</code></li>
+<li>(C) Write the formulas for the lower and upper bounds of the IQR outlier rule.</li>
+<li>(C) Why is filling penguin body mass with "the median per species" better than the overall median?</li>
+</ol>
+<details><summary>Show answers</summary><p>1-C; 2-B; 3-F (tell errors apart from genuine extreme values); 4-B; 5-lower bound Q1 − 1.5×IQR, upper bound Q3 + 1.5×IQR, IQR = Q3 − Q1; 6-Body mass differs a lot between species; the overall median would systematically underestimate the heavy species and overestimate the light ones.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L11_pandas_merge_concat.html">&larr; Lesson 11</a><a href="L13_cleaning_large_timeseries.html">Lesson 13 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

@@ -37,3 +37,13 @@
   .toc-sub,.toc-data,.toc-more{margin-left:0}
   .toc-more ol{columns:1}
 }
+
+/* language toggle as a nav link */
+.nav-links a.lang-toggle{border:1px solid var(--line);border-radius:6px;color:var(--ink-soft);font-size:.78rem;padding:5px 9px;margin-left:2px}
+.nav-links a.lang-toggle:hover{border-color:var(--gold);color:var(--ink);background:var(--surface-2)}
+/* brand row: language + theme toggles on the right, section links on their own row */
+.nav-tools{margin-left:auto;display:flex;gap:4px;align-items:center}
+.nav-tools a.lang-toggle{font-family:var(--font-mono);border:1px solid var(--line);border-radius:6px;color:var(--ink-soft);
+  font-size:.78rem;padding:5px 9px;text-decoration:none;line-height:1}
+.nav-tools a.lang-toggle:hover{border-color:var(--gold);color:var(--ink);background:var(--surface-2)}
+.nav-inner .nav-links{flex-basis:100%;margin-left:0}

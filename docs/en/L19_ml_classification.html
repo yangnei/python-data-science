@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 19 · Intro to Machine Learning II — Classification, Model Evaluation and Clustering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L19_ml_classification">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L19_ml_classification.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" class="active" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L19_ml_classification.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L19_ml_classification.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 19: Intro to Machine Learning II — Classification, Model Evaluation and Clustering</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Solve classification problems with logistic regression, decision trees and random forests, and understand "predicted probabilities" and "thresholds";</li>
+<li>Read a confusion matrix, compute and explain accuracy, precision, recall, F1 and ROC-AUC, and know when accuracy is misleading;</li>
+<li>Chain missing-value imputation, encoding and a model with <code>Pipeline</code>, and tune it with <code>GridSearchCV</code>;</li>
+<li>Choose a classification threshold based on business costs;</li>
+<li>Cluster without labels using K-Means, choosing the number of clusters with the silhouette score and the "elbow method";</li>
+<li>Save a trained model and turn it into a callable function.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: a first classifier 20 min → evaluation metrics 30 min → tuning and thresholds 20 min → clustering 20 min → in-class exercises 30 min</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+# -- Font setup: lets charts show CJK text too (run once; English labels work without it) --
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # render minus signs correctly
+import seaborn as sns
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+
+from sklearn.model_selection import train_test_split, cross_val_score, GridSearchCV, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.dummy import DummyClassifier
+from sklearn.metrics import (accuracy_score, precision_score, recall_score, f1_score, roc_auc_score,
+                             confusion_matrix, ConfusionMatrixDisplay, RocCurveDisplay, classification_report)
+</code></pre>
+<h2 id="s1">1. A classification problem: who survived the Titanic?</h2>
+<p>We have analyzed this data from many angles in Lessons 7–17. Now a different question: <strong>given a passenger's details, can a model predict whether they survived?</strong></p>
+<pre><code class="language-python hljs-pending">titanic = sns.load_dataset(&quot;titanic&quot;)
+num_cols = [&quot;age&quot;, &quot;fare&quot;, &quot;sibsp&quot;, &quot;parch&quot;]
+cat_cols = [&quot;pclass&quot;, &quot;sex&quot;, &quot;embarked&quot;, &quot;who&quot;, &quot;alone&quot;]
+X = titanic[num_cols + cat_cols]
+y = titanic[&quot;survived&quot;]
+print(y.value_counts(normalize=True).round(3))
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+print(X_train.shape, X_test.shape)
+</code></pre>
+<p><code>stratify=y</code>: keeps the share of "survived / died" in the training and test sets the same as in the original data (stratified sampling); recommended for classification problems.</p>
+<h3>The preprocessing pipeline: imputation + encoding</h3>
+<p>In Lesson 12 we filled in missing <code>age</code> values by hand. In machine learning, <strong>imputation belongs inside the Pipeline too</strong>, so the median used for filling is computed from the training set only, avoiding data leakage.</p>
+<pre><code class="language-python hljs-pending">preprocess = ColumnTransformer([
+    (&quot;num&quot;, make_pipeline(SimpleImputer(strategy=&quot;median&quot;), StandardScaler()), num_cols),
+    (&quot;cat&quot;, make_pipeline(SimpleImputer(strategy=&quot;most_frequent&quot;),
+                          OneHotEncoder(handle_unknown=&quot;ignore&quot;)), cat_cols),
+])
+
+logreg = Pipeline([(&quot;prep&quot;, preprocess), (&quot;model&quot;, LogisticRegression(max_iter=1000))])
+logreg.fit(X_train, y_train)
+
+pred = logreg.predict(X_test)
+proba = logreg.predict_proba(X_test)[:, 1]          # predicted probability of &quot;survived&quot;
+pd.DataFrame({&quot;actual&quot;: y_test.values[:8], &quot;predicted&quot;: pred[:8], &quot;p_survive&quot;: proba[:8].round(3)})
+</code></pre>
+<p>Despite its name, <strong>logistic regression</strong> is a classification model: it outputs a <strong>probability</strong> between 0 and 1, and by default a probability ≥ 0.5 is classed as 1.</p>
+<h2 id="s2">2. Evaluating classification models</h2>
+<h3>2.1 Start with a baseline</h3>
+<pre><code class="language-python hljs-pending">dummy = DummyClassifier(strategy=&quot;most_frequent&quot;).fit(X_train, y_train)
+print(&quot;Baseline (always guess 'died') accuracy:&quot;, round(accuracy_score(y_test, dummy.predict(X_test)), 3))
+print(&quot;Logistic regression accuracy:           &quot;, round(accuracy_score(y_test, pred), 3))
+</code></pre>
+<p>"Always guess died" already gets 62% accuracy! So <strong>accuracy must be compared with a baseline</strong>.</p>
+<h3>2.2 The confusion matrix</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Predicted: died (0)</th>
+<th>Predicted: survived (1)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Actual: died (0)</strong></td>
+<td>TN true negative ✔</td>
+<td>FP false positive (false alarm)</td>
+</tr>
+<tr>
+<td><strong>Actual: survived (1)</strong></td>
+<td>FN false negative (miss)</td>
+<td>TP true positive ✔</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(5, 4))
+ConfusionMatrixDisplay.from_predictions(y_test, pred, display_labels=[&quot;Died&quot;, &quot;Survived&quot;], cmap=&quot;Blues&quot;, ax=ax)
+ax.set(xlabel=&quot;Predicted&quot;, ylabel=&quot;Actual&quot;, title=&quot;Confusion matrix of the logistic regression&quot;)
+plt.show()
+</code></pre>
+<h3>2.3 Precision, recall, F1</h3>
+<ul>
+<li><strong>Accuracy</strong> = (TP + TN) / all: how many guesses were right overall</li>
+<li><strong>Precision</strong> = TP / (TP + FP): <strong>of those predicted 1, how many really are 1</strong> (how accurate the "alarms" are)</li>
+<li><strong>Recall</strong> = TP / (TP + FN): <strong>of those that really are 1, how many were found</strong> (how many "slip through the net")</li>
+<li><strong>F1</strong> = the harmonic mean of precision and recall</li>
+</ul>
+<p><strong>Which matters more depends on the business</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Bigger worry</th>
+<th>Focus on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cancer screening</td>
+<td>Missing a case (FN)</td>
+<td>Recall</td>
+</tr>
+<tr>
+<td>Spam filtering</td>
+<td>Flagging a normal email as spam (FP)</td>
+<td>Precision</td>
+</tr>
+<tr>
+<td>Credit card fraud detection</td>
+<td>Both, and fraud is rare</td>
+<td>F1, AUC</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">print(classification_report(y_test, pred, target_names=[&quot;Died&quot;, &quot;Survived&quot;], digits=3))
+</code></pre>
+<h3>2.4 Accuracy can lie: imbalanced data</h3>
+<p><strong>A real scenario</strong>: credit card fraud is only 0.1% of transactions. A model that "always predicts no fraud" is 99.9% accurate but catches no fraud at all; its recall is 0.</p>
+<pre><code class="language-python hljs-pending">rng = np.random.default_rng(0)
+y_fraud = (rng.random(10_000) &lt; 0.01).astype(int)          # 1% are fraud
+always_no = np.zeros_like(y_fraud)
+print(&quot;Accuracy:&quot;, accuracy_score(y_fraud, always_no), &quot; recall:&quot;, recall_score(y_fraud, always_no))
+</code></pre>
+<h3>2.5 The ROC curve and AUC</h3>
+<p>Move the threshold from 1 down to 0, record the "true positive rate (recall)" and the "false positive rate" at each threshold, and plot them: that's the ROC curve. <strong>AUC</strong> (area under the curve) measures how well the model "ranks positives ahead of negatives": 0.5 = random guessing, 1 = perfect. AUC doesn't depend on the choice of threshold.</p>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(6, 5))
+RocCurveDisplay.from_predictions(y_test, proba, name=&quot;Logistic regression&quot;, ax=ax)
+ax.plot([0, 1], [0, 1], &quot;k--&quot;, label=&quot;Random guess (AUC = 0.5)&quot;)
+ax.set(title=&quot;ROC curve&quot;, xlabel=&quot;False positive rate&quot;, ylabel=&quot;True positive rate (recall)&quot;)
+ax.legend()
+plt.show()
+print(&quot;AUC =&quot;, round(roc_auc_score(y_test, proba), 3))
+</code></pre>
+<h2 id="s3">3. More models: decision trees and random forests</h2>
+<h3>3.1 Decision trees: the easiest model to explain</h3>
+<pre><code class="language-python hljs-pending">tree = Pipeline([(&quot;prep&quot;, preprocess), (&quot;model&quot;, DecisionTreeClassifier(max_depth=3, random_state=0))])
+tree.fit(X_train, y_train)
+names = tree.named_steps[&quot;prep&quot;].get_feature_names_out()
+
+fig, ax = plt.subplots(figsize=(18, 7))
+plot_tree(tree.named_steps[&quot;model&quot;], feature_names=names, class_names=[&quot;Died&quot;, &quot;Survived&quot;],
+          filled=True, rounded=True, fontsize=9, ax=ax)
+plt.show()
+</code></pre>
+<p>Reading the tree: from the top down, each node is a "yes/no" question. The first question is almost always "is this an adult man?", exactly matching our EDA conclusions.</p>
+<h3>3.2 Comparing several models with cross-validation</h3>
+<pre><code class="language-python hljs-pending">cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+models = {
+    &quot;Baseline&quot;: DummyClassifier(strategy=&quot;most_frequent&quot;),
+    &quot;Logistic regression&quot;: LogisticRegression(max_iter=1000),
+    &quot;Decision tree (depth 3)&quot;: DecisionTreeClassifier(max_depth=3, random_state=0),
+    &quot;Decision tree (unlimited depth)&quot;: DecisionTreeClassifier(random_state=0),
+    &quot;Random forest&quot;: RandomForestClassifier(n_estimators=300, random_state=0, n_jobs=-1),
+}
+rows = []
+for name, est in models.items():
+    pipe = Pipeline([(&quot;prep&quot;, preprocess), (&quot;model&quot;, est)])
+    acc = cross_val_score(pipe, X_train, y_train, cv=cv, scoring=&quot;accuracy&quot;)
+    auc = cross_val_score(pipe, X_train, y_train, cv=cv, scoring=&quot;roc_auc&quot;)
+    rows.append({&quot;model&quot;: name, &quot;accuracy&quot;: acc.mean(), &quot;AUC&quot;: auc.mean()})
+pd.DataFrame(rows).round(3)
+</code></pre>
+<h2 id="s4">4. Tuning: <code>GridSearchCV</code></h2>
+<p>Models have many "hyperparameters" (such as tree depth or the number of trees in a forest) that we set ourselves. <code>GridSearchCV</code> tries every combination automatically and picks the best with cross-validation.</p>
+<pre><code class="language-python hljs-pending">rf_pipe = Pipeline([(&quot;prep&quot;, preprocess), (&quot;model&quot;, RandomForestClassifier(random_state=0, n_jobs=-1))])
+param_grid = {
+    &quot;model__n_estimators&quot;: [100, 300],
+    &quot;model__max_depth&quot;: [3, 5, 8, None],
+    &quot;model__min_samples_leaf&quot;: [1, 3, 5],
+}
+search = GridSearchCV(rf_pipe, param_grid, cv=cv, scoring=&quot;roc_auc&quot;, n_jobs=-1)
+search.fit(X_train, y_train)
+print(&quot;Best parameters:&quot;, search.best_params_)
+print(&quot;Cross-validated AUC:&quot;, round(search.best_score_, 3))
+
+best = search.best_estimator_
+best_proba = best.predict_proba(X_test)[:, 1]
+print(&quot;Test AUC:&quot;, round(roc_auc_score(y_test, best_proba), 3),
+      &quot; test accuracy:&quot;, round(accuracy_score(y_test, best.predict(X_test)), 3))
+</code></pre>
+<h2 id="s5">5. Choosing a threshold: bringing in business costs</h2>
+<p>The default threshold of 0.5 isn't necessarily best. <strong>A real example</strong>: suppose you're a bank and the model predicts "will the customer default?":</p>
+<ul>
+<li>Missing a customer who will default (FN): a loss of $5,000</li>
+<li>Rejecting a customer who wouldn't default (FP): the lost profit of one deal, $500</li>
+</ul>
+<p>Here it's better to reject a few more people, so the threshold should be <strong>lowered</strong>. Below we demonstrate the method with the Titanic model (imagine "survived" means "defaulted"):</p>
+<pre><code class="language-python hljs-pending">thresholds = np.linspace(0.05, 0.95, 19)
+cost_fn, cost_fp = 5000, 500
+rows = []
+for t in thresholds:
+    p = (best_proba &gt;= t).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_test, p).ravel()
+    rows.append({&quot;threshold&quot;: t, &quot;precision&quot;: precision_score(y_test, p, zero_division=0),
+                 &quot;recall&quot;: recall_score(y_test, p), &quot;total_cost&quot;: fn * cost_fn + fp * cost_fp})
+th = pd.DataFrame(rows)
+best_t = th.loc[th[&quot;total_cost&quot;].idxmin(), &quot;threshold&quot;]
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 4.5))
+axes[0].plot(th[&quot;threshold&quot;], th[&quot;precision&quot;], label=&quot;Precision&quot;)
+axes[0].plot(th[&quot;threshold&quot;], th[&quot;recall&quot;], label=&quot;Recall&quot;)
+axes[0].set(xlabel=&quot;Threshold&quot;, title=&quot;Higher threshold: precision ↑ recall ↓&quot;); axes[0].legend()
+axes[1].plot(th[&quot;threshold&quot;], th[&quot;total_cost&quot;] / 1000, marker=&quot;o&quot;)
+axes[1].axvline(best_t, color=&quot;red&quot;, linestyle=&quot;--&quot;)
+axes[1].set(xlabel=&quot;Threshold&quot;, ylabel=&quot;Total cost ($ thousands)&quot;, title=f&quot;By cost, the best threshold is about {best_t:.2f}&quot;)
+plt.show()
+</code></pre>
+<h2 id="s6">6. Unsupervised learning: K-Means clustering</h2>
+<p>When there is <strong>no answer</strong>, you can let the algorithm split the data into "clusters" by itself.</p>
+<p><strong>A real scenario</strong>: a marketing team wants to split customers into a few groups for targeted offers. Here we demonstrate with the penguin data (pretending we don't know the species, to see whether the algorithm "discovers" the three species by itself).</p>
+<p>K-Means steps: place K centres at random → assign each point to the nearest centre → move each centre to the mean of its points → repeat until stable.</p>
+<p>⚠️ K-Means groups by <strong>distance</strong>, so features must be <strong>standardized</strong> first; otherwise features with large numbers (body mass, thousands of grams) swamp features with small numbers (bill depth, a dozen-odd millimetres).</p>
+<pre><code class="language-python hljs-pending">from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+
+peng = sns.load_dataset(&quot;penguins&quot;).dropna()
+features = [&quot;bill_length_mm&quot;, &quot;bill_depth_mm&quot;, &quot;flipper_length_mm&quot;, &quot;body_mass_g&quot;]
+Xp = StandardScaler().fit_transform(peng[features])
+
+inertia, sil = [], []
+ks = range(2, 9)
+for k in ks:
+    km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(Xp)
+    inertia.append(km.inertia_)
+    sil.append(silhouette_score(Xp, km.labels_))
+
+fig, axes = plt.subplots(1, 2, figsize=(13, 4))
+axes[0].plot(ks, inertia, marker=&quot;o&quot;); axes[0].set(xlabel=&quot;Number of clusters K&quot;, ylabel=&quot;Within-cluster sum of squares&quot;, title=&quot;Elbow method: look for the 'bend'&quot;)
+axes[1].plot(ks, sil, marker=&quot;o&quot;, color=&quot;tab:green&quot;); axes[1].set(xlabel=&quot;Number of clusters K&quot;, ylabel=&quot;Silhouette score&quot;, title=&quot;Silhouette score: higher is better&quot;)
+plt.show()
+</code></pre>
+<p>Neither metric gives an "obvious answer": the silhouette score is highest at K=2 (Gentoo vs the rest), and the elbow is roughly at K=3. <strong>Choosing K takes business knowledge as well as metrics</strong>: here we know there are 3 species, so we pick 3. For customer segmentation, people often pick a number that is "easy to explain and act on" (say 4–6 groups).</p>
+<pre><code class="language-python hljs-pending">km3 = KMeans(n_clusters=3, n_init=10, random_state=0).fit(Xp)
+peng[&quot;cluster&quot;] = km3.labels_
+print(pd.crosstab(peng[&quot;species&quot;], peng[&quot;cluster&quot;]))
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+sns.scatterplot(data=peng, x=&quot;flipper_length_mm&quot;, y=&quot;bill_depth_mm&quot;, hue=&quot;cluster&quot;, palette=&quot;Set2&quot;, ax=axes[0])
+axes[0].set_title(&quot;The 3 clusters K-Means found (the algorithm never saw the species labels)&quot;)
+sns.scatterplot(data=peng, x=&quot;flipper_length_mm&quot;, y=&quot;bill_depth_mm&quot;, hue=&quot;species&quot;, ax=axes[1])
+axes[1].set_title(&quot;Actual species&quot;)
+plt.show()
+</code></pre>
+<p>Knowing <strong>nothing about species</strong>, the algorithm separated Gentoo perfectly; Adelie and Chinstrap are similar in size and a good number are mixed together. With only these four measurements they are genuinely hard to tell apart (bill length helps somewhat). In customer segmentation there is no "right answer" to compare against, so you name the clusters by <strong>interpreting each cluster's characteristics</strong> (the cluster averages), e.g. "high-value, low-frequency customers".</p>
+<h2 id="s7">7. From model to application: saving and calling</h2>
+<pre><code class="language-python hljs-pending">import joblib
+joblib.dump(best, &quot;titanic_model.joblib&quot;)
+loaded = joblib.load(&quot;titanic_model.joblib&quot;)
+
+def survival_chance(age, fare, sibsp, parch, pclass, sex, embarked, who, alone):
+    row = pd.DataFrame([dict(age=age, fare=fare, sibsp=sibsp, parch=parch, pclass=pclass,
+                             sex=sex, embarked=embarked, who=who, alone=alone)])
+    return float(loaded.predict_proba(row)[0, 1])
+
+print(f&quot;First-class woman aged 30, travelling alone: {survival_chance(30, 80, 0, 0, 1, 'female', 'C', 'woman', True):.0%}&quot;)
+print(f&quot;Third-class man aged 25, travelling alone: {survival_chance(25, 8, 0, 0, 3, 'male', 'S', 'man', True):.0%}&quot;)
+print(f&quot;Second-class boy aged 6, with his parents: {survival_chance(6, 30, 0, 2, 2, 'male', 'S', 'child', False):.0%}&quot;)
+</code></pre>
+<p>This is the embryo of an AI application: <strong>data → model → a function that can be called</strong>. In a real product the function would sit behind a web page, an app or an API (built with Flask, FastAPI or Streamlit, for example), handling thousands of requests a day.</p>
+<h3>Using models responsibly</h3>
+<ul>
+<li><strong>Fairness</strong>: if a model makes decisions based on "sex" (say, for loan approval), that may be illegal or unfair. Choose features with ethics and regulations in mind.</li>
+<li><strong>Data goes stale</strong>: a model trained on 1912 data can't predict today's cruise-ship accidents.</li>
+<li><strong>Explainability</strong>: high-stakes decisions (medicine, credit, hiring) need to be able to explain "why".</li>
+</ul>
+<hr />
+<h2 id="s8">🧪 In-class exercises</h2>
+<h3>Exercise 1: Classifying penguin species</h3>
+<p>Using <code>peng</code> (missing values already removed), predict <code>species</code> (three classes):</p>
+<ol>
+<li>Features: the four measurements + <code>island</code> + <code>sex</code>; <code>train_test_split(test_size=0.3, random_state=0, stratify=y)</code>;</li>
+<li>Build a <code>Pipeline</code>: standardize numbers, one-hot encode categories, <code>LogisticRegression(max_iter=1000)</code>;</li>
+<li>Compute the test accuracy <code>acc_peng</code> and draw the confusion matrix.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(acc_peng)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert acc_peng &gt; 0.95
+print(&quot;✅ Exercise 1 passed&quot;)
+</code></pre>
+<h3>Exercise 2: Precision and recall</h3>
+<p>Using this lesson's <code>best_proba</code> and <code>y_test</code>, compute precision and recall at thresholds 0.3, 0.5 and 0.7, and store them in a DataFrame <code>pr_table</code> (columns: <code>threshold</code>, <code>precision</code>, <code>recall</code>). How do the two metrics change as the threshold rises?</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+pr_table.round(3)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert pr_table[&quot;recall&quot;].is_monotonic_decreasing and pr_table[&quot;precision&quot;].iloc[2] &gt;= pr_table[&quot;precision&quot;].iloc[0]
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: Tuning a tree</h3>
+<p>For a decision tree (<code>DecisionTreeClassifier(random_state=0)</code>), use <code>GridSearchCV</code> to search <code>max_depth</code> ∈ {2, 3, 4, 5, 6, 8, 10, None} and <code>min_samples_leaf</code> ∈ {1, 5, 10, 20}, scoring with <code>"accuracy"</code>, 5 folds. Store the best parameters as <code>tree_best_params</code> and the cross-validated score as <code>tree_best_score</code>. Is it better or worse than the random forest?</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(tree_best_params, round(tree_best_score, 3))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert 0.75 &lt; tree_best_score &lt; 0.9
+print(&quot;✅ Exercise 3 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s9">📝 Homework</h2>
+<h3>Homework 1: Predicting customer churn (60 points)</h3>
+<p>One of a telecom company's biggest questions: <strong>which customers will churn (cancel their service)?</strong> We use IBM's public telco churn sample data (about 7,000 customers, with contract type, monthly charges, tenure, services and more; the <code>Churn</code> column says whether they left):</p>
+<pre><code class="language-python hljs-pending">churn = pd.read_csv(&quot;https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv&quot;)
+</code></pre>
+<ol>
+<li>Check-up and cleaning (hint: <code>TotalCharges</code> is text and contains spaces that need handling; <code>customerID</code> must not be a feature);</li>
+<li>EDA: what is the churn rate? Plot how <code>Contract</code>, <code>tenure</code>, <code>MonthlyCharges</code> and <code>InternetService</code> relate to churn;</li>
+<li>Build at least 3 models (baseline, logistic regression, random forest) and compare AUC with stratified 5-fold cross-validation;</li>
+<li>After tuning, report on the test set: confusion matrix, precision, recall, AUC;</li>
+<li>Business question: a retention offer costs $50 per customer, and losing a customer costs $500. Choose the best threshold and compute how much the model saves the company (compared with "doing nothing");</li>
+<li>Using the random forest's feature importances or the logistic regression's coefficients, write 3 actionable recommendations for the business team.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<blockquote>
+<p>Note: if this URL doesn't open on your network, search Kaggle for "Telco Customer Churn", download the CSV of the same name and upload it to Colab.</p>
+</blockquote>
+<h3>Homework 2: Final project proposal (40 points)</h3>
+<p>Next lesson is the final project presentation. Hand in a project proposal (Markdown, written in the notebook):</p>
+<ol>
+<li>Research question(s) (1–2, specific and answerable);</li>
+<li>Data source (link) and a description of the data;</li>
+<li>Planned methods: cleaning, analysis, visualization, (optional) modeling;</li>
+<li>Expected charts (at least 4, describing what each one answers);</li>
+<li>Difficulties you might meet and how you'll handle them.</li>
+</ol>
+<hr />
+<h2 id="s10">Lesson summary</h2>
+<ul>
+<li>Classification: logistic regression (outputs probabilities), decision trees (easy to explain), random forests (usually more accurate); split with <code>stratify=y</code>.</li>
+<li>Evaluation: compare with a baseline first; confusion matrix → precision (alarms are accurate), recall (finds them all), F1, AUC; don't rely on accuracy alone with imbalanced data.</li>
+<li>Pipeline: <code>SimpleImputer</code> + encoding + model, preventing data leakage; tune with <code>GridSearchCV</code>.</li>
+<li>Choose the threshold based on business costs.</li>
+<li>Unsupervised: standardize before K-Means; choose K with the elbow method and silhouette score; name clusters by interpreting their characteristics.</li>
+<li>Application: save the model with <code>joblib</code> → wrap it in a function → put it in a product; mind fairness, staleness and explainability.</li>
+</ul>
+<p><strong>Next lesson</strong>: Final project presentations.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) In cancer screening, where a missed diagnosis is least acceptable, focus on: A. accuracy &nbsp; B. precision &nbsp; C. recall &nbsp; D. training time</li>
+<li>(S) Fraud is only 1% of cases. The accuracy of a model that "predicts everything as normal" is: A. 1% &nbsp; B. 50% &nbsp; C. 99% &nbsp; D. 0%</li>
+<li>(T/F) AUC = 0.5 means the model is about as good as random guessing.</li>
+<li>(S) Features are standardized before K-Means because: A. it is faster &nbsp; B. K-Means groups by distance, so features with large units dominate &nbsp; C. values must be positive &nbsp; D. it isn't necessary</li>
+<li>(C) When you raise the classification threshold, how do precision and recall usually change?</li>
+<li>(C) Give an example of how a machine learning model can be unfair, and how to guard against it.</li>
+</ol>
+<details><summary>Show answers</summary><p>1-C; 2-C; 3-T; 4-B; 5-Precision goes up and recall goes down; 6-For example, a loan approval model that uses sex, race or a proxy for them (postal code) and systematically rejects certain groups; guard against it by reviewing features, evaluating error rates by group, keeping the model explainable, and following the relevant regulations.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L18_ml_regression.html">&larr; Lesson 18</a><a href="L20_capstone_project.html">Lesson 20 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

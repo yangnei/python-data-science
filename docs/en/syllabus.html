@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Python Data Science — Syllabus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../syllabus.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html" class="active">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+  <div id="syllabus" class="md"><h1>Python for Data Science and AI Applications · Syllabus (20 sessions × 2 hours)</h1>
+<p>This course follows the module structure of the University of Waterloo WatSPEED course <em>Python 2: Data Science and AI Applications</em> (NumPy, other Python modules, pandas, data munging, Matplotlib, Seaborn), written independently and extended with an introduction to machine learning with scikit-learn and a capstone project. All notes, examples, exercises and homework are original, and the examples use real public data wherever possible.</p>
+<h2>Course information</h2>
+<ul>
+<li><strong>Audience</strong>: students who already know Python basics (functions, loops, conditionals, lists, dictionaries)</li>
+<li><strong>Format</strong>: one (or two) 2-hour sessions per week, 40 hours in total; everything runs in Google Colab, nothing to install</li>
+<li><strong>Materials per lesson</strong>: one Colab notebook with explanations, runnable examples, in-class exercises (auto-checked) and homework; each lesson page ends with a short quiz</li>
+<li><strong>Suggested grading</strong>: homework 40% + weekly quizzes 20% + capstone project 40%</li>
+</ul>
+<h2>Overview</h2>
+<table>
+<thead>
+<tr>
+<th>Session</th>
+<th>Topic</th>
+<th>Real data</th>
+<th>Exercises</th>
+<th>Homework</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Course Kickoff — Getting Started with Colab and a Preview of the Data Science Workflow</td>
+<td>NYC taxi trips (TLC sample), Restaurant tips</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr>
+<td>2</td>
+<td>NumPy Basics — Arrays, Arithmetic and Boolean Masks</td>
+<td>Seattle daily weather</td>
+<td>4</td>
+<td>3</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Advanced NumPy I — Broadcasting, Vectorization and Reshaping</td>
+<td>Car fuel economy (UCI Auto MPG)</td>
+<td>4</td>
+<td>3</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Advanced NumPy II — Fancy Indexing, Random Simulation and Intro to Linear Algebra</td>
+<td>Car fuel economy (UCI Auto MPG)</td>
+<td>4</td>
+<td>3</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Toolbox I — Timing, Dates and Time Zones, CSV and JSON</td>
+<td>Seattle daily weather, 2001 US flight delays, Movie box office &amp; ratings</td>
+<td>4</td>
+<td>3</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Toolbox II — Regular Expressions, Logging and Automated Testing</td>
+<td>Restaurant tips, Movie box office &amp; ratings, Real Apache web server logs</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr>
+<td>7</td>
+<td>pandas I — Series, DataFrame, Reading and Selecting Data</td>
+<td>NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Restaurant tips</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr>
+<td>8</td>
+<td>pandas II — Modifying Data, Performance, Dates and Strings, Binning</td>
+<td>NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Restaurant tips</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Advanced pandas I — Grouping and Aggregating with groupby</td>
+<td>NYC taxi trips (TLC sample), Titanic passengers, Restaurant tips, OECD health spending &amp; life expectancy</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Advanced pandas II — MultiIndex, Reshaping and Pivot Tables</td>
+<td>NYC taxi trips (TLC sample), Titanic passengers, Monthly airline passengers, OECD health spending &amp; life expectancy</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Advanced pandas III — Merging and Concatenating (merge, join, concat)</td>
+<td>NYC taxi trips (TLC sample), OECD health spending &amp; life expectancy, OWID CO2 emissions by country</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Data Cleaning I — Missing Values, Duplicates, Wrong Values and Outliers</td>
+<td>NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Car fuel economy (UCI Auto MPG)</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Data Cleaning II — Large Datasets and Filling Gaps in Time Series</td>
+<td>OWID global COVID-19 data (98 MB), Seattle daily weather, Monthly tech stock prices</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Matplotlib I — NumPy Polynomials, Function Plots, Line Charts and Scatter Plots</td>
+<td>NYC taxi trips (TLC sample), Car fuel economy (UCI Auto MPG), Monthly airline passengers, OECD health spending &amp; life expectancy</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Matplotlib II — Bar Charts, Pie Charts, Histograms, Box Plots, Layout and Customization</td>
+<td>NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Restaurant tips</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Seaborn I — Distribution Plots and Relational Plots</td>
+<td>NYC taxi trips (TLC sample), Palmer penguins, Restaurant tips, Car fuel economy (UCI Auto MPG)</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Seaborn II — Categorical Plots, Joint Plots, Pair Plots, Heat Maps and Customization</td>
+<td>NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Restaurant tips</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Intro to Machine Learning I — scikit-learn and Regression</td>
+<td>NYC taxi trips (TLC sample), Car fuel economy (UCI Auto MPG), Diamond prices</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Intro to Machine Learning II — Classification, Model Evaluation and Clustering</td>
+<td>Titanic passengers, Palmer penguins, IBM telecom customer churn</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Capstone Project Presentations</td>
+<td>OECD health spending &amp; life expectancy, OWID CO2 emissions by country</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<h2>Mapping to the original modules</h2>
+<table>
+<thead>
+<tr>
+<th>Original module</th>
+<th>Sessions in this course</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Module 1: Introduction to NumPy</td>
+<td>Lesson 2</td>
+</tr>
+<tr>
+<td>Module 2: Advanced NumPy</td>
+<td>Lessons 3, 4</td>
+</tr>
+<tr>
+<td>Module 3: Other Python Modules (time, datetime/zoneinfo, CSV, JSON, regex, logging, ipytest)</td>
+<td>Lessons 5, 6</td>
+</tr>
+<tr>
+<td>Module 4: Pandas</td>
+<td>Lessons 7, 8</td>
+</tr>
+<tr>
+<td>Module 5: Advanced pandas (groupby, stack/unstack, pivoting, merging)</td>
+<td>Lessons 9, 10, 11</td>
+</tr>
+<tr>
+<td>Module 6: Data Munging (large datasets, missing and bad data, adding/removing data, forward/backward fill)</td>
+<td>Lessons 12, 13</td>
+</tr>
+<tr>
+<td>Module 7: Graphing and Matplotlib (polynomials, plotting with NumPy, customizing Matplotlib)</td>
+<td>Lessons 14, 15</td>
+</tr>
+<tr>
+<td>Module 8: Seaborn</td>
+<td>Lessons 16, 17</td>
+</tr>
+<tr>
+<td>Extra: AI applications (scikit-learn)</td>
+<td>Lessons 18, 19</td>
+</tr>
+<tr>
+<td>Course intro / capstone project</td>
+<td>Lessons 1, 20</td>
+</tr>
+</tbody>
+</table>
+<h2>Lesson details</h2>
+<h3>Lesson 1: Course Kickoff — Getting Started with Colab and a Preview of the Data Science Workflow</h3>
+<p>📓 <a href="L01_course_intro.html">Open the Lesson 1 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L01_course_intro.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: course intro 15 min → Colab demo 25 min → end-to-end case demo 45 min → in-class exercises 25 min → wrap-up 10 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Describe what this course covers, how it is assessed, and the basic data science workflow;</li>
+<li>Use Google Colab fluently: code and text cells, shortcuts, the runtime, installing libraries, uploading and saving files;</li>
+<li>Follow a real case study (New York taxi trips) through the full pipeline "read data → clean → analyze → plot → draw conclusions", and see where each later lesson fits in that pipeline;</li>
+<li>Learn to "change a parameter, look at the result" in analysis code someone else wrote, and build the habit of checking as you go.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>What does this course cover?</li>
+<li>Google Colab quick start</li>
+<li>End-to-end case study: one month of New York taxis</li>
+</ul>
+<p><strong>Data used</strong>: NYC taxi trips (TLC sample), Restaurant tips</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Colab operations</li>
+<li>Exercise 2: Change a parameter, look at the result</li>
+<li>Exercise 3: Ask your own question</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: Get comfortable with Colab (40 points)</li>
+<li>Homework 2: Understand a case study (30 points)</li>
+<li>Homework 3: Warm up for the final project (30 points)</li>
+</ul>
+<hr />
+<h3>Lesson 2: NumPy Basics — Arrays, Arithmetic and Boolean Masks</h3>
+<p>📓 <a href="L02_numpy_basics.html">Open the Lesson 2 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L02_numpy_basics.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: explanation + demos 60 min → in-class exercises 45 min → review and wrap-up 15 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Explain how a NumPy array (<code>ndarray</code>) differs from a Python list, and why data science depends on it;</li>
+<li>Create arrays in several ways and inspect <code>shape</code>, <code>ndim</code>, <code>dtype</code> and <code>size</code>;</li>
+<li>Do element-wise arithmetic and common statistics (<code>sum</code>, <code>mean</code>, <code>max</code>, ...) on arrays, and understand the <code>axis</code> argument;</li>
+<li>Filter data with indexing, slicing, boolean operators (<code>&amp;</code>, <code>|</code>, <code>~</code>) and boolean masks.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Setup</li>
+<li>Why NumPy?</li>
+<li>Creating arrays</li>
+<li>Array arithmetic</li>
+<li>Indexing and slicing</li>
+<li>Boolean operations and boolean masks</li>
+<li>Real example: four years of Seattle weather</li>
+</ul>
+<p><strong>Data used</strong>: Seattle daily weather</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Creating arrays</li>
+<li>Exercise 2: Grade statistics</li>
+<li>Exercise 3: Filtering with boolean masks</li>
+<li>Exercise 4 (challenge): Dice simulation</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: City temperature analysis (40 points)</li>
+<li>Homework 2: Hand-written vs NumPy (30 points)</li>
+<li>Homework 3: Questions to think about (30 points; answer in words in the text cell below)</li>
+</ul>
+<hr />
+<h3>Lesson 3: Advanced NumPy I — Broadcasting, Vectorization and Reshaping</h3>
+<p>📓 <a href="L03_numpy_broadcasting.html">Open the Lesson 3 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L03_numpy_broadcasting.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: review 10 min → explanation and demos 55 min → in-class exercises 40 min → wrap-up 15 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Use the broadcasting rules to decide whether two arrays of different shapes can be combined, and what the result's shape is;</li>
+<li>Rewrite "for loop" code as vectorized code, and show the difference with timings;</li>
+<li>Use common array methods fluently: sorting, de-duplicating, cumulative sums, <code>clip</code>, <code>round</code> and more;</li>
+<li>Change array structure with <code>reshape</code>, <code>newaxis</code>, transposing, joining (<code>concatenate</code>/<code>stack</code>) and splitting.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Broadcasting</li>
+<li>Vectorization</li>
+<li>Common array methods</li>
+<li>Reshaping and combining arrays</li>
+<li>Real example: distances between Canadian cities (broadcasting + vectorization)</li>
+<li>Real example: standardizing car data</li>
+</ul>
+<p><strong>Data used</strong>: Car fuel economy (UCI Auto MPG)</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Will it broadcast?</li>
+<li>Exercise 2: Standardizing (z-score)</li>
+<li>Exercise 3: Remove the for loop</li>
+<li>Exercise 4: Reshaping and joining</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: An image is an array (40 points)</li>
+<li>Homework 2: Stock returns (40 points)</li>
+<li>Homework 3: Short answers (20 points)</li>
+</ul>
+<hr />
+<h3>Lesson 4: Advanced NumPy II — Fancy Indexing, Random Simulation and Intro to Linear Algebra</h3>
+<p>📓 <a href="L04_numpy_indexing_random_linalg.html">Open the Lesson 4 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L04_numpy_indexing_random_linalg.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: reading/writing data 10 min → fancy indexing 20 min → randomness and simulation 35 min → linear algebra 25 min → in-class exercises 30 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Read a real CSV straight into an array with <code>np.genfromtxt</code> / <code>np.loadtxt</code>, and save arrays with <code>np.save</code> / <code>np.load</code>;</li>
+<li>Use integer arrays for <strong>fancy indexing</strong> to sample, reorder and look up data;</li>
+<li>Generate random numbers from various distributions with <code>np.random.default_rng</code>, and answer practical questions with <strong>Monte Carlo simulation</strong> and the <strong>bootstrap</strong>;</li>
+<li>Understand matrix multiplication <code>@</code> and use it for weighted totals; solve linear systems with <code>np.linalg.solve</code> and fit least squares with <code>lstsq</code>.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Reading real data with NumPy</li>
+<li>Fancy indexing</li>
+<li>Random numbers and simulation</li>
+<li>Introduction to linear algebra</li>
+</ul>
+<p><strong>Key examples</strong></p>
+<ul>
+<li>Example 1: Monte Carlo simulation — how many croissants should a café bake?</li>
+<li>Example 2: The bootstrap — how reliable is an average?</li>
+<li>Example 3: A/B testing — is the new button really better?</li>
+</ul>
+<p><strong>Data used</strong>: Car fuel economy (UCI Auto MPG)</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Fancy indexing</li>
+<li>Exercise 2: The birthday problem (Monte Carlo)</li>
+<li>Exercise 3: Bookkeeping with matrix multiplication</li>
+<li>Exercise 4: Least squares with several variables</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: Queue simulation — how many tellers should a bank open? (40 points)</li>
+<li>Homework 2: "USA vs Japan" in the fuel-economy data (40 points)</li>
+<li>Homework 3: Questions to think about (20 points)</li>
+</ul>
+<hr />
+<h3>Lesson 5: Toolbox I — Timing, Dates and Time Zones, CSV and JSON</h3>
+<p>📓 <a href="L05_toolbox_time_files.html">Open the Lesson 5 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L05_toolbox_time_files.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: timing 15 min → dates and time zones 35 min (with two cases: flights and an international meeting) → CSV/JSON 35 min (with two cases: weather and movies) → in-class exercises 30 min → wrap-up 5 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Measure how long code takes with <code>time.perf_counter</code> and <code>timeit</code> / <code>%timeit</code>, and compare approaches with data;</li>
+<li>Parse, format and compute dates with <code>datetime</code>, handle time zones and daylight saving time correctly with <code>zoneinfo</code>, and work with Unix timestamps;</li>
+<li>Read and write tables with the <code>csv</code> module and nested data with the <code>json</code> module, handling missing values (<code>null</code>) in real data;</li>
+<li>Read public data straight from a URL, and write analysis results out as a JSON report.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Timing: <code>time</code> and <code>timeit</code></li>
+<li>Dates and times: <code>datetime</code> and <code>zoneinfo</code></li>
+<li>Reading and writing files: <code>csv</code> and <code>json</code></li>
+</ul>
+<p><strong>Key examples</strong></p>
+<ul>
+<li>Real example: 2001 US flight delays (JSON + date parsing)</li>
+<li>Real example: a meeting for an international team</li>
+<li>Real example: Seattle weather (reading a CSV from the web with the <code>csv</code> module)</li>
+<li>Real example: movie data (nested JSON, <code>null</code> values)</li>
+</ul>
+<p><strong>Data used</strong>: Seattle daily weather, 2001 US flight delays, Movie box office &amp; ratings</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Timing comparison</li>
+<li>Exercise 2: Flight times</li>
+<li>Exercise 3: Longest rainy streak in the weather data</li>
+<li>Exercise 4: CSV → JSON</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: Flight delay report (50 points)</li>
+<li>Homework 2: A personal schedule converter (30 points)</li>
+<li>Homework 3: Questions to think about (20 points)</li>
+</ul>
+<hr />
+<h3>Lesson 6: Toolbox II — Regular Expressions, Logging and Automated Testing</h3>
+<p>📓 <a href="L06_toolbox_regex_logging_testing.html">Open the Lesson 6 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L06_toolbox_regex_logging_testing.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: regex 55 min (with movie data and a real server log) → logging 20 min → testing 20 min → in-class exercises 25 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Read and write common regular expressions, and use <code>search</code>, <code>findall</code>, <code>finditer</code>, <code>sub</code> and <code>fullmatch</code> to extract, replace and validate text;</li>
+<li>Solve real data-cleaning problems with regex: standardizing date formats, parsing server logs, extracting amounts and contact details;</li>
+<li>Use <code>logging</code> instead of <code>print</code>: set levels and formats, and send output to both the screen and a file;</li>
+<li>Write tests for data-processing functions with <code>assert</code> and <code>ipytest</code> (pytest), and see the benefit of "write the test first, then change the code".</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Regular expressions: <code>re</code></li>
+<li>Logging: <code>logging</code></li>
+<li>Testing: <code>assert</code> and <code>ipytest</code></li>
+</ul>
+<p><strong>Key examples</strong></p>
+<ul>
+<li>Real example: cleaning the date strings in movie data</li>
+<li>Real example: finding sequels</li>
+</ul>
+<p><strong>Data used</strong>: Restaurant tips, Movie box office &amp; ratings, Real Apache web server logs</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Extracting orders with regex</li>
+<li>Exercise 2: Validating and cleaning user input</li>
+<li>Exercise 3: Writing tests for a function</li>
+<li>Exercise 4: Logging the cleaning process</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: Analyzing a real web server log (60 points)</li>
+<li>Homework 2: Write a reliable little tool (40 points)</li>
+</ul>
+<hr />
+<h3>Lesson 7: pandas I — Series, DataFrame, Reading and Selecting Data</h3>
+<p>📓 <a href="L07_pandas_read_select.html">Open the Lesson 7 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L07_pandas_read_select.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: objects and reading 35 min → getting to know the data 15 min → selecting and filtering 35 min (with the Titanic case) → in-class exercises 35 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Explain what a <code>Series</code> and a <code>DataFrame</code> are, and how they relate to NumPy arrays and Python dicts;</li>
+<li>Read real data from various sources with <code>read_csv</code> (and its common parameters), <code>read_json</code> and <code>read_html</code>;</li>
+<li>Get to know a new dataset quickly with <code>head</code> / <code>info</code> / <code>describe</code> / <code>value_counts</code>;</li>
+<li>Select rows and columns with <code>[]</code>, <code>loc</code>, <code>iloc</code>, boolean conditions, <code>query</code>, <code>isin</code> and <code>between</code>, and set a meaningful index.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>The two core objects</li>
+<li>Read real data and "take a look"</li>
+<li>"Navigating" a DataFrame: selecting columns and rows</li>
+</ul>
+<p><strong>Key examples</strong></p>
+<ul>
+<li>Real example: Titanic passenger data</li>
+</ul>
+<p><strong>Data used</strong>: NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Restaurant tips, OWID CO2 emissions by country, 2001 US flight delays</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Data overview</li>
+<li>Exercise 2: Selecting and filtering</li>
+<li>Exercise 3: Titanic detective</li>
+<li>Exercise 4: Taxi data</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: A first look at penguins (50 points)</li>
+<li>Homework 2: Find a dataset of your own (50 points)</li>
+</ul>
+<hr />
+<h3>Lesson 8: pandas II — Modifying Data, Performance, Dates and Strings, Binning</h3>
+<p>📓 <a href="L08_pandas_transform.html">Open the Lesson 8 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L08_pandas_transform.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: modifying data 20 min → performance and NumPy 15 min → common methods 15 min → dates / binning / replacing 30 min → in-class exercises 40 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Add, modify, rename and drop columns, avoid the "chained assignment" trap, and write pipelines with <code>assign</code>;</li>
+<li>Explain why "vectorized &gt; <code>apply</code> &gt; <code>iterrows</code>", and move freely between pandas and NumPy;</li>
+<li>Use common methods fluently: <code>value_counts</code>, <code>nlargest</code>, <code>sort_values</code>, the <code>.str</code> string methods, and write out CSV / JSON;</li>
+<li>Handle date columns with <code>.dt</code>, bin with <code>cut</code> / <code>qcut</code>, and replace values with <code>map</code> / <code>replace</code> / <code>where</code>;</li>
+<li>Turn a real dataset into a version that is ready for analysis and presentation.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Modifying and adding data</li>
+<li>Speed: vectorized vs <code>apply</code> vs <code>iterrows</code></li>
+<li>Working together with NumPy</li>
+<li>Common methods at a glance</li>
+<li>Date-time columns: the <code>.dt</code> accessor</li>
+<li>Binning: <code>cut</code> and <code>qcut</code></li>
+<li>Replacing values: <code>map</code>, <code>replace</code>, <code>where</code></li>
+<li>Real example: tidying the fuel-economy data into a metric, reader-friendly version</li>
+</ul>
+<p><strong>Data used</strong>: NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Restaurant tips, Car fuel economy (UCI Auto MPG)</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Adding columns</li>
+<li>Exercise 2: Taxi time features</li>
+<li>Exercise 3: Titanic "titles"</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: Processing the penguin data (40 points)</li>
+<li>Homework 2: Tidying a used-car listing (60 points)</li>
+</ul>
+<hr />
+<h3>Lesson 9: Advanced pandas I — Grouping and Aggregating with groupby</h3>
+<p>📓 <a href="L09_pandas_groupby.html">Open the Lesson 9 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L09_pandas_groupby.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: basic grouping 25 min → agg 20 min → transform / filter 25 min → time grouping and top-N 15 min → in-class exercises 35 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Describe an analysis question in terms of "split → apply → combine";</li>
+<li>Group by one or more columns with <code>groupby</code> and compute statistics such as <code>sum</code>, <code>mean</code>, <code>size</code>, <code>count</code> and <code>nunique</code>;</li>
+<li>Compute several measures at once with <strong>named aggregation</strong> in <code>agg</code>, including custom functions;</li>
+<li>Tell apart <code>agg</code> (one row per group), <code>transform</code> (keeps the original number of rows) and <code>filter</code> (keep / drop whole groups), and use them for real problems such as "share within group", "rank within group" and "fill missing values with the group average";</li>
+<li>Group by time (<code>resample</code>, <code>pd.Grouper</code>) and take the top N in each group.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Split → apply → combine</li>
+<li><code>agg</code>: several measures at once</li>
+<li><code>transform</code>: a result as long as the original table</li>
+<li><code>filter</code>: keep or drop whole groups by a group condition</li>
+<li>Top N per group</li>
+<li>Grouping by time</li>
+</ul>
+<p><strong>Data used</strong>: NYC taxi trips (TLC sample), Titanic passengers, Restaurant tips, OECD health spending &amp; life expectancy, OWID CO2 emissions by country</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Titanic group statistics</li>
+<li>Exercise 2: Shares within each borough</li>
+<li>Exercise 3: Growth in health spending</li>
+<li>Exercise 4: Only zones with enough data</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: Digging into the tips data (50 points)</li>
+<li>Homework 2: Global CO2 emissions analysis (50 points)</li>
+</ul>
+<hr />
+<h3>Lesson 10: Advanced pandas II — MultiIndex, Reshaping and Pivot Tables</h3>
+<p>📓 <a href="L10_pandas_reshape_pivot.html">Open the Lesson 10 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L10_pandas_reshape_pivot.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: MultiIndex 20 min → stack / unstack 20 min → pivot_table / crosstab 25 min → melt / pivot 15 min → in-class exercises 40 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Understand a MultiIndex and select from it with <code>loc</code>, <code>xs</code>, <code>swaplevel</code> and <code>sort_index</code>;</li>
+<li>Tell "long" tables from "wide" tables, and convert between them with <code>stack</code> / <code>unstack</code> and <code>melt</code> / <code>pivot</code>;</li>
+<li>Build Excel-style pivot tables with <code>pivot_table</code> (several values, several aggregations, total rows);</li>
+<li>Build a contingency table of two categorical variables with <code>crosstab</code>, and convert it to row / column percentages;</li>
+<li>Turn analysis results into reports "the boss can understand".</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Long tables vs wide tables</li>
+<li>MultiIndex</li>
+<li><code>unstack</code> and <code>stack</code></li>
+<li><code>pivot_table</code>: pivot tables</li>
+<li><code>crosstab</code>: contingency tables</li>
+<li><code>melt</code> and <code>pivot</code>: wide ↔ long</li>
+</ul>
+<p><strong>Data used</strong>: NYC taxi trips (TLC sample), Titanic passengers, Monthly airline passengers, OECD health spending &amp; life expectancy</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Airline seasonality</li>
+<li>Exercise 2: Selecting from a MultiIndex</li>
+<li>Exercise 3: A Titanic report</li>
+<li>Exercise 4: Wide table to long table</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: A health spending and life expectancy report (50 points)</li>
+<li>Homework 2: A taxi operations dashboard (50 points)</li>
+</ul>
+<hr />
+<h3>Lesson 11: Advanced pandas III — Merging and Concatenating (merge, join, concat)</h3>
+<p>📓 <a href="L11_pandas_merge_concat.html">Open the Lesson 11 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L11_pandas_merge_concat.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: merge basics 30 min → quality checks 15 min → real-data merge case 25 min → concat 15 min → in-class exercises 35 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Explain why data is stored in separate tables, and the difference between "fact tables" and "dimension tables";</li>
+<li>Merge tables on one or more keys with <code>merge</code>, and tell inner / left / right / outer apart;</li>
+<li>Check merge quality with <code>indicator</code> and <code>validate</code>, spotting "orphan records" and "row explosions";</li>
+<li>Deal with "the same thing called different names" in real data, and watch out for units and definitions;</li>
+<li>Stack several files / tables with <code>concat</code>, and merge on the index with <code>join</code>.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Today's data: a small online shop</li>
+<li>Merging: <code>merge</code></li>
+<li>Real example: merging country data from two sources</li>
+<li>Concatenating: <code>concat</code></li>
+</ul>
+<p><strong>Data used</strong>: NYC taxi trips (TLC sample), OECD health spending &amp; life expectancy, OWID CO2 emissions by country</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Find the problem data</li>
+<li>Exercise 2: An order report</li>
+<li>Exercise 3: Merging on two keys</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: Merging a school's grade tables (50 points)</li>
+<li>Homework 2: Adding weather to the taxi data (50 points)</li>
+</ul>
+<hr />
+<h3>Lesson 12: Data Cleaning I — Missing Values, Duplicates, Wrong Values and Outliers</h3>
+<p>📓 <a href="L12_cleaning_missing_duplicates.html">Open the Lesson 12 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L12_cleaning_missing_duplicates.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: data check-up 15 min → missing values 35 min → duplicates 15 min → types and categories 15 min → outliers 15 min → in-class exercises 25 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Give a dataset a systematic "check-up": missing values, duplicates, wrong types, inconsistent values, outliers;</li>
+<li>Recognize disguised missing values (<code>"N/A"</code>, <code>"-"</code>, <code>-999</code>, empty strings) and turn them all into <code>NaN</code>;</li>
+<li>Choose a strategy for missing values that fits the situation (drop, fill with a constant, fill with a statistic, fill by group) and justify it;</li>
+<li>Find and handle duplicate records (exact duplicates, duplicates on key columns);</li>
+<li>Fix types with <code>to_numeric</code> / <code>to_datetime</code>, and standardize categories with string methods;</li>
+<li>Find outliers with the IQR rule and z-scores, and tell "errors" apart from "real extreme values".</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Today's data: very realistic dirty data</li>
+<li>Data check-up checklist</li>
+<li>Disguised missing values</li>
+<li>Missing values: understand first, then handle</li>
+<li>Duplicates</li>
+<li>Standardizing categories and formats</li>
+<li>Outliers</li>
+<li>Write the cleaning process as a function</li>
+</ul>
+<p><strong>Key examples</strong></p>
+<ul>
+<li>Real example: suspicious trips in the taxi data</li>
+</ul>
+<p><strong>Data used</strong>: NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Car fuel economy (UCI Auto MPG), UCI raw auto data</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Missing values in the Titanic data</li>
+<li>Exercise 2: Cleaning a survey</li>
+<li>Exercise 3: Checking for outliers</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: A cleaning report for the fuel-economy data (50 points)</li>
+<li>Homework 2: Your data, your cleaning (50 points)</li>
+</ul>
+<hr />
+<h3>Lesson 13: Data Cleaning II — Large Datasets and Filling Gaps in Time Series</h3>
+<p>📓 <a href="L13_cleaning_large_timeseries.html">Open the Lesson 13 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L13_cleaning_large_timeseries.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: large files 45 min → completing and filling time series 45 min → in-class exercises 30 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Estimate how much memory a dataset takes, and shrink it with <code>usecols</code>, <code>dtype</code>, <code>category</code> and <code>downcast</code>;</li>
+<li>Read files too big for memory in pieces with <code>chunksize</code>, summarizing as you go;</li>
+<li>Store large data in Parquet format and understand why it's faster and smaller than CSV;</li>
+<li>Find "invisible" gaps in a time series (missing dates, "false zeros"), and fill in the dates with <code>asfreq</code> / <code>reindex</code>;</li>
+<li>Choose between <code>ffill</code>, <code>bfill</code> and <code>interpolate</code> (and the <code>limit</code> parameter) based on what the data means;</li>
+<li>Smooth "weekly report" style data with <code>resample</code> and <code>rolling</code>.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Today's data: global COVID-19 data (Our World in Data)</li>
+<li>Peek first, then read everything</li>
+<li>Read everything at once: how much memory does it take?</li>
+<li>Four ways to make data smaller</li>
+<li>Reading in chunks: what if the file is bigger than memory?</li>
+<li>Parquet: the format of choice for big data</li>
+<li>"Invisible gaps" in time series</li>
+<li>Filling: <code>ffill</code>, <code>bfill</code>, <code>interpolate</code></li>
+<li>Small tricks for adding and removing data</li>
+</ul>
+<p><strong>Data used</strong>: OWID global COVID-19 data (98 MB), Seattle daily weather, Monthly tech stock prices</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Saving memory</li>
+<li>Exercise 2: Averaging in chunks</li>
+<li>Exercise 3: Filling gaps in the Seattle weather</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: Comparing COVID in the G7 (60 points)</li>
+<li>Homework 2: Gaps in stock price data (40 points)</li>
+</ul>
+<hr />
+<h3>Lesson 14: Matplotlib I — NumPy Polynomials, Function Plots, Line Charts and Scatter Plots</h3>
+<p>📓 <a href="L14_matplotlib_basics.html">Open the Lesson 14 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L14_matplotlib_basics.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: Figure / Axes 15 min → polynomials and function plots 30 min → line charts 20 min → scatter plots and fitting 20 min → in-class exercises 35 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Understand Matplotlib's two core objects, the <code>Figure</code> (canvas) and the <code>Axes</code> (coordinate system), and use the recommended "object-oriented" style;</li>
+<li>Generate data with NumPy to plot functions, and create, evaluate, find roots of, differentiate and fit polynomials with <code>np.polynomial.Polynomial</code>;</li>
+<li>Draw well-formed line charts and scatter plots: title, axis labels, legend, grid, colours, line styles, markers, transparency;</li>
+<li>Plot trends from real data, add fitted curves and annotations, and set up fonts so any text displays correctly;</li>
+<li>Save high-resolution images for reports and slides.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>How Matplotlib is organized: Figure and Axes</li>
+<li>Plotting functions with NumPy</li>
+<li>NumPy polynomials: <code>np.polynomial.Polynomial</code></li>
+<li>Line charts: showing trends</li>
+<li>Scatter plots: showing the relationship between two variables</li>
+<li>Saving images</li>
+</ul>
+<p><strong>Key examples</strong></p>
+<ul>
+<li>Real example: fitting a "profit curve" with a polynomial</li>
+<li>Real example: health spending per person by country (with annotations)</li>
+</ul>
+<p><strong>Data used</strong>: NYC taxi trips (TLC sample), Car fuel economy (UCI Auto MPG), Monthly airline passengers, OECD health spending &amp; life expectancy, OWID CO2 emissions by country</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Polynomial basics</li>
+<li>Exercise 2: Fitting a trend to the airline data</li>
+<li>Exercise 3: A taxi scatter plot</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: Global CO2 emission trends (50 points)</li>
+<li>Homework 2: The risks of polynomial extrapolation (30 points)</li>
+<li>Homework 3: Chart critique (20 points)</li>
+</ul>
+<hr />
+<h3>Lesson 15: Matplotlib II — Bar Charts, Pie Charts, Histograms, Box Plots, Layout and Customization</h3>
+<p>📓 <a href="L15_matplotlib_charts_layout.html">Open the Lesson 15 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L15_matplotlib_charts_layout.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: choosing charts 10 min → bar charts 25 min → pie charts 10 min → histograms and box plots 25 min → layout and customization 20 min → in-class exercises 30 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Choose a suitable chart type for the question (comparison / composition / distribution / relationship / trend);</li>
+<li>Draw single, grouped, stacked and horizontal bar charts, with values labelled on the bars;</li>
+<li>Draw pie and donut charts, and know when <strong>not</strong> to use a pie chart;</li>
+<li>Show distributions with histograms and box plots, and read a box plot's five numbers and outliers;</li>
+<li>Lay out multiple subplots with <code>subplots</code> and <code>GridSpec</code>, customize tick formats, colours and style sheets, and produce charts ready to drop into a report.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Choosing the right chart</li>
+<li>Bar charts</li>
+<li>Pie and donut charts</li>
+<li>Histograms: how values are distributed</li>
+<li>Box plots: five numbers in one picture</li>
+<li>Laying out multiple subplots</li>
+<li>Customizing the details</li>
+</ul>
+<p><strong>Data used</strong>: NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Restaurant tips</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: A grouped bar chart of penguins</li>
+<li>Exercise 2: Histogram + box plot combo</li>
+<li>Exercise 3: Fix a "bad chart"</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: A Titanic infographic (50 points)</li>
+<li>Homework 2: Your data, your charts (50 points)</li>
+</ul>
+<hr />
+<h3>Lesson 16: Seaborn I — Distribution Plots and Relational Plots</h3>
+<p>📓 <a href="L16_seaborn_distribution_relational.html">Open the Lesson 16 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L16_seaborn_distribution_relational.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: the Seaborn idea 15 min → distribution plots 40 min → relational plots 35 min → in-class exercises 30 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Describe how Seaborn relates to Matplotlib, and Seaborn's core idea: <strong>long table + mappings</strong> (<code>x</code>, <code>y</code>, <code>hue</code>, <code>size</code>, <code>style</code>);</li>
+<li>Show and compare distributions with <code>histplot</code>, <code>kdeplot</code>, <code>ecdfplot</code> and <code>rugplot</code>, and understand parameters such as <code>stat</code>, <code>common_norm</code> and <code>multiple</code>;</li>
+<li>Show the relationship between two variables with <code>scatterplot</code> and <code>lineplot</code>, and understand the confidence interval <code>lineplot</code> computes automatically;</li>
+<li>Make <strong>faceted plots</strong> (split into several subplots by category) with <code>displot</code> and <code>relplot</code>;</li>
+<li>Tell "axes-level functions" from "figure-level functions", and know how to customize each.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Why Seaborn?</li>
+<li>Distribution plots</li>
+<li>Relational plots</li>
+<li>Axes-level vs figure-level functions</li>
+</ul>
+<p><strong>Data used</strong>: NYC taxi trips (TLC sample), Palmer penguins, Restaurant tips, Car fuel economy (UCI Auto MPG), Diamond prices, Monthly airline passengers, OECD health spending &amp; life expectancy, OWID CO2 emissions by country, fMRI brain imaging experiment</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Comparing distributions</li>
+<li>Exercise 2: Faceting with <code>displot</code></li>
+<li>Exercise 3: Relational plots</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: Analyzing diamond prices (50 points)</li>
+<li>Homework 2: World development trends (50 points)</li>
+</ul>
+<hr />
+<h3>Lesson 17: Seaborn II — Categorical Plots, Joint Plots, Pair Plots, Heat Maps and Customization</h3>
+<p>📓 <a href="L17_seaborn_categorical_advanced.html">Open the Lesson 17 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L17_seaborn_categorical_advanced.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: counts and means 20 min → comparing distributions 25 min → several variables 25 min → customization 15 min → in-class exercises 35 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Compare counts and averages across categories with <code>countplot</code>, <code>barplot</code> and <code>pointplot</code>, and understand what the error bars mean;</li>
+<li>Compare group distributions with <code>boxplot</code>, <code>violinplot</code>, <code>stripplot</code>, <code>swarmplot</code> and <code>boxenplot</code>, and combine them;</li>
+<li>Facet categorical plots with <code>catplot</code>;</li>
+<li>Explore the relationships among two or more variables with <code>jointplot</code> and <code>pairplot</code>; show correlation matrices and pivot tables with <code>heatmap</code>;</li>
+<li>Customize charts with themes (style / context), palettes and Matplotlib methods, producing report charts in a consistent style.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Counts and averages</li>
+<li>Comparing distributions</li>
+<li>Relationships among several variables</li>
+<li>Customization: themes, context, palettes</li>
+</ul>
+<p><strong>Data used</strong>: NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Restaurant tips, Car fuel economy (UCI Auto MPG), Diamond prices, Monthly airline passengers</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Categorical plots of the tips data</li>
+<li>Exercise 2: The EDA trio</li>
+<li>Exercise 3: A faceted categorical plot of taxis</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: A complete EDA report on the Titanic (60 points)</li>
+<li>Homework 2: A chart template with a consistent style (40 points)</li>
+</ul>
+<hr />
+<h3>Lesson 18: Intro to Machine Learning I — scikit-learn and Regression</h3>
+<p>📓 <a href="L18_ml_regression.html">Open the Lesson 18 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L18_ml_regression.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: concepts 15 min → a first model 25 min → feature handling and Pipeline 25 min → overfitting and cross-validation 20 min → in-class exercises 35 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Explain what machine learning is, and tell supervised learning (regression, classification) from unsupervised learning;</li>
+<li>Master scikit-learn's uniform workflow: <strong>prepare X / y → split into training and test sets → <code>fit</code> → <code>predict</code> → evaluate</strong>;</li>
+<li>Evaluate regression models with MAE, RMSE and R², and compare them against a "baseline model";</li>
+<li>Handle categorical features (one-hot encoding) and numeric features (standardization) with <code>Pipeline</code> and <code>ColumnTransformer</code>;</li>
+<li>Understand overfitting, and compare linear regression, polynomial regression, decision trees and random forests with cross-validation;</li>
+<li>Interpret models: linear regression coefficients and random forest feature importances.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>What is machine learning?</li>
+<li>A first model: predicting diamond prices</li>
+<li>Evaluating regression models</li>
+<li>Using more features: what about categorical variables?</li>
+<li>Overfitting and model complexity</li>
+<li>Cross-validation: a more reliable evaluation</li>
+</ul>
+<p><strong>Data used</strong>: NYC taxi trips (TLC sample), Car fuel economy (UCI Auto MPG), Diamond prices</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Predicting fuel economy</li>
+<li>Exercise 2: Try another model</li>
+<li>Exercise 3: Draw a residual plot</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: A taxi fare estimator (60 points)</li>
+<li>Homework 2: Questions to think about (40 points)</li>
+</ul>
+<hr />
+<h3>Lesson 19: Intro to Machine Learning II — Classification, Model Evaluation and Clustering</h3>
+<p>📓 <a href="L19_ml_classification.html">Open the Lesson 19 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L19_ml_classification.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Class pacing</strong>: a first classifier 20 min → evaluation metrics 30 min → tuning and thresholds 20 min → clustering 20 min → in-class exercises 30 min</p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>Solve classification problems with logistic regression, decision trees and random forests, and understand "predicted probabilities" and "thresholds";</li>
+<li>Read a confusion matrix, compute and explain accuracy, precision, recall, F1 and ROC-AUC, and know when accuracy is misleading;</li>
+<li>Chain missing-value imputation, encoding and a model with <code>Pipeline</code>, and tune it with <code>GridSearchCV</code>;</li>
+<li>Choose a classification threshold based on business costs;</li>
+<li>Cluster without labels using K-Means, choosing the number of clusters with the silhouette score and the "elbow method";</li>
+<li>Save a trained model and turn it into a callable function.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>A classification problem: who survived the Titanic?</li>
+<li>Evaluating classification models</li>
+<li>More models: decision trees and random forests</li>
+<li>Tuning: <code>GridSearchCV</code></li>
+<li>Choosing a threshold: bringing in business costs</li>
+<li>Unsupervised learning: K-Means clustering</li>
+<li>From model to application: saving and calling</li>
+</ul>
+<p><strong>Data used</strong>: Titanic passengers, Palmer penguins, IBM telecom customer churn</p>
+<p><strong>In-class exercises</strong></p>
+<ul>
+<li>Exercise 1: Classifying penguin species</li>
+<li>Exercise 2: Precision and recall</li>
+<li>Exercise 3: Tuning a tree</li>
+</ul>
+<p><strong>Homework</strong></p>
+<ul>
+<li>Homework 1: Predicting customer churn (60 points)</li>
+<li>Homework 2: Final project proposal (40 points)</li>
+</ul>
+<hr />
+<h3>Lesson 20: Capstone Project Presentations</h3>
+<p>📓 <a href="L20_capstone_project.html">Open the Lesson 20 page</a> · <a href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L20_capstone_project.ipynb" target="_blank" rel="noopener">Open in Colab</a></p>
+<p><strong>Learning goals</strong></p>
+<ol>
+<li>A clear, answerable research question;</li>
+<li>Data source (link) and data description (what one row is, what the key columns mean);</li>
+<li>Data cleaning: handle at least 3 kinds of issues (missing, duplicates, types, outliers, formats…), with a reason for each step;</li>
+<li>Analysis: use at least two of <code>groupby</code> / <code>pivot_table</code> / <code>merge</code>;</li>
+<li>Visualization: at least 5 charts and at least 3 chart types, all with takeaway titles, axis labels and units;</li>
+<li>Conclusions: 3–5 key points, each backed by numbers, plus a discussion of limitations;</li>
+<li>(Bonus) A machine learning model, compared against a baseline, with the results explained.</li>
+</ol>
+<p><strong>Topics</strong></p>
+<ul>
+<li>Project requirements</li>
+<li>Rubric (100 points)</li>
+<li>Recommended data sources</li>
+<li>FAQ</li>
+<li>Project info</li>
+<li>Research question</li>
+<li>Data</li>
+<li>Data health check</li>
+<li>Data cleaning</li>
+<li>Exploratory analysis and visualization</li>
+<li>(Optional) Modeling</li>
+<li>Conclusions</li>
+</ul>
+<p><strong>Data used</strong>: OECD health spending &amp; life expectancy, OWID CO2 emissions by country</p>
+<hr /></div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

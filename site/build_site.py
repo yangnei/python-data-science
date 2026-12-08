@@ -3,6 +3,7 @@
 usage: python3 site/build_site.py <student_nb_dir> <out_docs_dir>
 env:   GH_REPO   e.g. yangnei/python-data-science
        NB_PATH   repo path of the notebooks folder, e.g. docs/notebooks
+       SITE_LANG zh (default; English twin under en/) or en (English twin of the zh site, links back to ../)
 """
 import os, re, sys, json, html, shutil, pathlib, zipfile
 import markdown as mdlib
@@ -28,8 +29,27 @@ OUT = pathlib.Path(sys.argv[2])
 GH_REPO = os.environ.get("GH_REPO", "yangnei/python-data-science")
 NB_PATH = os.environ.get("NB_PATH", "docs/notebooks")
 COLAB = f"https://colab.research.google.com/github/{GH_REPO}/blob/main/{NB_PATH}/"
-SITE_TITLE = "Python 数据科学"
+EN = os.environ.get("SITE_LANG", "zh") == "en"
+SUF = ".en" if EN else ""
 
+
+def T(zh, en):
+    return en if EN else zh
+
+
+SITE_TITLE = T("Python 数据科学", "Python Data Science")
+MODULES_EN = [
+    ("Kickoff", "Course introduction", [1]),
+    ("NumPy", "Arrays, broadcasting, simulation", [2, 3, 4]),
+    ("Toolbox", "Time, files, regex, logging, tests", [5, 6]),
+    ("pandas", "Read, select, transform", [7, 8]),
+    ("Adv. pandas", "Group, reshape, merge", [9, 10, 11]),
+    ("Cleaning", "Missing values, outliers, big data", [12, 13]),
+    ("Matplotlib", "Function plots and chart types", [14, 15]),
+    ("Seaborn", "Statistical graphics", [16, 17]),
+    ("ML", "Getting started with scikit-learn", [18, 19]),
+    ("Capstone", "Presentations and peer review", [20]),
+]
 MODULES = [
     ("开篇", "课程导入", [1]),
     ("NumPy", "数组、广播、随机模拟", [2, 3, 4]),
@@ -42,6 +62,8 @@ MODULES = [
     ("机器学习", "scikit-learn 入门", [18, 19]),
     ("期末项目", "展示与互评", [20]),
 ]
+if EN:
+    MODULES = MODULES_EN
 
 e = html.escape
 
@@ -80,29 +102,29 @@ def strip_md(t):
 
 
 # syllabus: per-lesson data column + overview rows
-syl = (ROOT / "materials/syllabus.md").read_text()
+syl = (ROOT / f"materials/syllabus{SUF}.md").read_text()
 data_col = {}
 for m in re.finditer(r"^\| (\d+) \| (.+?) \| (.+?) \| \d+ \| \d+ \|$", syl, re.M):
     data_col[int(m.group(1))] = m.group(3)
 
 # quizzes per lesson
 quiz = {}
-qtext = (ROOT / "materials/quizzes.md").read_text()
+qtext = (ROOT / f"materials/quizzes{SUF}.md").read_text()
 for block in re.split(r"^## ", qtext, flags=re.M)[1:]:
-    m = re.match(r"第 (\d+) 课[^\n]*\n", block)
+    m = re.match(T(r"第 (\d+) 课[^\n]*\n", r"Lesson (\d+)[^\n]*\n"), block)
     if not m:
         continue
     body = block[m.end():].split("\n---")[0].strip()
-    qs, _, ans = body.partition("**答案**：")
+    qs, _, ans = body.partition(T("**答案**：", "**Answers**: "))
     quiz[int(m.group(1))] = (qs.strip(), ans.strip())
 
 for l in lessons:
     cells = l["nb"]["cells"]
     first = src(cells[0])
     title = first.splitlines()[0].lstrip("# ").strip()
-    m = re.match(r"第 \d+ 课：(.+)", title)
+    m = re.match(T(r"第 \d+ 课：(.+)", r"Lesson \d+: (.+)"), title)
     full = m.group(1) if m else title
-    main_t, _, sub_t = full.partition("——")
+    main_t, _, sub_t = full.partition(T("——", " — "))
     l.update(title=title, main=main_t, sub=sub_t, full=full)
     parts = []
     for c in cells:
@@ -116,18 +138,21 @@ for l in lessons:
 
 
 # ---------- shared chrome ----------
-def page(title, body, active="", page_id=""):
-    nav = [f'<a href="index.html"{" class=\"active\"" if active=="home" else ""}>首页</a>',
-           f'<a href="index.html#toc">目录</a>']
+def page(title, body, active="", page_id="", fname="index.html"):
+    nav = [f'<a href="index.html"{" class=\"active\"" if active=="home" else ""}>{T("首页", "Home")}</a>',
+           f'<a href="index.html#toc">{T("目录", "Contents")}</a>']
     for name, _, ns in MODULES[1:-1]:
         first = lessons[ns[0] - 1]
         cls = ' class="active"' if active in [f"L{n:02d}" for n in ns] else ""
-        nav.append(f'<a href="{first["stem"]}.html"{cls} title="第 {ns[0]}–{ns[-1]} 课">{e(name)}</a>')
-    nav.append(f'<a href="syllabus.html"{" class=\"active\"" if active=="syllabus" else ""}>课程安排</a>')
-    nav.append('<a class="dl" href="python2-notebooks.zip" download title="全部学生版 notebook">.ipynb&nbsp;&#8595;</a>')
-    nav.append('<button class="theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button>')
+        nav.append(f'<a href="{first["stem"]}.html"{cls} title="{T(f'第 {ns[0]}–{ns[-1]} 课', f'Lessons {ns[0]}–{ns[-1]}')}">{e(name)}</a>')
+    nav.append(f'<a href="syllabus.html"{" class=\"active\"" if active=="syllabus" else ""}>{T("课程安排", "Syllabus")}</a>')
+    nav.append(f'<a class="dl" href="python2-notebooks.zip" download title="{T("全部学生版 notebook", "All student notebooks")}">.ipynb&nbsp;&#8595;</a>')
+    other = ("../" if EN else "en/") + fname
+    tools = []
+    tools.append(f'<a class="lang-toggle" href="{other}" hreflang="{T("en", "zh-CN")}" title="{T("English version", "中文版")}">{T("EN", "中文")}</a>')
+    tools.append(f'<button class="theme-toggle" type="button" aria-label="{T("切换明暗主题", "Toggle light/dark theme")}" title="{T("切换明暗", "Toggle theme")}"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button>')
     return f"""<!doctype html>
-<html lang="zh-CN">
+<html lang="{T("zh-CN", "en")}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -141,7 +166,7 @@ def page(title, body, active="", page_id=""):
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
 </head>
 <body data-page="{page_id}">
-<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">数据科学</span></a><nav class="nav-links">{"".join(nav)}</nav></div></header>
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">{T("数据科学", "Data Science")}</span></a><div class="nav-tools">{"".join(tools)}</div><nav class="nav-links">{"".join(nav)}</nav></div></header>
 <main>
 {body}
 </main>
@@ -163,25 +188,25 @@ for i, l in enumerate(lessons):
     quiz_html = ""
     if q:
         quiz_html = f"""
-  <h2 class="sec">课后小测</h2>
+  <h2 class="sec">{T("课后小测", "Quiz")}</h2>
   <div id="quiz" class="md">{render(q[0])}
-<details><summary>查看答案</summary>{render(q[1])}</details></div>"""
-    prev_a = f'<a href="{lessons[i-1]["stem"]}.html">&larr; 第 {n-1} 课</a>' if i > 0 else '<a href="index.html">&larr; 首页</a>'
-    next_a = f'<a href="{lessons[i+1]["stem"]}.html">第 {n+1} 课 &rarr;</a>' if i < len(lessons) - 1 else '<a href="syllabus.html">课程安排 &rarr;</a>'
+<details><summary>{T("查看答案", "Show answers")}</summary>{render(q[1])}</details></div>"""
+    prev_a = f'<a href="{lessons[i-1]["stem"]}.html">&larr; {T(f"第 {n-1} 课", f"Lesson {n-1}")}</a>' if i > 0 else f'<a href="index.html">&larr; {T("首页", "Home")}</a>'
+    next_a = f'<a href="{lessons[i+1]["stem"]}.html">{T(f"第 {n+1} 课", f"Lesson {n+1}")} &rarr;</a>' if i < len(lessons) - 1 else f'<a href="syllabus.html">{T("课程安排", "Syllabus")} &rarr;</a>'
     body = f"""<article>
 <aside class="nb-bar">
-  <a class="nb-btn nb-primary" href="{e(colab_url(l))}" target="_blank" rel="noopener">在 Colab 中打开本课 &#8599;</a>
-  <a class="nb-btn" href="notebooks/{l["stem"]}.ipynb" download>&#8595; 下载 .ipynb</a>
-  <span class="nb-tip">在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。</span>
+  <a class="nb-btn nb-primary" href="{e(colab_url(l))}" target="_blank" rel="noopener">{T("在 Colab 中打开本课", "Open this lesson in Colab")} &#8599;</a>
+  <a class="nb-btn" href="notebooks/{l["stem"]}.ipynb" download>&#8595; {T("下载 .ipynb", "Download .ipynb")}</a>
+  <span class="nb-tip">{T("在 Colab 里先点「文件 → 在云端硬盘中保存一份副本」，再开始做题。", "In Colab, first choose “File → Save a copy in Drive”, then start working.")}</span>
 </aside>
   <div id="lesson" class="md">{render(l["md"], number_h2=True)}</div>
 {quiz_html}
   <div class="page-foot">
-    <button id="complete-btn" class="complete-btn" type="button">标记本课完成</button>
+    <button id="complete-btn" class="complete-btn" type="button">{T("标记本课完成", "Mark lesson complete")}</button>
     <div class="foot-nav">{prev_a}{next_a}</div>
   </div>
 </article>"""
-    (OUT / f'{l["stem"]}.html').write_text(page(f'第 {n} 课 · {l["full"]}', body, f"L{n:02d}", l["stem"]))
+    (OUT / f'{l["stem"]}.html').write_text(page(T(f'第 {n} 课 · {l["full"]}', f'Lesson {n} · {l["full"]}'), body, f"L{n:02d}", l["stem"], f'{l["stem"]}.html'))
 
 
 # ---------- home page with table of contents ----------
@@ -194,18 +219,49 @@ for mi, (name, blurb, ns) in enumerate(MODULES):
             f'<li><a href="{l["stem"]}.html#s{k+1}">{e(h)}</a></li>' for k, h in enumerate(l["h2"])
         )
         items.append(f"""<li class="toc-lesson" data-page="{l["stem"]}">
-  <div class="toc-head"><span class="toc-n">第 {n} 课</span><a class="toc-t" href="{l["stem"]}.html">{e(l["main"])}</a><span class="toc-done" aria-hidden="true">✓</span>
-    <a class="toc-colab" href="{e(colab_url(l))}" target="_blank" rel="noopener" title="在 Colab 中打开">Colab &#8599;</a></div>
+  <div class="toc-head"><span class="toc-n">{T(f"第 {n} 课", f"Lesson {n}")}</span><a class="toc-t" href="{l["stem"]}.html">{e(l["main"])}</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="{e(colab_url(l))}" target="_blank" rel="noopener" title="{T("在 Colab 中打开", "Open in Colab")}">Colab &#8599;</a></div>
   {f'<div class="toc-sub">{e(l["sub"])}</div>' if l["sub"] else ""}
-  <div class="toc-data">数据：{e(data_col.get(n, ""))}</div>
-  <details class="toc-more"><summary>本课小节</summary><ol>{subs}</ol></details>
+  <div class="toc-data">{T("数据：", "Data: ")}{e(data_col.get(n, ""))}</div>
+  <details class="toc-more"><summary>{T("本课小节", "Sections")}</summary><ol>{subs}</ol></details>
 </li>""")
     toc.append(f"""<section class="toc-mod">
   <h3><span class="toc-mi">{mi:02d}</span>{e(name)}<span class="toc-blurb">{e(blurb)}</span></h3>
   <ol class="toc-list">{"".join(items)}</ol>
 </section>""")
 
-home = f"""<section class="hero">
+home_en = f"""<section class="hero">
+  <h1 class="hero-title">Python <span class="py">Data Science</span></h1>
+  <p class="hero-lead">20 sessions × 2 hours, from NumPy, pandas and data cleaning to Matplotlib / Seaborn visualization and a first taste of scikit-learn. Every session is a Colab notebook: concepts, examples on real data, auto-checked in-class exercises, and homework.</p>
+  <figure class="repl">
+<figcaption class="repl-bar">Colab — real NYC taxi data</figcaption>
+<pre class="repl-body"><span class="c"># Card payers: which hours tip the highest share of the fare?</span>
+<span class="p">&gt;&gt;&gt;</span> card = taxis[taxis.payment == <span class="o">"credit card"</span>]
+<span class="p">&gt;&gt;&gt;</span> (card.tip / card.fare).groupby(card.pickup.dt.hour).mean().nlargest(3).round(3)
+<span class="o">pickup
+2     0.263
+23    0.262
+1     0.259</span></pre>
+  </figure>
+  <p class="dl-line"><a class="dl-btn" href="python2-notebooks.zip" download>&#8595; Download all 20 notebooks (.zip)</a>
+  <span class="dl-note">or open any lesson in Colab from the contents below.</span></p>
+  <p class="dl-note" style="margin:10px 0 0">这是英文版 · <a href="../index.html">切换到中文版</a></p>
+</section>
+
+<h2 class="sec" id="toc">Contents</h2>
+<div class="toc">
+{"".join(toc)}
+</div>
+
+<h2 class="sec">How to use</h2>
+<ul class="resources">
+  <li><strong>In class:</strong> click a lesson's “Colab &#8599;” to open it, then “File → Save a copy in Drive” so your changes are saved in your own Google Drive.</li>
+  <li><strong>Exercises and homework:</strong> write your code where it says <code># TODO</code>, then run the check cell below it; <code>✅</code> means you got it right, and an <code>AssertionError</code> means take another look at the hints.</li>
+  <li><strong>Data:</strong> all data comes from real public datasets on the web (seaborn-data, vega-datasets, Our World in Data and more). The code reads it straight from a URL, so there is nothing to download.</li>
+  <li><a href="syllabus.html">Full syllabus</a>: learning goals, topics, exercises and homework for every lesson.</li>
+</ul>
+"""
+home_zh = f"""<section class="hero">
   <h1 class="hero-title">Python <span class="py">数据科学</span></h1>
   <p class="hero-lead">20 讲 × 2 小时，从 NumPy、pandas、数据清洗，到 Matplotlib / Seaborn 可视化和 scikit-learn 入门。每一讲都是一个 Colab 笔记本：知识点、真实数据的例子、带自动检查的课堂练习和课后作业。</p>
   <figure class="repl">
@@ -220,6 +276,7 @@ home = f"""<section class="hero">
   </figure>
   <p class="dl-line"><a class="dl-btn" href="python2-notebooks.zip" download>&#8595; 下载全部 20 个 notebook（.zip）</a>
   <span class="dl-note">—— 也可以在下面的目录里逐课用 Colab 打开。</span></p>
+  <p class="dl-note" style="margin:10px 0 0">English version · <a href="en/index.html">Switch to English</a></p>
 </section>
 
 <h2 class="sec" id="toc">课程目录</h2>
@@ -235,21 +292,25 @@ home = f"""<section class="hero">
   <li><a href="syllabus.html">完整课程安排</a> —— 每课的学习目标、知识点、练习和作业清单。</li>
 </ul>
 """
-(OUT / "index.html").write_text(page(f"{SITE_TITLE} — 首页", home, "home"))
+
+home = home_en if EN else home_zh
+(OUT / "index.html").write_text(page(f"{SITE_TITLE} — {T('首页', 'Home')}", home, "home"))
 
 # ---------- syllabus ----------
-syl_md = re.sub(r"（教师版：`[^`]+`）", "", syl)
+syl_md = re.sub(T(r"（教师版：`[^`]+`）", r" \(teacher edition: `[^`]+`\)"), "", syl)
 by_stem = {l["stem"]: l for l in lessons}
 syl_md = re.sub(
-    r"📓 笔记本：`notebooks/(L\d\d_[a-z_]+)\.ipynb`",
-    lambda m: f'📓 [打开第 {by_stem[m.group(1)]["n"]} 课页面]({m.group(1)}.html) · [在 Colab 中打开]({colab_url(by_stem[m.group(1)])})',
+    T(r"📓 笔记本：`notebooks/(L\d\d_[a-z_]+)\.ipynb`", r"📓 Notebook: `notebooks/(L\d\d_[a-z_]+)\.ipynb`"),
+    lambda m: T(f'📓 [打开第 {by_stem[m.group(1)]["n"]} 课页面]({m.group(1)}.html) · [在 Colab 中打开]({colab_url(by_stem[m.group(1)])})',
+                f'📓 [Open the Lesson {by_stem[m.group(1)]["n"]} page]({m.group(1)}.html) · [Open in Colab]({colab_url(by_stem[m.group(1)])})'),
     syl_md,
 )
-syl_md = syl_md.replace("；另有教师版（含全部答案）和小测题", "；每课末尾有小测")
+syl_md = syl_md.replace("；另有教师版（含全部答案）和小测题", "；每课末尾有小测").replace(
+    "; plus a teacher edition (with all solutions) and a short quiz", "; each lesson page ends with a short quiz")
 body = f"""<article>
   <div id="syllabus" class="md">{render(syl_md)}</div>
 </article>"""
-(OUT / "syllabus.html").write_text(page(f"{SITE_TITLE} — 课程安排", body, "syllabus"))
+(OUT / "syllabus.html").write_text(page(f"{SITE_TITLE} — {T('课程安排', 'Syllabus')}", body, "syllabus", "", "syllabus.html"))
 
 # ---------- assets + notebooks ----------
 (OUT / "assets").mkdir(exist_ok=True)

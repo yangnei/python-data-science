@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 6 · Toolbox II — Regular Expressions, Logging and Automated Testing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L06_toolbox_regex_logging_testing">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L06_toolbox_regex_logging_testing.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" class="active" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L06_toolbox_regex_logging_testing.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L06_toolbox_regex_logging_testing.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 6: Toolbox II — Regular Expressions, Logging and Automated Testing</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Read and write common regular expressions, and use <code>search</code>, <code>findall</code>, <code>finditer</code>, <code>sub</code> and <code>fullmatch</code> to extract, replace and validate text;</li>
+<li>Solve real data-cleaning problems with regex: standardizing date formats, parsing server logs, extracting amounts and contact details;</li>
+<li>Use <code>logging</code> instead of <code>print</code>: set levels and formats, and send output to both the screen and a file;</li>
+<li>Write tests for data-processing functions with <code>assert</code> and <code>ipytest</code> (pytest), and see the benefit of "write the test first, then change the code".</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: regex 55 min (with movie data and a real server log) → logging 20 min → testing 20 min → in-class exercises 25 min</p>
+<pre><code class="language-python hljs-pending"># ipytest is not preinstalled on Colab; install it first (only needs to run once)
+%pip install -q ipytest
+</code></pre>
+<h2 id="s1">4. Regular expressions: <code>re</code></h2>
+<p>A regular expression is a small language for describing "text patterns". Common symbols:</p>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Meaning</th>
+<th>Symbol</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>\d</code></td>
+<td>digit</td>
+<td><code>\w</code></td>
+<td>letter, digit or underscore</td>
+</tr>
+<tr>
+<td><code>\s</code></td>
+<td>whitespace</td>
+<td><code>.</code></td>
+<td>any character</td>
+</tr>
+<tr>
+<td><code>+</code></td>
+<td>1 or more times</td>
+<td><code>*</code></td>
+<td>0 or more times</td>
+</tr>
+<tr>
+<td><code>?</code></td>
+<td>0 or 1 time</td>
+<td><code>{m,n}</code></td>
+<td>m to n times</td>
+</tr>
+<tr>
+<td><code>[abc]</code></td>
+<td>one of these</td>
+<td><code>[^abc]</code></td>
+<td>none of these</td>
+</tr>
+<tr>
+<td><code>^</code> <code>$</code></td>
+<td>start / end</td>
+<td><code>( )</code></td>
+<td>group (capture)</td>
+</tr>
+</tbody>
+</table>
+<p>Common functions: <code>re.search</code> (first match), <code>re.findall</code> (all matches), <code>re.sub</code> (replace), <code>re.fullmatch</code> (whole-string match, often used for validation). Put <code>r</code> in front of a regex string (a raw string).</p>
+<pre><code class="language-python hljs-pending">import re
+
+log = &quot;&quot;&quot;2025-03-14 09:12:01 ERROR user=alice ip=10.0.0.5 msg=&quot;Disk full&quot;
+2025-03-14 09:15:42 INFO user=bob ip=192.168.1.20 msg=&quot;Login ok&quot;
+2025-03-14 10:01:13 ERROR user=carol ip=10.0.0.7 msg=&quot;Timeout after 30s&quot;
+&quot;&quot;&quot;
+
+print(re.findall(r&quot;\d+\.\d+\.\d+\.\d+&quot;, log))            # all IPs
+print(re.findall(r&quot;user=(\w+)&quot;, log))                    # a group: capture only the user name
+for m in re.finditer(r&quot;^(\S+ \S+) (ERROR) user=(\w+).*msg=\&quot;(.*)\&quot;$&quot;, log, flags=re.M):
+    print(m.group(1), m.group(3), &quot;-&gt;&quot;, m.group(4))
+
+# Named groups are easier to read
+m = re.search(r&quot;(?P&lt;date&gt;\d{4}-\d{2}-\d{2})&quot;, log)
+print(m[&quot;date&quot;])
+</code></pre>
+<pre><code class="language-python hljs-pending"># Cleaning: put phone numbers into one format
+phones = [&quot;(519) 888-4567&quot;, &quot;519.888.4567&quot;, &quot;5198884567&quot;, &quot;+1 519 888 4567&quot;]
+for p in phones:
+    digits = re.sub(r&quot;\D&quot;, &quot;&quot;, p)[-10:]          # remove every non-digit, keep the last 10
+    print(f&quot;{p:&gt;18} -&gt; {digits[:3]}-{digits[3:6]}-{digits[6:]}&quot;)
+
+# Validation: a simple email format check
+for e in [&quot;a.b@uwaterloo.ca&quot;, &quot;bad@&quot;, &quot;x@y.z&quot;]:
+    print(e, bool(re.fullmatch(r&quot;[\w.+-]+@[\w-]+(\.[\w-]+)+&quot;, e)))
+</code></pre>
+<h3>Real example: cleaning the date strings in movie data</h3>
+<p>When you get a column of date strings, the first step is to find out <strong>how many different formats there really are</strong>. A practical trick: use regex to replace digits with <code>9</code> and letters with <code>a</code> to see each value's "shape", then count how often each shape occurs. If there are several shapes, write a parsing rule for each. This is a very common task in real data cleaning.</p>
+<pre><code class="language-python hljs-pending">import json, urllib.request
+from collections import Counter
+from datetime import datetime
+
+with urllib.request.urlopen(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/movies.json&quot;) as resp:
+    movies = json.load(resp)
+
+def shape_of(s):
+    &quot;&quot;&quot;Replace digits with 9 and letters with a, to reveal the 'shape' of the format.&quot;&quot;&quot;
+    return re.sub(r&quot;[A-Za-z]&quot;, &quot;a&quot;, re.sub(r&quot;\d&quot;, &quot;9&quot;, s))
+
+shapes = Counter(shape_of(m[&quot;Release Date&quot;]) for m in movies if m[&quot;Release Date&quot;])
+print(shapes.most_common())
+</code></pre>
+<pre><code class="language-python hljs-pending">FORMATS = [
+    (re.compile(r&quot;^[A-Z][a-z]{2} \d{2} \d{4}$&quot;), &quot;%b %d %Y&quot;),     # Jun 12 1998
+    (re.compile(r&quot;^\d{1,2}-[A-Z][a-z]{2}-\d{2}$&quot;), &quot;%d-%b-%y&quot;),   # 12-Jun-98
+    (re.compile(r&quot;^\d{4}-\d{2}-\d{2}$&quot;), &quot;%Y-%m-%d&quot;),
+]
+
+def parse_release(s):
+    if not s:
+        return None
+    for pattern, fmt in FORMATS:
+        if pattern.match(s):
+            return datetime.strptime(s, fmt).date()
+    return None
+
+parsed = [parse_release(m[&quot;Release Date&quot;]) for m in movies]
+print(&quot;Parsed successfully:&quot;, sum(p is not None for p in parsed), &quot;/&quot;, len(movies))
+print([p for p in parsed[:5]])
+</code></pre>
+<p>The dates in this data all have the same format (only one shape), but <strong>a correct format doesn't mean correct content</strong>. Let's look for old movies with a release date "in the future":</p>
+<p>⚠️ This is the classic <strong>two-digit year trap</strong>: somewhere along the way the raw data stored years with two digits, and <code>46</code> was read as 2046 instead of 1946 (Python's <code>%y</code> also treats 00–68 as the 2000s). <em>Duel in the Sun</em> is clearly a 1946 film.</p>
+<pre><code class="language-python hljs-pending">future = [(m[&quot;Title&quot;], p) for m, p in zip(movies, parsed) if p and p.year &gt; 2015]
+print(len(future), future[:5])
+
+# Fix: the data ends around 2010, so subtract 100 from any year after 2015
+fixed = [p.replace(year=p.year - 100) if p and p.year &gt; 2015 else p for p in parsed]
+print([f for f, p in zip(fixed, parsed) if p and p.year &gt; 2015][:5])
+</code></pre>
+<h3>Real example: finding sequels</h3>
+<p>Use regex to find sequels in the titles: titles ending in a number or Roman numeral (<code>Toy Story 2</code>, <code>Rocky III</code>), or containing <code>Part</code>.</p>
+<pre><code class="language-python hljs-pending">sequel_re = re.compile(r&quot;(\s(\d|II|III|IV|V|VI)(:|$))|\bPart\b&quot;)
+sequels = [m[&quot;Title&quot;] for m in movies if isinstance(m[&quot;Title&quot;], str) and sequel_re.search(m[&quot;Title&quot;])]
+print(len(sequels))
+print(sequels[:15])
+</code></pre>
+<p>Look at the results and you'll find <strong>false positives</strong>: <code>24 7: Twenty Four Seven</code>, <code>Def-Con 4</code> and <code>Volume 1</code> are not sequels. Regex can only match "shape", not "meaning"; when you classify with regex, always spot-check the results by hand, then decide whether to tighten the rule or accept some error.</p>
+<h3>Regex tips</h3>
+<ul>
+<li><code>re.compile</code> pre-compiles: faster and clearer when the same pattern is used many times</li>
+<li><code>re.IGNORECASE</code> (<code>re.I</code>) ignores case; <code>re.MULTILINE</code> (<code>re.M</code>) makes <code>^ $</code> match at every line</li>
+<li><code>re.VERBOSE</code> (<code>re.X</code>) lets you break a regex across lines and add comments, so complex patterns are easier to read</li>
+<li>Greedy vs non-greedy: <code>.*</code> matches as much as possible, <code>.*?</code> as little as possible</li>
+</ul>
+<pre><code class="language-python hljs-pending">html = '&lt;a href=&quot;/a.html&quot;&gt;A&lt;/a&gt; &lt;a href=&quot;/b.html&quot;&gt;B&lt;/a&gt;'
+print(re.findall(r'href=&quot;(.*)&quot;', html))     # greedy: swallows everything up to the last quote
+print(re.findall(r'href=&quot;(.*?)&quot;', html))    # non-greedy: gives the two links
+
+price_re = re.compile(r&quot;&quot;&quot;
+    (?P&lt;currency&gt;[$€¥])\s?      # currency symbol
+    (?P&lt;amount&gt;\d{1,3}(,\d{3})*(\.\d+)?)   # amount, thousands separators allowed
+&quot;&quot;&quot;, re.X)
+for m in price_re.finditer(&quot;Was $1,299.00, now € 999, or ¥8,888 in RMB&quot;):
+    print(m[&quot;currency&quot;], float(m[&quot;amount&quot;].replace(&quot;,&quot;, &quot;&quot;)))
+</code></pre>
+<h2 id="s2">5. Logging: <code>logging</code></h2>
+<p><code>print</code> is fine for quick debugging; real code uses <code>logging</code> because it can:</p>
+<ul>
+<li>Use levels: <code>DEBUG &lt; INFO &lt; WARNING &lt; ERROR &lt; CRITICAL</code>, filtered as needed</li>
+<li>Add the time, module name and other details automatically</li>
+<li>Write to the screen and a file at the same time</li>
+</ul>
+<pre><code class="language-python hljs-pending">import logging
+
+logger = logging.getLogger(&quot;course&quot;)
+logger.setLevel(logging.DEBUG)
+logger.handlers.clear()                              # avoid duplicate output when re-running in a notebook
+
+console = logging.StreamHandler()
+console.setLevel(logging.INFO)                       # the screen shows INFO and above only
+file_handler = logging.FileHandler(&quot;run.log&quot;, mode=&quot;w&quot;, encoding=&quot;utf-8&quot;)
+file_handler.setLevel(logging.DEBUG)                 # the file records everything
+fmt = logging.Formatter(&quot;%(asctime)s [%(levelname)s] %(message)s&quot;, &quot;%H:%M:%S&quot;)
+for h in (console, file_handler):
+    h.setFormatter(fmt)
+    logger.addHandler(h)
+
+def safe_divide(a, b):
+    logger.debug(&quot;safe_divide(%s, %s)&quot;, a, b)
+    if b == 0:
+        logger.warning(&quot;Divisor is 0, returning None&quot;)
+        return None
+    return a / b
+
+safe_divide(10, 2)
+safe_divide(1, 0)
+print(&quot;---- contents of run.log ----&quot;)
+print(open(&quot;run.log&quot;, encoding=&quot;utf-8&quot;).read())
+</code></pre>
+<h2 id="s3">6. Testing: <code>assert</code> and <code>ipytest</code></h2>
+<p>Testing = using code to check code. The simplest form is <code>assert condition, "message if it fails"</code>.</p>
+<p><code>ipytest</code> lets us run <strong>pytest</strong>-style tests inside a notebook: write several functions whose names start with <code>test_</code>, then run the whole cell with <code>%%ipytest</code>.</p>
+<pre><code class="language-python hljs-pending">import ipytest
+ipytest.autoconfig()
+
+def normalize_phone(text):
+    digits = re.sub(r&quot;\D&quot;, &quot;&quot;, text)
+    if len(digits) == 11 and digits.startswith(&quot;1&quot;):
+        digits = digits[1:]
+    if len(digits) != 10:
+        raise ValueError(f&quot;Invalid number: {text}&quot;)
+    return f&quot;{digits[:3]}-{digits[3:6]}-{digits[6:]}&quot;
+</code></pre>
+<pre><code class="language-python hljs-pending">%%ipytest -q
+import pytest
+
+def test_formats():
+    assert normalize_phone(&quot;(519) 888-4567&quot;) == &quot;519-888-4567&quot;
+    assert normalize_phone(&quot;+1 519 888 4567&quot;) == &quot;519-888-4567&quot;
+
+def test_invalid():
+    with pytest.raises(ValueError):
+        normalize_phone(&quot;12345&quot;)
+</code></pre>
+<hr />
+<h2 id="s4">🧪 In-class exercises</h2>
+<h3>Exercise 1: Extracting orders with regex</h3>
+<p>Extract every order from the order text below into a list <code>orders</code>, where each element is a dict <code>{"id": "A1023", "qty": 3, "price": 19.99}</code> (<code>qty</code> an int, <code>price</code> a float).</p>
+<pre><code class="language-python hljs-pending">order_text = &quot;&quot;&quot;Order A1023: qty 3, unit price $19.99; Order B2001: qty 12, unit price $4.5
+Note... Order C0007: qty 1, unit price $120.00&quot;&quot;&quot;
+# TODO: write your code here
+...
+print(orders)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert orders == [{&quot;id&quot;: &quot;A1023&quot;, &quot;qty&quot;: 3, &quot;price&quot;: 19.99},
+                  {&quot;id&quot;: &quot;B2001&quot;, &quot;qty&quot;: 12, &quot;price&quot;: 4.5},
+                  {&quot;id&quot;: &quot;C0007&quot;, &quot;qty&quot;: 1, &quot;price&quot;: 120.0}]
+print(&quot;✅ Exercise 1 passed&quot;)
+</code></pre>
+<h3>Exercise 2: Validating and cleaning user input</h3>
+<p>A sign-up form collected a batch of Canadian postal codes in all sorts of formats. A Canadian postal code is "letter digit letter digit letter digit", for example <code>N2L 3G1</code>.</p>
+<p>Write a function <code>clean_postal(s)</code>: remove all spaces and hyphens and convert to upper case; if the result follows the rule, return the standard form <code>"N2L 3G1"</code> (one space in the middle), otherwise return <code>None</code>.</p>
+<pre><code class="language-python hljs-pending">def clean_postal(s):
+    # TODO: write your code here
+    ...
+
+raw = [&quot;n2l3g1&quot;, &quot;N2L 3G1&quot;, &quot;m5v-2t6&quot;, &quot; K1A 0B1 &quot;, &quot;12345&quot;, &quot;N2L 3G&quot;, &quot;ABC DEF&quot;]
+print([clean_postal(s) for s in raw])
+</code></pre>
+<pre><code class="language-python hljs-pending">assert [clean_postal(s) for s in raw] == [&quot;N2L 3G1&quot;, &quot;N2L 3G1&quot;, &quot;M5V 2T6&quot;, &quot;K1A 0B1&quot;, None, None, None]
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: Writing tests for a function</h3>
+<p><code>parse_money(s)</code> below tries to turn amount strings written in various ways into a float, but it has bugs.</p>
+<ol>
+<li>First write at least 4 tests in a <code>%%ipytest</code> cell: <code>"$1,299.99"</code> → 1299.99, <code>"1299"</code> → 1299.0, <code>"-$45.10"</code> → -45.10, <code>"(30.00)"</code> → -30.0 (in accounting notation, parentheses mean a negative number);</li>
+<li>Run the tests and see which fail;</li>
+<li>Fix <code>parse_money</code> until they all pass.</li>
+</ol>
+<pre><code class="language-python hljs-pending">def parse_money(s):
+    # TODO: write your code here
+    ...
+</code></pre>
+<pre><code class="language-python hljs-pending">%%ipytest -q
+# TODO: write your code here
+...
+</code></pre>
+<h3>Exercise 4: Logging the cleaning process</h3>
+<p>Rewrite <code>clean_records</code> below to use <code>logger</code> instead of <code>print</code>. Log successful records at <code>DEBUG</code>, skipped records at <code>WARNING</code> (with the record number and the reason), and finish with an <code>INFO</code> summary "X succeeded, Y skipped". Write the log to <code>clean.log</code> as well.</p>
+<pre><code class="language-python hljs-pending">records = [&quot;Ava, 88&quot;, &quot;Ben, abc&quot;, &quot;Chen,95&quot;, &quot;, 70&quot;, &quot;Dina , 77&quot;]
+
+def clean_records(records):
+    # TODO: write your code here
+    ...
+
+# TODO: write your code here
+...
+print(clean_records(records))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert clean_records(records) == [(&quot;Ava&quot;, 88), (&quot;Chen&quot;, 95), (&quot;Dina&quot;, 77)]
+print(&quot;✅ Exercise 4 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s5">📝 Homework</h2>
+<h3>Homework 1: Analyzing a real web server log (60 points)</h3>
+<p>The log below is a real website's Apache access log from May 2015 (10,000 lines, published by Elastic as sample data). Each line follows the Combined Log Format:</p>
+<pre><code>83.149.9.216 - - [17/May/2015:10:05:03 +0000] &quot;GET /presentations/logstash.png HTTP/1.1&quot; 200 203023 &quot;http://referer/&quot; &quot;Mozilla/5.0 ...&quot;
+IP            time                         method   path                   protocol   status bytes  referer           user agent
+</code></pre>
+<p>Complete the following:</p>
+<ol>
+<li>Write a function <code>parse_line(line)</code> that uses one regex (ideally written with <code>re.VERBOSE</code>) to extract <code>ip</code>, <code>time</code> (a time-zone-aware <code>datetime</code>), <code>method</code>, <code>path</code>, <code>status</code> (int), <code>size</code> (int, with <code>-</code> counted as 0), <code>referer</code> and <code>agent</code>; return <code>None</code> if the line can't be parsed;</li>
+<li>Write a function <code>analyze(lines)</code>: log unparseable lines with <code>logger.warning</code>; return a dict with the total number of requests, the status code distribution, the 10 most requested paths, the 5 IPs with the most traffic (by bytes), the share of <strong>crawler</strong> requests (<code>agent</code> contains <code>bot</code>, <code>spider</code> or <code>crawl</code>, case-insensitive), and requests per hour (UTC);</li>
+<li>Find the 5 most common paths among all 404 requests; these are the site's "dead links" that the webmaster needs to fix;</li>
+<li>Write the results to <code>log_report.json</code>;</li>
+<li>Write at least 3 <code>%%ipytest</code> tests for <code>parse_line</code> (a normal line, a line whose byte count is <code>-</code>, and a corrupted line).</li>
+</ol>
+<pre><code class="language-python hljs-pending">import urllib.request
+LOG_URL = &quot;https://raw.githubusercontent.com/elastic/examples/master/Common%20Data%20Formats/apache_logs/apache_logs&quot;
+urllib.request.urlretrieve(LOG_URL, &quot;apache_logs.txt&quot;)
+with open(&quot;apache_logs.txt&quot;, encoding=&quot;utf-8&quot;, errors=&quot;replace&quot;) as f:
+    lines = f.read().splitlines()
+print(len(lines))
+print(lines[0])
+</code></pre>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<pre><code class="language-python hljs-pending">%%ipytest -q
+# TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: Write a reliable little tool (40 points)</h3>
+<p>Write a function <code>extract_contacts(text)</code> that extracts every <strong>email address</strong> and <strong>North American phone number</strong> from a piece of free text (an email signature, a "Contact us" page), returning <code>{"emails": [...], "phones": [...]}</code> with phones in the format <code>"519-888-4567"</code>, duplicates removed and the order of appearance kept. Requirements:</p>
+<ol>
+<li>At least 5 <code>%%ipytest</code> tests covering various phone formats (<code>(519) 888-4567</code>, <code>519.888.4567</code>, <code>+1 519 888 4567</code>, <code>1-800-555-0199</code>) and email formats (with <code>+</code>, <code>.</code> and subdomains);</li>
+<li>Use <code>logging</code> at DEBUG level to record everything that is found;</li>
+<li>Test with the <code>sample</code> below, and describe the known limitations of your regex.</li>
+</ol>
+<pre><code class="language-python hljs-pending">sample = &quot;&quot;&quot;Contact: Prof. Lee &lt;j.lee+course@cs.uwaterloo.ca&gt;, office (519) 888-4567 ext. 123.
+Sales: sales@example.co.uk / 1-800-555-0199; fax 519.888.4500. Duplicate: J.Lee+course@cs.uwaterloo.ca&quot;&quot;&quot;
+# TODO: write your code here
+...
+</code></pre>
+<hr />
+<h2 id="s6">Lesson summary</h2>
+<ul>
+<li>Regex: <code>\d \w \s . + * ? {m,n} [] ^ $ ()</code>; <code>findall</code> to extract, <code>sub</code> to replace, <code>fullmatch</code> to validate; named groups <code>(?P&lt;name&gt;...)</code>; <code>re.X</code> for comments; <code>.*?</code> is non-greedy.</li>
+<li>Real data cleaning: first count the "shapes" to see which formats exist, then handle them one by one; watch out for two-digit years.</li>
+<li>Logging: <code>getLogger</code> + Handler + Formatter; levels; can write to the screen and a file at once.</li>
+<li>Testing: <code>assert</code> for quick checks; <code>%%ipytest</code> for groups of pytest tests; write the test first, then fix the bug.</li>
+</ul>
+<p><strong>Next lesson</strong>: pandas. Today's dozens of lines of parsing and counting often take just a few lines in pandas.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) The regex <code>\d{3}-\d{4}</code> matches: A. <code>555-1234</code> &nbsp; B. <code>55-12345</code> &nbsp; C. <code>abc-defg</code> &nbsp; D. <code>5551234</code></li>
+<li>(S) To extract both links from <code>'&lt;a href="/a"&gt;A&lt;/a&gt;&lt;a href="/b"&gt;B&lt;/a&gt;'</code>, use: A. <code>href="(.*)"</code> &nbsp; B. <code>href="(.*?)"</code> &nbsp; C. <code>href=(.*)</code> &nbsp; D. <code>href="(.+)"</code></li>
+<li>(T/F) When <code>logging</code> is set to level <code>WARNING</code>, the content of <code>logger.info(...)</code> is not shown.</li>
+<li>(S) To check whether an entire string is a valid postal code, use: A. <code>re.search</code> &nbsp; B. <code>re.findall</code> &nbsp; C. <code>re.fullmatch</code> &nbsp; D. <code>re.sub</code></li>
+<li>(C) Write a regex that extracts <code>1,299.00</code> from <code>"Price: $1,299.00"</code>.</li>
+<li>(C) Write a pytest-style test that checks <code>normalize_phone("(519) 888-4567") == "519-888-4567"</code>.</li>
+</ol>
+<details><summary>Show answers</summary><p>1-A; 2-B (non-greedy); 3-T; 4-C; 5-<code>r"\$([\d,]+\.\d{2})"</code>; 6-<code>def test_phone(): assert normalize_phone("(519) 888-4567") == "519-888-4567"</code>.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L05_toolbox_time_files.html">&larr; Lesson 5</a><a href="L07_pandas_read_select.html">Lesson 7 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

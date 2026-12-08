@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 1 · Course Kickoff — Getting Started with Colab and a Preview of the Data Science Workflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L01_course_intro">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L01_course_intro.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L01_course_intro.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L01_course_intro.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 1: Course Kickoff — Getting Started with Colab and a Preview of the Data Science Workflow</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Describe what this course covers, how it is assessed, and the basic data science workflow;</li>
+<li>Use Google Colab fluently: code and text cells, shortcuts, the runtime, installing libraries, uploading and saving files;</li>
+<li>Follow a real case study (New York taxi trips) through the full pipeline "read data → clean → analyze → plot → draw conclusions", and see where each later lesson fits in that pipeline;</li>
+<li>Learn to "change a parameter, look at the result" in analysis code someone else wrote, and build the habit of checking as you go.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: course intro 15 min → Colab demo 25 min → end-to-end case demo 45 min → in-class exercises 25 min → wrap-up 10 min</p>
+<blockquote>
+<p>The case-study code in this lesson uses tools we only cover properly later. You don't need to understand every line now; focus on the <strong>workflow</strong> and <strong>what problem each step solves</strong>.</p>
+</blockquote>
+<h2 id="s1">0. What does this course cover?</h2>
+<p>A typical data science workflow:</p>
+<pre><code>Ask a question → get data → clean and tidy → explore → visualize → model → tell the story (report conclusions)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Lessons</th>
+<th>Tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Numerical computing</td>
+<td>Lessons 2–4</td>
+<td>NumPy</td>
+</tr>
+<tr>
+<td>Engineering toolbox</td>
+<td>Lessons 5–6</td>
+<td>time, datetime, csv, json, re, logging, ipytest</td>
+</tr>
+<tr>
+<td>Tabular analysis</td>
+<td>Lessons 7–11</td>
+<td>pandas</td>
+</tr>
+<tr>
+<td>Data cleaning</td>
+<td>Lessons 12–13</td>
+<td>pandas</td>
+</tr>
+<tr>
+<td>Visualization</td>
+<td>Lessons 14–17</td>
+<td>Matplotlib, Seaborn</td>
+</tr>
+<tr>
+<td>Intro to AI applications</td>
+<td>Lessons 18–19</td>
+<td>scikit-learn</td>
+</tr>
+<tr>
+<td>Final project</td>
+<td>Lesson 20</td>
+<td>Everything</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Suggested grading</strong>: homework 40% + per-lesson quizzes 20% + final project 40%.</p>
+<h2 id="s2">1. Google Colab quick start</h2>
+<p>Colab is Google's free online Jupyter notebook: open it in a browser and write Python, with nothing to install.</p>
+<p><strong>Two kinds of cells</strong></p>
+<ul>
+<li><strong>Code cell</strong>: write Python; press <code>Shift + Enter</code> to run it and move to the next cell</li>
+<li><strong>Text cell</strong>: write Markdown notes, with headings, lists, tables and formulas (for example $E = mc^2$)</li>
+</ul>
+<p><strong>Common shortcuts</strong> (press <code>Ctrl + M</code>, then a letter; on a Mac use <code>Cmd + M</code>)</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Shortcut</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run the current cell</td>
+<td><code>Shift + Enter</code></td>
+</tr>
+<tr>
+<td>Insert a code cell below</td>
+<td><code>Ctrl + M</code>, <code>B</code></td>
+</tr>
+<tr>
+<td>Insert a code cell above</td>
+<td><code>Ctrl + M</code>, <code>A</code></td>
+</tr>
+<tr>
+<td>Delete the current cell</td>
+<td><code>Ctrl + M</code>, <code>D</code></td>
+</tr>
+<tr>
+<td>Code cell ↔ text cell</td>
+<td><code>Ctrl + M</code>, <code>M</code> / <code>Y</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Runtime</strong>: your code runs on a temporary Google machine.</p>
+<ul>
+<li>Variables stay in memory until you "restart the runtime";</li>
+<li>After a long idle period it disconnects, and <strong>your variables and uploaded files are lost</strong>;</li>
+<li>Before handing in homework, use "Runtime → Restart and run all" to make sure the notebook runs from top to bottom without errors.</li>
+</ul>
+<p><strong>Saving</strong>: <code>File → Save a copy in Drive</code>; otherwise your changes are not saved to your own Google Drive.</p>
+<pre><code class="language-python hljs-pending"># In Colab, lines starting with ! run shell commands; lines starting with % are &quot;magic commands&quot;
+!python --version
+%pip list 2&gt;/dev/null | grep -i -E &quot;^(numpy|pandas|matplotlib|seaborn|scikit-learn) &quot;
+</code></pre>
+<pre><code class="language-python hljs-pending"># See what files are in the current folder (uploaded files show up here)
+import os
+print(os.getcwd())
+print(os.listdir(&quot;.&quot;))
+</code></pre>
+<p><strong>Three ways to upload files</strong></p>
+<ol>
+<li>Click the 📁 icon on the left and drag files in (they disappear when the runtime disconnects);</li>
+<li>Use code: <code>from google.colab import files; files.upload()</code>;</li>
+<li>Mount Google Drive (files are kept long term):</li>
+</ol>
+<pre><code class="language-python hljs-pending">from google.colab import drive
+drive.mount('/content/drive')
+# Afterwards you can read /content/drive/MyDrive/your_file.csv
+</code></pre>
+<blockquote>
+<p>The next two code cells only work in Colab; anywhere else they report that Colab is unavailable, which is expected.</p>
+</blockquote>
+<pre><code class="language-python hljs-pending">try:
+    from google.colab import drive   # noqa: F401
+    IN_COLAB = True
+except ImportError:
+    IN_COLAB = False
+print(&quot;Running in Colab:&quot;, IN_COLAB)
+</code></pre>
+<h2 id="s3">2. End-to-end case study: one month of New York taxis</h2>
+<p><strong>Business questions</strong> (imagine you are an analyst at a ride-hailing company):</p>
+<ol>
+<li>How far does a typical NYC taxi trip go, and how much does it cost?</li>
+<li>Which hours of the day are busiest?</li>
+<li>How do passengers pay? Is tipping related to the payment method?</li>
+<li>Between which areas (boroughs) are trips most common?</li>
+</ol>
+<p>Data: Seaborn's public <code>taxis</code> dataset, about 6,400 real trips from March 2019 (a sample of the open data published by the NYC Taxi &amp; Limousine Commission, TLC).</p>
+<h3>Step 1: Get the data (covered in Lesson 7)</h3>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# -- Font setup: lets charts show CJK text too (run once; English labels work without it) --
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # render minus signs correctly
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+
+taxis = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/taxis.csv&quot;,
+                    parse_dates=[&quot;pickup&quot;, &quot;dropoff&quot;])
+print(taxis.shape)
+taxis.head()
+</code></pre>
+<h3>Step 2: Get to know the data (Lesson 7)</h3>
+<p>First look at each column's type and missing values, then at the distributions of the numeric columns.</p>
+<pre><code class="language-python hljs-pending">taxis.info()
+</code></pre>
+<pre><code class="language-python hljs-pending">taxis.describe().round(2)
+</code></pre>
+<p><strong>Observations</strong>: the minimum <code>distance</code> is 0 and the maximum <code>fare</code> is very high, so there may be bad records; columns such as <code>payment</code> and <code>pickup_zone</code> have a few missing values. These are all problems for the "cleaning" stage.</p>
+<h3>Step 3: Clean the data (Lessons 12–13)</h3>
+<pre><code class="language-python hljs-pending">before = len(taxis)
+taxis = taxis.dropna(subset=[&quot;payment&quot;, &quot;pickup_borough&quot;, &quot;dropoff_borough&quot;])
+taxis = taxis[(taxis[&quot;distance&quot;] &gt; 0) &amp; (taxis[&quot;fare&quot;] &gt; 0)]
+taxis[&quot;duration_min&quot;] = (taxis[&quot;dropoff&quot;] - taxis[&quot;pickup&quot;]).dt.total_seconds() / 60
+taxis = taxis[taxis[&quot;duration_min&quot;].between(1, 180)]
+print(f&quot;{before} rows before cleaning, {len(taxis)} after, {before - len(taxis)} removed&quot;)
+</code></pre>
+<h3>Step 4: Build new measures (Lessons 2–4, 8)</h3>
+<pre><code class="language-python hljs-pending">taxis[&quot;hour&quot;] = taxis[&quot;pickup&quot;].dt.hour
+taxis[&quot;weekday&quot;] = taxis[&quot;pickup&quot;].dt.day_name()
+taxis[&quot;speed_mph&quot;] = taxis[&quot;distance&quot;] / (taxis[&quot;duration_min&quot;] / 60)
+taxis[&quot;tip_pct&quot;] = np.where(taxis[&quot;fare&quot;] &gt; 0, taxis[&quot;tip&quot;] / taxis[&quot;fare&quot;] * 100, np.nan)
+taxis[[&quot;distance&quot;, &quot;duration_min&quot;, &quot;speed_mph&quot;, &quot;fare&quot;, &quot;tip&quot;, &quot;tip_pct&quot;]].describe().round(1)
+</code></pre>
+<h3>Step 5: Analyze (Lessons 9–11)</h3>
+<p><strong>Question 1: how far, and how much?</strong> The median is more robust than the mean (extreme values don't move it).</p>
+<pre><code class="language-python hljs-pending">print(&quot;Median trip distance:&quot;, taxis[&quot;distance&quot;].median(), &quot;miles&quot;)
+print(&quot;Median trip duration:&quot;, round(taxis[&quot;duration_min&quot;].median(), 1), &quot;minutes&quot;)
+print(&quot;Median fare: $&quot;, taxis[&quot;fare&quot;].median())
+</code></pre>
+<p><strong>Question 2: which hours are busiest?</strong></p>
+<pre><code class="language-python hljs-pending">by_hour = taxis.groupby(&quot;hour&quot;).agg(trips=(&quot;fare&quot;, &quot;size&quot;), avg_speed=(&quot;speed_mph&quot;, &quot;mean&quot;)).round(1)
+by_hour.sort_values(&quot;trips&quot;, ascending=False).head(5)
+</code></pre>
+<p><strong>Question 3: payment method and tips</strong></p>
+<pre><code class="language-python hljs-pending">taxis.groupby(&quot;payment&quot;).agg(trips=(&quot;fare&quot;, &quot;size&quot;),
+                             avg_tip=(&quot;tip&quot;, &quot;mean&quot;),
+                             median_tip_pct=(&quot;tip_pct&quot;, &quot;median&quot;)).round(2)
+</code></pre>
+<p><strong>Finding</strong>: cash payments have almost no recorded tips. That does not necessarily mean cash passengers don't tip; <strong>cash tips are usually not recorded by the system</strong>. A good reminder: before interpreting data, find out how it was produced.</p>
+<p><strong>Question 4: flows between areas</strong></p>
+<pre><code class="language-python hljs-pending">pd.crosstab(taxis[&quot;pickup_borough&quot;], taxis[&quot;dropoff_borough&quot;], margins=True)
+</code></pre>
+<h3>Step 6: Visualize (Lessons 14–17)</h3>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 3, figsize=(16, 4))
+
+by_hour[&quot;trips&quot;].plot(kind=&quot;bar&quot;, ax=axes[0], color=&quot;steelblue&quot;)
+axes[0].set(title=&quot;Trips started per hour&quot;, xlabel=&quot;Hour&quot;, ylabel=&quot;Trips&quot;)
+
+sns.histplot(data=taxis, x=&quot;fare&quot;, bins=40, ax=axes[1])
+axes[1].set(title=&quot;Fare distribution&quot;, xlabel=&quot;Fare ($)&quot;, xlim=(0, 80))
+
+sns.scatterplot(data=taxis.sample(1500, random_state=0), x=&quot;distance&quot;, y=&quot;fare&quot;,
+                hue=&quot;color&quot;, alpha=0.6, ax=axes[2])
+axes[2].set(title=&quot;Distance vs fare&quot;, xlabel=&quot;Distance (miles)&quot;, ylabel=&quot;Fare ($)&quot;)
+plt.tight_layout()
+plt.show()
+</code></pre>
+<blockquote>
+<p>Tip: Colab's default font has no Chinese/CJK glyphs, so Step 1 also downloads a CJK font (<code>NotoSansSC</code>). You only need it when a chart contains Chinese text; English labels work without it.</p>
+</blockquote>
+<h3>Step 7: Simple modeling (Lessons 18–19)</h3>
+<p>Fare and distance are almost a straight-line relationship. Fit a line and you can "predict" roughly what a trip will cost.</p>
+<pre><code class="language-python hljs-pending">slope, intercept = np.polyfit(taxis[&quot;distance&quot;], taxis[&quot;fare&quot;], deg=1)
+print(f&quot;fare ≈ {intercept:.2f} + {slope:.2f} × distance&quot;)
+for d in [1, 3, 10]:
+    print(f&quot;  {d} miles costs about ${intercept + slope * d:.2f}&quot;)
+</code></pre>
+<h3>Step 8: Report the conclusions</h3>
+<p>A good conclusion <strong>answers the original questions, gives numbers, and states the limitations</strong>:</p>
+<ul>
+<li>A typical trip is about 1.6 miles and around 10 minutes, with a median fare of about $9;</li>
+<li>6–7 pm is the busiest, the early morning the quietest, and average speed drops clearly at peak hours;</li>
+<li>Card-paying passengers tip a median of about 20%+ of the fare; cash tips are not recorded, so the two can't be compared directly;</li>
+<li>The vast majority of trips happen within Manhattan.</li>
+<li>Limitations: only one month of sampled data, so it doesn't represent the whole year; no weather or holiday information.</li>
+</ul>
+<hr />
+<h2 id="s4">🧪 In-class exercises</h2>
+<p>The focus of today's exercises is <strong>getting comfortable with Colab, and learning to "change a little, run it, see what changes"</strong>.</p>
+<h3>Exercise 1: Colab operations</h3>
+<ol>
+<li>Insert a <strong>text cell</strong> below this one, write a level-3 heading "My notes", and below it list 3 things you learned today;</li>
+<li>Insert a <strong>code cell</strong> below that and print how many rows <code>taxis</code> has;</li>
+<li>Move that code cell to just after "Step 2", then move it back (use the arrows at the top right of the cell).</li>
+</ol>
+<h3>Exercise 2: Change a parameter, look at the result</h3>
+<p>In the code cell below:</p>
+<ol>
+<li>Change <code>color</code> to <code>"green"</code> and see how the median fare and median distance of green taxis (which mainly serve areas outside Manhattan) differ;</li>
+<li>Change the condition to look only at <strong>weekend</strong> trips (<code>weekday</code> is <code>"Saturday"</code> or <code>"Sunday"</code>). Do the busiest hours change?</li>
+</ol>
+<pre><code class="language-python hljs-pending">color = &quot;yellow&quot;
+sub = taxis[taxis[&quot;color&quot;] == color]
+print(color, &quot;trips:&quot;, len(sub), &quot; median distance:&quot;, sub[&quot;distance&quot;].median(), &quot; median fare:&quot;, sub[&quot;fare&quot;].median())
+
+weekend = taxis[taxis[&quot;weekday&quot;].isin([&quot;Saturday&quot;, &quot;Sunday&quot;])]
+print(&quot;Busiest 3 hours on weekends:&quot;, weekend[&quot;hour&quot;].value_counts().head(3).index.tolist())
+print(&quot;Busiest 3 hours all week:&quot;, taxis[&quot;hour&quot;].value_counts().head(3).index.tolist())
+</code></pre>
+<h3>Exercise 3: Ask your own question</h3>
+<p>Look at the column names of <code>taxis</code> and come up with <strong>2</strong> interesting questions this data could answer; write them in the text cell below. (For example: "Are trips from the airport more expensive?") Pick one and try to answer it by imitating the code above; for parts you can't write yet, describe your approach in words.</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<p><em>Write your questions and approach here:</em></p>
+<p>1.
+2.</p>
+<hr />
+<h2 id="s5">📝 Homework</h2>
+<h3>Homework 1: Get comfortable with Colab (40 points)</h3>
+<ol>
+<li>"Save a copy in Drive" of this notebook and rename it <code>L01_your_name.ipynb</code>;</li>
+<li>Add a text cell at the very top and write a short self-introduction in Markdown: one level-2 heading, one list, some <strong>bold</strong> text, one link and one formula;</li>
+<li>Use <code>!pip install</code> to install a library that interests you (for example <code>emoji</code>), import it and run a one-line example;</li>
+<li>Mount your Google Drive, create a <code>python2-course</code> folder in it, and save the <code>taxis</code> data there as a CSV (hint: <code>taxis.to_csv("/content/drive/MyDrive/python2-course/taxis.csv", index=False)</code>);</li>
+<li>Finally "Restart and run all" and confirm there are no errors.</li>
+</ol>
+<h3>Homework 2: Understand a case study (30 points)</h3>
+<p>Run "Step 1" through "Step 8" one by one. Under each step add a text cell and write a sentence or two: <strong>what does this step do, and why is it needed?</strong> When you hit a function you don't understand, hover over its name to see Colab's tooltip, or search the official documentation.</p>
+<h3>Homework 3: Warm up for the final project (30 points)</h3>
+<p>The final project asks you to answer a question you care about using <strong>real public data</strong>. Please:</p>
+<ol>
+<li>List 2 questions you would most like to answer with data (from work, study or daily life);</li>
+<li>For each question, find a possible data source (suggestions: Kaggle Datasets, Our World in Data, government open-data portals, Statistics Canada);</li>
+<li>Write down what "dirty" problems you expect that data to have.</li>
+</ol>
+<p><em>Write your answers here:</em></p>
+<p>1.
+2.
+3.</p>
+<hr />
+<h2 id="s6">Lesson summary</h2>
+<ul>
+<li>Colab: code cells / text cells, <code>Shift + Enter</code> to run; the runtime disconnects, so "Restart and run all" before handing in; remember to save a copy.</li>
+<li>The data science workflow: <strong>question → get → understand → clean → build measures → analyze → visualize → model → conclude</strong>.</li>
+<li>Before reading conclusions, understand how the data was produced (e.g. cash tips are not recorded).</li>
+</ul>
+<p><strong>Next lesson</strong>: NumPy, the secret weapon that makes numerical work in Python dozens of times faster.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) In Colab, the shortcut that runs the current cell and moves to the next one is: A. Ctrl+Enter &nbsp; B. Shift+Enter &nbsp; C. Alt+Enter &nbsp; D. Ctrl+M B</li>
+<li>(T/F) After the Colab runtime disconnects, files uploaded to the left file panel are still there.</li>
+<li>(S) The correct way to install a library in a code cell is: A. <code>pip install emoji</code> &nbsp; B. <code>!pip install emoji</code> or <code>%pip install emoji</code> &nbsp; C. <code>import pip emoji</code> &nbsp; D. <code>install(emoji)</code></li>
+<li>(S) Which step counts as "cleaning the data"? A. Computing the average number of trips per hour &nbsp; B. Removing trips with zero distance or negative duration &nbsp; C. Drawing a histogram of fares &nbsp; D. Fitting a line to fare vs. distance</li>
+<li>(C) In the taxi data, tips on cash payments are almost always 0. Can we conclude that "cash passengers don't tip"? Why or why not?</li>
+<li>(C) Write down 6 or more steps of the data science workflow.</li>
+</ol>
+<details><summary>Show answers</summary><p>1-B; 2-F (files are lost; use Google Drive for long-term storage); 3-B; 4-B; 5-No. Cash tips usually aren't recorded by the meter system; how the data was generated determines what questions it can answer; 6-Ask a question → get data → understand the data → clean → build metrics → analyze → visualize → model → conclude.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="index.html">&larr; Home</a><a href="L02_numpy_basics.html">Lesson 2 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

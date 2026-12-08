@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 14 · Matplotlib I — NumPy Polynomials, Function Plots, Line Charts and Scatter Plots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L14_matplotlib_basics">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L14_matplotlib_basics.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" class="active" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L14_matplotlib_basics.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L14_matplotlib_basics.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 14: Matplotlib I — NumPy Polynomials, Function Plots, Line Charts and Scatter Plots</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Understand Matplotlib's two core objects, the <code>Figure</code> (canvas) and the <code>Axes</code> (coordinate system), and use the recommended "object-oriented" style;</li>
+<li>Generate data with NumPy to plot functions, and create, evaluate, find roots of, differentiate and fit polynomials with <code>np.polynomial.Polynomial</code>;</li>
+<li>Draw well-formed line charts and scatter plots: title, axis labels, legend, grid, colours, line styles, markers, transparency;</li>
+<li>Plot trends from real data, add fitted curves and annotations, and set up fonts so any text displays correctly;</li>
+<li>Save high-resolution images for reports and slides.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: Figure / Axes 15 min → polynomials and function plots 30 min → line charts 20 min → scatter plots and fitting 20 min → in-class exercises 35 min</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+# -- Font setup: lets charts show CJK text too (run once; English labels work without it) --
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # render minus signs correctly
+BASE = &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/&quot;
+</code></pre>
+<h2 id="s1">1. How Matplotlib is organized: Figure and Axes</h2>
+<pre><code>Figure (the whole canvas)
+ └── Axes (one coordinate system, one &quot;subplot&quot;)
+      ├── title
+      ├── x axis / y axis (ticks, labels)
+      ├── graphical elements: lines, points, bars, ...
+      └── legend
+</code></pre>
+<p>Two styles:</p>
+<ul>
+<li><code>plt.plot(...)</code>: quick and simple (the "state machine" style)</li>
+<li><code>fig, ax = plt.subplots()</code> then <code>ax.plot(...)</code>: <strong>recommended</strong>; stays tidy with multiple subplots and fine control</li>
+</ul>
+<pre><code class="language-python hljs-pending">x = np.linspace(0, 2 * np.pi, 200)
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(x, np.sin(x), label=&quot;sin(x)&quot;)
+ax.plot(x, np.cos(x), label=&quot;cos(x)&quot;, linestyle=&quot;--&quot;)
+ax.set_title(&quot;Sine and cosine&quot;)
+ax.set_xlabel(&quot;x (radians)&quot;)
+ax.set_ylabel(&quot;y&quot;)
+ax.axhline(0, color=&quot;gray&quot;, linewidth=0.8)
+ax.legend()
+ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<h2 id="s2">2. Plotting functions with NumPy</h2>
+<p>Steps: generate a dense enough x with <code>np.linspace</code> → compute y with vectorized operations → <code>ax.plot(x, y)</code>.</p>
+<p><strong>Example: compound vs simple interest</strong>. A principal of $10,000 at 5% a year for 30 years.</p>
+<pre><code class="language-python hljs-pending">years = np.linspace(0, 30, 301)
+simple = 10_000 * (1 + 0.05 * years)
+compound = 10_000 * (1 + 0.05) ** years
+continuous = 10_000 * np.exp(0.05 * years)
+
+fig, ax = plt.subplots(figsize=(8, 4.5))
+ax.plot(years, simple, label=&quot;Simple interest&quot;)
+ax.plot(years, compound, label=&quot;Compounded yearly&quot;)
+ax.plot(years, continuous, label=&quot;Compounded continuously&quot;, linestyle=&quot;:&quot;)
+ax.set(title=&quot;Growth of $10,000 at 5% a year&quot;, xlabel=&quot;Years&quot;, ylabel=&quot;Amount ($)&quot;)
+ax.legend()
+ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<h2 id="s3">3. NumPy polynomials: <code>np.polynomial.Polynomial</code></h2>
+<p>The polynomial $p(x) = 2 - 3x + x^2$ is written with coefficients <code>[2, -3, 1]</code> (<strong>starting from the constant term</strong>, lowest degree first).</p>
+<blockquote>
+<p>The older <code>np.poly1d</code> and <code>np.polyfit</code> list coefficients from the highest degree down, which is easy to mix up. New code should use <code>np.polynomial.Polynomial</code>.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Syntax</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Create</td>
+<td><code>P = Polynomial([2, -3, 1])</code></td>
+</tr>
+<tr>
+<td>Evaluate</td>
+<td><code>P(x)</code> (x can be an array)</td>
+</tr>
+<tr>
+<td>Roots</td>
+<td><code>P.roots()</code></td>
+</tr>
+<tr>
+<td>Derivative / integral</td>
+<td><code>P.deriv()</code> / <code>P.integ()</code></td>
+</tr>
+<tr>
+<td>Add, subtract, multiply</td>
+<td><code>P + Q</code>, <code>P * Q</code></td>
+</tr>
+<tr>
+<td>Fit data</td>
+<td><code>Polynomial.fit(x, y, deg)</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">from numpy.polynomial import Polynomial as P
+
+p = P([2, -3, 1])
+print(p)
+print(&quot;p(0), p(1), p(3) =&quot;, p(np.array([0, 1, 3])))
+print(&quot;Roots:&quot;, p.roots())
+print(&quot;Derivative:&quot;, p.deriv(), &quot;  where the derivative is 0:&quot;, p.deriv().roots())
+
+xs = np.linspace(-1, 4, 200)
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.plot(xs, p(xs), label=&quot;p(x) = x² − 3x + 2&quot;)
+ax.plot(xs, p.deriv()(xs), label=&quot;p'(x)&quot;, linestyle=&quot;--&quot;)
+ax.scatter(p.roots(), [0, 0], color=&quot;red&quot;, zorder=3, label=&quot;Roots&quot;)
+vertex = p.deriv().roots()[0]
+ax.scatter([vertex], [p(vertex)], color=&quot;green&quot;, zorder=3, label=&quot;Minimum&quot;)
+ax.axhline(0, color=&quot;gray&quot;, linewidth=0.8)
+ax.legend(); ax.grid(alpha=0.3)
+ax.set_title(&quot;A polynomial, its derivative, roots and extremum&quot;)
+plt.show()
+</code></pre>
+<h3>Real example: fitting a "profit curve" with a polynomial</h3>
+<p>A café tried different prices and recorded its daily profit (the Monte Carlo idea from Lesson 4, this time with real "experimental" data). Profit versus price is usually a "rise then fall" parabola. Fit a quadratic polynomial and find the most profitable price.</p>
+<pre><code class="language-python hljs-pending">price = np.array([3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5])
+profit = np.array([410, 520, 600, 640, 655, 610, 560, 470])
+
+fit2 = P.fit(price, profit, deg=2)
+best_price = fit2.deriv().roots()[0]
+print(f&quot;Fit: {fit2.convert()}&quot;)
+print(f&quot;Best price ≈ ${best_price:.2f}, expected profit ≈ ${fit2(best_price):.0f}/day&quot;)
+
+grid = np.linspace(2.8, 6.8, 200)
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.scatter(price, profit, label=&quot;Actual data&quot;, zorder=3)
+ax.plot(grid, fit2(grid), label=&quot;Quadratic fit&quot;, color=&quot;tab:orange&quot;)
+ax.axvline(best_price, linestyle=&quot;:&quot;, color=&quot;gray&quot;)
+ax.annotate(f&quot;Best price ${best_price:.2f}&quot;, xy=(best_price, fit2(best_price)),
+            xytext=(best_price + 0.4, fit2(best_price) - 120),
+            arrowprops=dict(arrowstyle=&quot;-&gt;&quot;))
+ax.set(xlabel=&quot;Unit price ($)&quot;, ylabel=&quot;Daily profit ($)&quot;, title=&quot;Price and profit&quot;)
+ax.legend(); ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<blockquote>
+<p>Internally <code>P.fit</code> rescales x to [-1, 1] for numerical stability, so the coefficients you see when printing <code>fit2</code> aren't those for the "original x". Use <code>fit2.convert()</code> to get the coefficients in the original coordinates.</p>
+</blockquote>
+<h2 id="s4">4. Line charts: showing trends</h2>
+<p>Line charts suit an <strong>ordered x</strong> (usually time).</p>
+<p><strong>Real example: international airline passengers, 1949–1960</strong></p>
+<pre><code class="language-python hljs-pending">flights = pd.read_csv(BASE + &quot;flights.csv&quot;)
+flights[&quot;date&quot;] = pd.to_datetime(flights[&quot;year&quot;].astype(str) + &quot;-&quot; + flights[&quot;month&quot;], format=&quot;%Y-%B&quot;)
+
+fig, ax = plt.subplots(figsize=(10, 4))
+ax.plot(flights[&quot;date&quot;], flights[&quot;passengers&quot;], marker=&quot;o&quot;, markersize=3, linewidth=1.2)
+ax.set(title=&quot;Monthly international airline passengers (1949–1960)&quot;, xlabel=&quot;Date&quot;, ylabel=&quot;Passengers (thousands)&quot;)
+ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<h3>Several lines + line styles / colours / markers</h3>
+<p>Common parameters: <code>color</code> (<code>"tab:blue"</code>, <code>"#1f77b4"</code>), <code>linestyle</code> (<code>"-"</code>, <code>"--"</code>, <code>":"</code>, <code>"-."</code>), <code>linewidth</code>, <code>marker</code> (<code>"o"</code>, <code>"s"</code>, <code>"^"</code>, <code>"x"</code>), <code>alpha</code> (transparency), <code>label</code>.</p>
+<pre><code class="language-python hljs-pending">wide = flights.pivot(index=&quot;month&quot;, columns=&quot;year&quot;, values=&quot;passengers&quot;)
+months = [&quot;January&quot;, &quot;February&quot;, &quot;March&quot;, &quot;April&quot;, &quot;May&quot;, &quot;June&quot;,
+          &quot;July&quot;, &quot;August&quot;, &quot;September&quot;, &quot;October&quot;, &quot;November&quot;, &quot;December&quot;]
+wide = wide.reindex(months)
+
+fig, ax = plt.subplots(figsize=(9, 4.5))
+for yr, style in [(1949, &quot;:&quot;), (1954, &quot;--&quot;), (1960, &quot;-&quot;)]:
+    ax.plot(range(1, 13), wide[yr], linestyle=style, marker=&quot;o&quot;, label=str(yr))
+ax.set_xticks(range(1, 13))
+ax.set_xticklabels([m[:3] for m in months])
+ax.set(title=&quot;Seasonality grows stronger over time&quot;, ylabel=&quot;Passengers (thousands)&quot;)
+ax.legend(title=&quot;Year&quot;)
+ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<h3>Real example: health spending per person by country (with annotations)</h3>
+<pre><code class="language-python hljs-pending">health = pd.read_csv(BASE + &quot;healthexp.csv&quot;)
+fig, ax = plt.subplots(figsize=(10, 5))
+for country, g in health.groupby(&quot;Country&quot;):
+    lw = 2.5 if country == &quot;USA&quot; else 1.2
+    ax.plot(g[&quot;Year&quot;], g[&quot;Spending_USD&quot;], linewidth=lw, label=country)
+usa_2020 = health.query(&quot;Country == 'USA' and Year == 2020&quot;)[&quot;Spending_USD&quot;].item()
+ax.annotate(f&quot;USA in 2020: ${usa_2020:,.0f}&quot;, xy=(2020, usa_2020), xytext=(1995, 10500),
+            arrowprops=dict(arrowstyle=&quot;-&gt;&quot;, color=&quot;black&quot;))
+ax.set(title=&quot;Health spending per person (US$, PPP)&quot;, xlabel=&quot;Year&quot;, ylabel=&quot;US$&quot;)
+ax.legend(ncol=2)
+ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<h3>Logarithmic scales</h3>
+<p>When values span several orders of magnitude, use <code>ax.set_yscale("log")</code>. On a log scale, <strong>the same growth rate</strong> shows up as <strong>the same slope</strong>.</p>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+for country, g in health.groupby(&quot;Country&quot;):
+    axes[0].plot(g[&quot;Year&quot;], g[&quot;Spending_USD&quot;], label=country)
+    axes[1].plot(g[&quot;Year&quot;], g[&quot;Spending_USD&quot;], label=country)
+axes[0].set_title(&quot;Linear scale&quot;)
+axes[1].set_yscale(&quot;log&quot;)
+axes[1].set_title(&quot;Log scale: slope = growth rate&quot;)
+axes[1].legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+</code></pre>
+<h2 id="s5">5. Scatter plots: showing the relationship between two variables</h2>
+<p><code>ax.scatter(x, y, s=size, c=colour, alpha=transparency)</code>. With many points, lower <code>alpha</code> so density becomes visible.</p>
+<p><strong>Real example: car weight and fuel economy</strong></p>
+<pre><code class="language-python hljs-pending">mpg = pd.read_csv(BASE + &quot;mpg.csv&quot;).dropna()
+
+fig, ax = plt.subplots(figsize=(8, 5))
+colors = {&quot;usa&quot;: &quot;tab:blue&quot;, &quot;europe&quot;: &quot;tab:green&quot;, &quot;japan&quot;: &quot;tab:red&quot;}
+nice_names = {&quot;usa&quot;: &quot;USA&quot;, &quot;europe&quot;: &quot;Europe&quot;, &quot;japan&quot;: &quot;Japan&quot;}
+for origin, g in mpg.groupby(&quot;origin&quot;):
+    ax.scatter(g[&quot;weight&quot;], g[&quot;mpg&quot;], s=g[&quot;horsepower&quot;] / 3, alpha=0.5,
+               color=colors[origin], label=nice_names[origin], edgecolor=&quot;white&quot;)
+
+w = np.linspace(mpg[&quot;weight&quot;].min(), mpg[&quot;weight&quot;].max(), 200)
+for deg, ls in [(1, &quot;--&quot;), (2, &quot;-&quot;)]:
+    fit = P.fit(mpg[&quot;weight&quot;], mpg[&quot;mpg&quot;], deg)
+    ax.plot(w, fit(w), color=&quot;black&quot;, linestyle=ls, label=f&quot;degree-{deg} polynomial fit&quot;)
+ax.set(title=&quot;Heavier cars burn more fuel (point size = horsepower)&quot;, xlabel=&quot;Weight (lb)&quot;, ylabel=&quot;Fuel economy (mpg, higher is better)&quot;)
+ax.legend()
+ax.grid(alpha=0.3)
+plt.show()
+</code></pre>
+<p>The quadratic curve fits better than a straight line: beyond a certain weight, fuel economy falls more slowly. This kind of "non-linear" relationship is what the regression models of Lesson 18 deal with.</p>
+<h3>Showing a third variable with colour: <code>c=</code> + <code>colorbar</code></h3>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(8, 5))
+sc = ax.scatter(mpg[&quot;horsepower&quot;], mpg[&quot;mpg&quot;], c=mpg[&quot;model_year&quot;] + 1900, cmap=&quot;viridis&quot;, alpha=0.8)
+cbar = fig.colorbar(sc, ax=ax)
+cbar.set_label(&quot;Model year&quot;)
+ax.set(xlabel=&quot;Horsepower&quot;, ylabel=&quot;Fuel economy (mpg)&quot;, title=&quot;Same horsepower, newer cars are more efficient&quot;)
+plt.show()
+</code></pre>
+<h2 id="s6">6. Saving images</h2>
+<ul>
+<li><code>fig.savefig("filename.png", dpi=200, bbox_inches="tight")</code></li>
+<li>PNG suits web pages / slides; PDF and SVG are vector formats that stay sharp when enlarged, good for papers and print</li>
+<li>In Colab, after saving, download from the file panel on the left, or save to Google Drive</li>
+</ul>
+<pre><code class="language-python hljs-pending">fig.savefig(&quot;mpg_hp_year.png&quot;, dpi=200, bbox_inches=&quot;tight&quot;)
+fig.savefig(&quot;mpg_hp_year.pdf&quot;, bbox_inches=&quot;tight&quot;)
+print(os.path.getsize(&quot;mpg_hp_year.png&quot;) // 1024, &quot;KB&quot;)
+</code></pre>
+<h3>5 rules for good charts</h3>
+<ol>
+<li><strong>One chart, one message</strong>, with the conclusion as the title ("Heavier cars burn more fuel" beats "weight vs mpg");</li>
+<li>Label the axes with <strong>meaning and units</strong>;</li>
+<li>Few, meaningful colours: emphasize what matters and fade the background (e.g. draw only the US line thick);</li>
+<li>Don't let the legend cover the data;</li>
+<li>Don't sacrifice accuracy for looks (e.g. a bar chart whose y axis doesn't start at 0 exaggerates differences).</li>
+</ol>
+<hr />
+<h2 id="s7">🧪 In-class exercises</h2>
+<h3>Exercise 1: Polynomial basics</h3>
+<ol>
+<li>Create the polynomial $q(x) = x^3 - 6x^2 + 11x - 6$ as <code>q</code>;</li>
+<li>Find its three roots <code>q_roots</code> (sorted from smallest to largest);</li>
+<li>Find the extrema of $q$ (the roots of the derivative), <code>q_crit</code>;</li>
+<li>Plot $q(x)$ on [0, 4], marking the roots with red dots and the extrema with green dots, with a title and a grid.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(q_roots, q_crit)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert np.allclose(q_roots, [1, 2, 3])
+assert np.allclose(q_crit, [2 - 1 / np.sqrt(3), 2 + 1 / np.sqrt(3)])
+print(&quot;✅ Exercise 1 passed&quot;)
+</code></pre>
+<h3>Exercise 2: Fitting a trend to the airline data</h3>
+<ol>
+<li>Add a column <code>t</code> to <code>flights</code> (the month number starting from 0, 0–143);</li>
+<li>Fit <code>passengers ~ t</code> with degree-1 and degree-2 polynomials, as <code>fit1</code> and <code>fit2_f</code>;</li>
+<li>Plot the raw data and both fitted lines, and use each fit to predict passengers in December 1961 (<code>t = 155</code>), <code>pred1</code> and <code>pred2</code>. Which is more reasonable?</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(round(pred1), round(pred2))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert 400 &lt; pred1 &lt; 520 and pred2 &gt; pred1
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: A taxi scatter plot</h3>
+<p>Using <code>taxis = pd.read_csv(BASE + "taxis.csv")</code>:</p>
+<p>Draw a scatter plot of <code>distance</code> (x) against <code>fare</code> (y), with these requirements:</p>
+<ol>
+<li>Yellow and green taxis in different colours (just use <code>"gold"</code> and <code>"green"</code>), <code>alpha=0.4</code>, point size 10;</li>
+<li>Add a degree-1 fitted line over all the data, with the formula in the legend (for example <code>fare ≈ 4.6 + 2.7 × distance</code>);</li>
+<li>Limit the x axis to 0–25 miles and the y axis to $0–100;</li>
+<li>Make the title a conclusion; save as <code>taxi_fare.png</code> (dpi=150).</li>
+</ol>
+<pre><code class="language-python hljs-pending">taxis = pd.read_csv(BASE + &quot;taxis.csv&quot;)
+# TODO: write your code here
+...
+</code></pre>
+<pre><code class="language-python hljs-pending">assert os.path.exists(&quot;taxi_fare.png&quot;)
+print(&quot;✅ Exercise 3 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s8">📝 Homework</h2>
+<h3>Homework 1: Global CO2 emission trends (50 points)</h3>
+<pre><code class="language-python hljs-pending">co2 = pd.read_csv(&quot;https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv&quot;,
+                  usecols=[&quot;country&quot;, &quot;year&quot;, &quot;co2&quot;, &quot;co2_per_capita&quot;, &quot;population&quot;])
+</code></pre>
+<ol>
+<li>Draw a line chart of annual emissions (<code>co2</code>, million tonnes) for China, the USA, India, the EU (<code>European Union (27)</code>) and Canada, 1950–2022. Emphasize China and the USA (thick lines) and draw the others thin; annotate the year China overtook the USA;</li>
+<li>Draw a second line chart for the same countries using emissions <strong>per person</strong>, and describe how the impressions given by the two charts differ;</li>
+<li>Draw a scatter plot for all countries in 2022 of "population" (x, log scale) against "emissions per person" (y), with point size showing total emissions, and label the 5 largest emitters by name (<code>ax.text</code>);</li>
+<li>All three charts need conclusion-style titles, axis labels and units; save them as PNG.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: The risks of polynomial extrapolation (30 points)</h3>
+<p>Using the <code>flights</code> data, fit polynomials of degree 1, 2, 3 and 6 using <strong>only 1949–1958</strong>, predict 1959–1960, and compare with the actual values (plot + mean absolute error). Answer in 3–4 sentences: is a higher degree always better? What is "overfitting"?</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 3: Chart critique (20 points)</h3>
+<p>Find a chart on a news site or social media that you think is <strong>misleading</strong>, paste a screenshot below, explain what's wrong (using the "5 rules for good charts"), and describe how you would fix it.</p>
+<p><em>Write your answers here:</em></p>
+<hr />
+<h2 id="s9">Lesson summary</h2>
+<ul>
+<li><code>fig, ax = plt.subplots()</code>, then work on <code>ax</code>: <code>plot</code>, <code>scatter</code>, <code>set(title=, xlabel=, ylabel=)</code>, <code>legend</code>, <code>grid</code>, <code>annotate</code>.</li>
+<li>Polynomials: <code>Polynomial([constant, linear, ...])</code>, evaluation, <code>roots</code>, <code>deriv</code>, <code>Polynomial.fit(x, y, deg)</code> + <code>convert()</code>.</li>
+<li>Line charts show trends (over time), scatter plots show relationships; a third variable can be shown by colour (<code>c=</code> + <code>colorbar</code>) or size (<code>s=</code>).</li>
+<li>Log scales: for data spanning orders of magnitude; slope = growth rate.</li>
+<li>Fonts: load a CJK font first if your charts contain Chinese text; saving: <code>savefig(dpi=, bbox_inches="tight")</code>.</li>
+</ul>
+<p><strong>Next lesson</strong>: Matplotlib II — bar charts, pie charts, histograms, box plots, plus multi-subplot layout and fine-tuning.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) The recommended way to plot is: A. only <code>plt.plot</code> &nbsp; B. <code>fig, ax = plt.subplots()</code> then <code>ax.plot(...)</code> &nbsp; C. <code>pd.plot</code> &nbsp; D. all the same</li>
+<li>(S) <code>Polynomial([2, -3, 1])</code> represents: A. 2x² − 3x + 1 &nbsp; B. x² − 3x + 2 &nbsp; C. 2 − 3x + x² (same as B) &nbsp; D. both B and C</li>
+<li>(T/F) On a log scale, two lines with the same growth rate have the same slope.</li>
+<li>(S) To color a scatter plot by a third numeric variable you need: A. <code>hue=</code> &nbsp; B. <code>c=</code> + <code>colorbar</code> &nbsp; C. <code>label=</code> &nbsp; D. <code>marker=</code></li>
+<li>(C) Use <code>Polynomial.fit</code> to fit a degree-2 curve to <code>x</code>, <code>y</code>, and find the x of the highest point.</li>
+<li>(C) List any 3 of the "5 rules for good charts".</li>
+</ol>
+<details><summary>Show answers</summary><p>1-B; 2-D; 3-T; 4-B; 5-<code>f = P.fit(x, y, 2); x_best = f.deriv().roots()[0]</code>; 6-One chart tells one story, with a takeaway title; axis labels with meaning and units; few, meaningful colors that highlight the point; the legend doesn't cover the data; never sacrifice accuracy (bar chart y axes start at 0).</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L13_cleaning_large_timeseries.html">&larr; Lesson 13</a><a href="L15_matplotlib_charts_layout.html">Lesson 15 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

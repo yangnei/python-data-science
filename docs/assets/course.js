@@ -13,7 +13,8 @@ function setupCompletion(){
   const id = document.body.dataset.page;
   if(btn && id){
     const refresh = ()=>{ const d = isDone(id); btn.classList.toggle("is-done", d);
-      btn.textContent = d ? "✓ 已完成 —— 点击取消" : "标记本课完成"; };
+      var en = document.documentElement.lang === "en";
+      btn.textContent = d ? (en ? "✓ Completed (click to undo)" : "✓ 已完成 —— 点击取消") : (en ? "Mark lesson complete" : "标记本课完成"); };
     refresh();
     btn.addEventListener("click", ()=>{ setDone(id, !isDone(id)); refresh(); });
   }

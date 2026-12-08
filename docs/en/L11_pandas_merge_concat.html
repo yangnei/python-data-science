@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 11 · Advanced pandas III — Merging and Concatenating (merge, join, concat)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L11_pandas_merge_concat">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L11_pandas_merge_concat.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" class="active" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L11_pandas_merge_concat.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L11_pandas_merge_concat.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 11: Advanced pandas III — Merging and Concatenating (merge, join, concat)</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Explain why data is stored in separate tables, and the difference between "fact tables" and "dimension tables";</li>
+<li>Merge tables on one or more keys with <code>merge</code>, and tell inner / left / right / outer apart;</li>
+<li>Check merge quality with <code>indicator</code> and <code>validate</code>, spotting "orphan records" and "row explosions";</li>
+<li>Deal with "the same thing called different names" in real data, and watch out for units and definitions;</li>
+<li>Stack several files / tables with <code>concat</code>, and merge on the index with <code>join</code>.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: merge basics 30 min → quality checks 15 min → real-data merge case 25 min → concat 15 min → in-class exercises 35 min</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+pd.set_option(&quot;display.max_columns&quot;, 20)
+rng = np.random.default_rng(5)
+</code></pre>
+<h2 id="s1">0. Today's data: a small online shop</h2>
+<p>We create three tables that mimic the "separate tables" common in real businesses:</p>
+<ul>
+<li><code>customers</code>: customer information</li>
+<li><code>products</code>: product information</li>
+<li><code>orders</code>: order lines (each row is one product within one order)</li>
+</ul>
+<pre><code class="language-python hljs-pending">customers = pd.DataFrame({
+    &quot;customer_id&quot;: [101, 102, 103, 104, 105, 106],
+    &quot;name&quot;: [&quot;Ava&quot;, &quot;Ben&quot;, &quot;Chen&quot;, &quot;Dina&quot;, &quot;Eli&quot;, &quot;Fay&quot;],
+    &quot;city&quot;: [&quot;Toronto&quot;, &quot;Waterloo&quot;, &quot;Toronto&quot;, &quot;Ottawa&quot;, &quot;Waterloo&quot;, &quot;Vancouver&quot;],
+    &quot;member&quot;: [True, False, True, True, False, False],
+})
+products = pd.DataFrame({
+    &quot;sku&quot;: [&quot;P1&quot;, &quot;P2&quot;, &quot;P3&quot;, &quot;P4&quot;, &quot;P5&quot;],
+    &quot;product&quot;: [&quot;Notebook&quot;, &quot;Pen Set&quot;, &quot;Backpack&quot;, &quot;Desk Lamp&quot;, &quot;Mug&quot;],
+    &quot;category&quot;: [&quot;Stationery&quot;, &quot;Stationery&quot;, &quot;Bags&quot;, &quot;Home&quot;, &quot;Home&quot;],
+    &quot;price&quot;: [4.5, 12.0, 49.9, 29.0, 9.5],
+})
+n = 60
+orders = pd.DataFrame({
+    &quot;order_id&quot;: np.arange(5001, 5001 + n),
+    &quot;date&quot;: pd.to_datetime(&quot;2025-01-01&quot;) + pd.to_timedelta(rng.integers(0, 90, n), unit=&quot;D&quot;),
+    &quot;customer_id&quot;: rng.choice([101, 102, 103, 104, 105, 107], n),   # 107 is not in the customer table!
+    &quot;sku&quot;: rng.choice([&quot;P1&quot;, &quot;P2&quot;, &quot;P3&quot;, &quot;P4&quot;, &quot;P5&quot;], n, p=[.3, .2, .15, .15, .2]),
+    &quot;qty&quot;: rng.integers(1, 6, n),
+})
+orders.head()
+</code></pre>
+<h2 id="s2">1. Merging: <code>merge</code></h2>
+<p><code>pd.merge(left, right, on="key", how="method")</code>, similar to a SQL JOIN:</p>
+<table>
+<thead>
+<tr>
+<th>how</th>
+<th>Which rows are kept</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>inner</code> (default)</td>
+<td>Keys present on both sides</td>
+</tr>
+<tr>
+<td><code>left</code></td>
+<td>Everything from the left table; unmatched right-hand columns become NaN</td>
+</tr>
+<tr>
+<td><code>right</code></td>
+<td>Everything from the right table</td>
+</tr>
+<tr>
+<td><code>outer</code></td>
+<td>Everything from both sides</td>
+</tr>
+</tbody>
+</table>
+<p>Useful parameters:</p>
+<ul>
+<li><code>left_on</code> / <code>right_on</code>: when the key has different names on each side</li>
+<li><code>indicator=True</code>: adds a <code>_merge</code> column telling you which side each row came from; a great debugging tool</li>
+<li><code>validate="many_to_one"</code>: checks the key relationship, preventing accidental "row explosions"</li>
+<li><code>suffixes=("_x", "_y")</code>: suffixes for columns with the same name on both sides</li>
+</ul>
+<p>First merge the product information onto the orders and compute amounts:</p>
+<pre><code class="language-python hljs-pending">sales = orders.merge(products, on=&quot;sku&quot;, how=&quot;left&quot;, validate=&quot;many_to_one&quot;)
+sales[&quot;amount&quot;] = sales[&quot;qty&quot;] * sales[&quot;price&quot;]
+sales.head()
+</code></pre>
+<pre><code class="language-python hljs-pending"># Then merge in customer information, comparing the row counts of different how values
+for how in [&quot;inner&quot;, &quot;left&quot;, &quot;right&quot;, &quot;outer&quot;]:
+    print(how, len(sales.merge(customers, on=&quot;customer_id&quot;, how=how)))
+</code></pre>
+<pre><code class="language-python hljs-pending">check = sales.merge(customers, on=&quot;customer_id&quot;, how=&quot;outer&quot;, indicator=True)
+print(check[&quot;_merge&quot;].value_counts())
+check.loc[check[&quot;_merge&quot;] != &quot;both&quot;, [&quot;order_id&quot;, &quot;customer_id&quot;, &quot;name&quot;, &quot;_merge&quot;]].drop_duplicates(&quot;customer_id&quot;)
+</code></pre>
+<p><strong>Interpretation</strong>: <code>left_only</code> rows are orders from customer 107 (who isn't in the customer table, possibly a data-entry error); <code>right_only</code> is Fay (106), who has never placed an order. In real work, after a merge <strong>check the row count and <code>_merge</code> first</strong>, then continue the analysis.</p>
+<pre><code class="language-python hljs-pending">full = sales.merge(customers, on=&quot;customer_id&quot;, how=&quot;left&quot;)
+full[&quot;name&quot;] = full[&quot;name&quot;].fillna(&quot;Unknown&quot;)
+full.head()
+</code></pre>
+<h3><code>join</code>: merging on the index</h3>
+<p><code>df.join(other)</code> is shorthand for "a left merge on the index", handy when the other table already has the key as its index.</p>
+<pre><code class="language-python hljs-pending">cust_idx = customers.set_index(&quot;customer_id&quot;)
+orders.join(cust_idx, on=&quot;customer_id&quot;, how=&quot;left&quot;).head(3)
+</code></pre>
+<h3>"Row explosion" in a merge: many-to-many</h3>
+<p>If the key is duplicated on both sides, merge produces a <strong>Cartesian product</strong>: 3 rows on the left × 4 rows on the right = 12 rows. This is usually a bug. The <code>validate</code> parameter raises an error early:</p>
+<table>
+<thead>
+<tr>
+<th>validate</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"one_to_one"</code> / <code>"1:1"</code></td>
+<td>Keys unique on both sides</td>
+</tr>
+<tr>
+<td><code>"one_to_many"</code> / <code>"1:m"</code></td>
+<td>Left side unique</td>
+</tr>
+<tr>
+<td><code>"many_to_one"</code> / <code>"m:1"</code></td>
+<td>Right side unique (most common: fact table merged with a dimension table)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">promo = pd.DataFrame({&quot;sku&quot;: [&quot;P1&quot;, &quot;P1&quot;, &quot;P3&quot;], &quot;promo&quot;: [&quot;Spring&quot;, &quot;Summer&quot;, &quot;Spring&quot;]})
+exploded = orders.merge(promo, on=&quot;sku&quot;)
+print(len(orders[orders[&quot;sku&quot;].isin([&quot;P1&quot;, &quot;P3&quot;])]), &quot;→&quot;, len(exploded), &quot;rows (every P1 order was duplicated)&quot;)
+try:
+    orders.merge(promo, on=&quot;sku&quot;, validate=&quot;many_to_one&quot;)
+except Exception as e:
+    print(&quot;validate error:&quot;, type(e).__name__, e)
+</code></pre>
+<h2 id="s3">2. Real example: merging country data from two sources</h2>
+<p>The most common merge headache in real life: <strong>the same thing is named differently in two data sources</strong>.</p>
+<p>Merge the OECD health spending data (<code>healthexp</code>) with Our World in Data's population, GDP and CO2 data to answer: <strong>what share of GDP goes to health care?</strong></p>
+<pre><code class="language-python hljs-pending">health = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/healthexp.csv&quot;)
+owid = pd.read_csv(&quot;https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv&quot;,
+                   usecols=[&quot;country&quot;, &quot;year&quot;, &quot;population&quot;, &quot;gdp&quot;, &quot;co2_per_capita&quot;])
+print(health[&quot;Country&quot;].unique())
+print(owid.shape)
+</code></pre>
+<pre><code class="language-python hljs-pending"># First attempt: merge directly
+m1 = health.merge(owid, left_on=[&quot;Country&quot;, &quot;Year&quot;], right_on=[&quot;country&quot;, &quot;year&quot;], how=&quot;left&quot;, indicator=True)
+print(m1[&quot;_merge&quot;].value_counts())
+print(&quot;Countries that didn't match:&quot;, m1.loc[m1[&quot;_merge&quot;] == &quot;left_only&quot;, &quot;Country&quot;].unique())
+</code></pre>
+<pre><code class="language-python hljs-pending"># Check what these two countries are called in OWID
+print(owid.loc[owid[&quot;country&quot;].str.contains(&quot;United|America|Brit&quot;, na=False), &quot;country&quot;].unique())
+</code></pre>
+<pre><code class="language-python hljs-pending"># Second attempt: standardize the names first, then merge
+name_map = {&quot;USA&quot;: &quot;United States&quot;, &quot;Great Britain&quot;: &quot;United Kingdom&quot;}
+health[&quot;country_std&quot;] = health[&quot;Country&quot;].replace(name_map)
+merged = health.merge(owid, left_on=[&quot;country_std&quot;, &quot;Year&quot;], right_on=[&quot;country&quot;, &quot;year&quot;],
+                      how=&quot;left&quot;, validate=&quot;one_to_one&quot;, indicator=True)
+print(merged[&quot;_merge&quot;].value_counts())
+
+merged[&quot;gdp_per_capita&quot;] = merged[&quot;gdp&quot;] / merged[&quot;population&quot;]
+merged[&quot;health_share_gdp_pct&quot;] = merged[&quot;Spending_USD&quot;] / merged[&quot;gdp_per_capita&quot;] * 100
+merged.query(&quot;Year in [1980, 2000, 2018]&quot;).pivot(index=&quot;Country&quot;, columns=&quot;Year&quot;, values=&quot;health_share_gdp_pct&quot;).round(1)
+</code></pre>
+<p><strong>Finding</strong>: in 2018 the US share is clearly higher than the other countries' (official statistics put it at about 17%, versus about 10%–12% elsewhere), which matches public reporting.</p>
+<p>⚠️ But the 1980 figures (around 3%) are clearly too low; official statistics for that year are about 6%–9%. The cause is <strong>inconsistent definitions</strong>: health spending is in <strong>current prices</strong>, while OWID's GDP is in <strong>constant prices</strong> (adjusted for inflation), so the earlier the year, the more the denominator is "inflated".</p>
+<p>A very real lesson: <strong>a successful merge in code doesn't mean the numbers are right</strong>. When combining data from different sources, always check units and definitions, and compare against published authoritative figures.</p>
+<h2 id="s4">3. Concatenating: <code>concat</code></h2>
+<p>A real scenario: one file per month (<code>sales_2024_01.csv</code>, <code>sales_2024_02.csv</code>, ...) that need to become one big table.</p>
+<pre><code class="language-python hljs-pending"># Use the taxi data to simulate &quot;one file per day&quot;
+taxis = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/taxis.csv&quot;, parse_dates=[&quot;pickup&quot;])
+import os
+os.makedirs(&quot;daily&quot;, exist_ok=True)
+for day, part in taxis.groupby(taxis[&quot;pickup&quot;].dt.date):
+    part.to_csv(f&quot;daily/taxis_{day}.csv&quot;, index=False)
+print(sorted(os.listdir(&quot;daily&quot;))[:5], len(os.listdir(&quot;daily&quot;)), &quot;files&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">import glob
+files = sorted(glob.glob(&quot;daily/taxis_*.csv&quot;))
+parts = []
+for f in files:
+    df = pd.read_csv(f)
+    df[&quot;source_file&quot;] = os.path.basename(f)       # record the source, to make problems traceable
+    parts.append(df)
+all_taxis = pd.concat(parts, ignore_index=True)
+print(all_taxis.shape, &quot;original:&quot;, taxis.shape)
+</code></pre>
+<p>⚠️ <strong>Don't</strong> repeatedly write <code>all = pd.concat([all, df])</code> inside a loop: it copies the whole table every time and gets very slow with many files. The right way: put each piece in a list, then <code>concat</code> once at the end.</p>
+<h3>More uses of <code>concat</code></h3>
+<ul>
+<li><code>pd.concat([df1, df2])</code>: stack vertically (row counts add up); columns are aligned by name</li>
+<li><code>pd.concat([df1, df2], axis=1)</code>: join side by side; rows are aligned by index</li>
+<li><code>ignore_index=True</code>: renumber the rows</li>
+<li><code>keys=[...]</code>: label each piece, creating a MultiIndex</li>
+</ul>
+<p><strong>concat vs merge</strong>: concat "stacks" without looking at the content; merge "matches by key".</p>
+<pre><code class="language-python hljs-pending">q1 = pd.DataFrame({&quot;region&quot;: [&quot;East&quot;, &quot;West&quot;], &quot;sales&quot;: [120, 95]})
+q2 = pd.DataFrame({&quot;region&quot;: [&quot;East&quot;, &quot;West&quot;, &quot;North&quot;], &quot;sales&quot;: [130, 101, 40]})
+print(pd.concat([q1, q2], keys=[&quot;Q1&quot;, &quot;Q2&quot;]))
+print(pd.concat([q1, q2], ignore_index=True))
+</code></pre>
+<pre><code class="language-python hljs-pending"># When the columns differ, the missing places become NaN
+q3 = pd.DataFrame({&quot;region&quot;: [&quot;East&quot;], &quot;sales&quot;: [140], &quot;returns&quot;: [3]})
+pd.concat([q1, q3], ignore_index=True)
+</code></pre>
+<hr />
+<h2 id="s5">🧪 In-class exercises</h2>
+<h3>Exercise 1: Find the problem data</h3>
+<ol>
+<li>Use <code>merge(..., indicator=True)</code> to find every order number in <code>orders</code> whose <strong>customer ID does not exist in the customer table</strong>, as a list <code>orphan_orders</code>.</li>
+<li>Find the names of customers who <strong>never placed an order</strong>, as a list <code>never_bought</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(len(orphan_orders), never_bought)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert sorted(orphan_orders) == sorted(orders.loc[orders[&quot;customer_id&quot;] == 107, &quot;order_id&quot;].tolist())
+assert never_bought == [&quot;Fay&quot;]
+print(&quot;✅ Exercise 1 passed&quot;)
+</code></pre>
+<h3>Exercise 2: An order report</h3>
+<ol>
+<li>Merge the three tables <code>orders</code>, <code>products</code> and <code>customers</code> into <code>report</code>: keep every order (fill missing customer names with <code>"Unknown"</code>), and check the relationships with <code>validate</code>;</li>
+<li>Compute the sales (<code>qty * price</code>) for each city (<code>city</code>, filling missing values with <code>"Unknown"</code>) and each category (<code>category</code>), as a wide table <code>city_cat</code> (cities as rows, categories as columns, empty cells as 0).</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+city_cat
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(report) == len(orders)
+assert np.isclose(city_cat.values.sum(), (orders.merge(products, on=&quot;sku&quot;).eval(&quot;qty * price&quot;)).sum())
+assert &quot;Unknown&quot; in city_cat.index
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: Merging on two keys</h3>
+<p>Below are daily visitor counts (<code>traffic</code>) and sales (<code>sales</code>) for two stores. Note that <code>sales</code> uses different column names from <code>traffic</code>, and one day's sales record is missing.</p>
+<ol>
+<li>Merge them on "store + date" into <code>daily</code>, keeping all traffic records;</li>
+<li>Compute the conversion rate <code>conv = orders / visitors</code>;</li>
+<li>Find the row whose sales record is missing, as <code>missing_row</code> (a DataFrame).</li>
+</ol>
+<pre><code class="language-python hljs-pending">traffic = pd.DataFrame({&quot;store&quot;: [&quot;A&quot;, &quot;A&quot;, &quot;A&quot;, &quot;B&quot;, &quot;B&quot;, &quot;B&quot;],
+                        &quot;date&quot;: pd.to_datetime([&quot;2025-03-01&quot;, &quot;2025-03-02&quot;, &quot;2025-03-03&quot;] * 2),
+                        &quot;visitors&quot;: [520, 610, 480, 300, 350, 290]})
+sales = pd.DataFrame({&quot;shop&quot;: [&quot;A&quot;, &quot;A&quot;, &quot;A&quot;, &quot;B&quot;, &quot;B&quot;],
+                      &quot;day&quot;: pd.to_datetime([&quot;2025-03-01&quot;, &quot;2025-03-02&quot;, &quot;2025-03-03&quot;, &quot;2025-03-01&quot;, &quot;2025-03-03&quot;]),
+                      &quot;orders&quot;: [52, 70, 41, 33, 25]})
+# TODO: write your code here
+...
+daily
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(daily) == 6 and missing_row[[&quot;store&quot;]].values.tolist() == [[&quot;B&quot;]]
+assert missing_row[&quot;date&quot;].iloc[0] == pd.Timestamp(&quot;2025-03-02&quot;)
+print(&quot;✅ Exercise 3 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s6">📝 Homework</h2>
+<h3>Homework 1: Merging a school's grade tables (50 points)</h3>
+<p>Below are three tables from a school. Complete the following:</p>
+<ol>
+<li>Merge the three tables into one "grade sheet": each row is one student's grade in one course, including the student's name, grade level, course name, credits and score. Check the row counts before and after merging, and use the <code>validate</code> parameter to make sure the relationships are right.</li>
+<li>Compute each student's <strong>credit-weighted average</strong> (Σ(score × credits) / Σ credits), ranked from highest to lowest.</li>
+<li>Build a wide table: rows are students, columns are course names, values are scores; courses a student didn't take are left empty.</li>
+<li>Find: student IDs that have grade records but are not in the student table; and students with no grades at all.</li>
+</ol>
+<pre><code class="language-python hljs-pending">students = pd.DataFrame({&quot;sid&quot;: [1, 2, 3, 4, 5],
+                         &quot;name&quot;: [&quot;Ava&quot;, &quot;Ben&quot;, &quot;Chen&quot;, &quot;Dina&quot;, &quot;Eli&quot;],
+                         &quot;grade&quot;: [10, 10, 11, 11, 12]})
+courses = pd.DataFrame({&quot;cid&quot;: [&quot;M&quot;, &quot;E&quot;, &quot;P&quot;, &quot;C&quot;],
+                        &quot;course&quot;: [&quot;Math&quot;, &quot;English&quot;, &quot;Physics&quot;, &quot;Chemistry&quot;],
+                        &quot;credit&quot;: [4, 3, 3, 2]})
+results = pd.DataFrame({&quot;sid&quot;: [1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 6, 6],
+                        &quot;cid&quot;: [&quot;M&quot;, &quot;E&quot;, &quot;P&quot;, &quot;M&quot;, &quot;E&quot;, &quot;M&quot;, &quot;E&quot;, &quot;P&quot;, &quot;C&quot;, &quot;M&quot;, &quot;M&quot;, &quot;E&quot;],
+                        &quot;score&quot;: [88, 92, 79, 65, 74, 95, 89, 91, 87, 58, 70, 80]})
+
+# TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: Adding weather to the taxi data (50 points)</h3>
+<p>Does weather affect taxi demand? <code>weather</code> below is a <strong>simulated</strong> daily weather table for New York in March 2019, made for teaching (precipitation in inches, high temperature in °F), in the same format as daily weather data from the US National Oceanic and Atmospheric Administration (NOAA). Merge it with the taxi data and analyze. (Optional bonus: download the real March 2019 data for the Central Park station from NOAA, swap it in, and see whether the conclusions change.)</p>
+<ol>
+<li>Summarize the taxi data by day: number of trips, average fare, average tip percentage;</li>
+<li>Merge with <code>weather</code> on the date (make sure both date columns have the same type), and check that every day matched;</li>
+<li>Split days into "rainy (prcp &gt; 0.1)" and "dry", and compare the two groups' average daily trips and average tip percentage;</li>
+<li>Write your conclusions in Markdown, and explain why you should be careful drawing conclusions from just one month of data.</li>
+</ol>
+<pre><code class="language-python hljs-pending">weather = pd.DataFrame({
+    &quot;date&quot;: pd.date_range(&quot;2019-03-01&quot;, &quot;2019-03-31&quot;),
+    &quot;prcp&quot;: [0.0, 0.33, 0.66, 0.0, 0.0, 0.0, 0.0, 0.0, 0.23, 0.72, 0.0, 0.01, 0.0, 0.0, 0.48, 0.0,
+             0.0, 0.0, 0.0, 0.0, 0.89, 0.37, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.13],
+    &quot;tmax&quot;: [44, 41, 38, 33, 31, 37, 33, 40, 45, 47, 45, 46, 51, 60, 70, 42, 42, 43, 50, 51, 52, 45, 44, 54, 49, 43, 52, 58, 60, 59, 57],
+})
+weather.head()
+</code></pre>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<blockquote>
+<p>Note: the weather values in Homework 2 are simulated, not real observations. Real data can be downloaded free from NOAA's Climate Data Online (https://www.ncei.noaa.gov/cdo-web/).</p>
+</blockquote>
+<hr />
+<h2 id="s7">Lesson summary</h2>
+<ul>
+<li><code>merge(how=...)</code>: inner / left / right / outer; use <code>left_on</code> / <code>right_on</code> when key names differ; pass a list for several keys.</li>
+<li>Three things after every merge: <strong>check the row count</strong>, use <code>indicator=True</code> to look at <code>_merge</code>, and use <code>validate=</code> to prevent many-to-many explosions.</li>
+<li>Merging real data: standardize names first (<code>replace</code> / a mapping table), then check <strong>units and definitions</strong>.</li>
+<li><code>concat</code> to stack many files: collect them in a list and <code>concat</code> once; add a column recording the source.</li>
+<li><code>join</code> = a left merge on the index.</li>
+</ul>
+<p><strong>Next lesson</strong>: Data cleaning I — missing values, duplicates and wrong values. Where does the "dirt" in real data come from?</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) The merge type that keeps every row of the left table is: A. inner &nbsp; B. left &nbsp; C. right &nbsp; D. outer</li>
+<li>(S) Merging an order-lines table with a products table (one row per product), <code>validate</code> should be: A. <code>"one_to_one"</code> &nbsp; B. <code>"one_to_many"</code> &nbsp; C. <code>"many_to_one"</code> &nbsp; D. <code>"many_to_many"</code></li>
+<li>(T/F) If the merged table has more rows than the left table, the code must be correct.</li>
+<li>(S) To see which table each row came from, add: A. <code>how="outer"</code> &nbsp; B. <code>indicator=True</code> &nbsp; C. <code>suffixes</code> &nbsp; D. <code>on=</code></li>
+<li>(C) The health data says <code>USA</code> while OWID says <code>United States</code>. What do you do before merging?</li>
+<li>(C) Reading and combining 100 monthly CSVs, why is <code>all = pd.concat([all, df])</code> inside the loop a bad idea?</li>
+</ol>
+<details><summary>Show answers</summary><p>1-B; 2-C; 3-F (more likely a many-to-many "row explosion"); 4-B; 5-First unify names with a mapping such as <code>replace({"USA": "United States"})</code>, then merge and check <code>_merge</code>; 6-Each step copies the whole table, so time grows with the square of the number of files; collect the frames in a list and concat once at the end.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L10_pandas_reshape_pivot.html">&larr; Lesson 10</a><a href="L12_cleaning_missing_duplicates.html">Lesson 12 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

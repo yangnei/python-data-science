@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 17 · Seaborn II — Categorical Plots, Joint Plots, Pair Plots, Heat Maps and Customization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L17_seaborn_categorical_advanced">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L17_seaborn_categorical_advanced.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" class="active" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L17_seaborn_categorical_advanced.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L17_seaborn_categorical_advanced.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 17: Seaborn II — Categorical Plots, Joint Plots, Pair Plots, Heat Maps and Customization</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Compare counts and averages across categories with <code>countplot</code>, <code>barplot</code> and <code>pointplot</code>, and understand what the error bars mean;</li>
+<li>Compare group distributions with <code>boxplot</code>, <code>violinplot</code>, <code>stripplot</code>, <code>swarmplot</code> and <code>boxenplot</code>, and combine them;</li>
+<li>Facet categorical plots with <code>catplot</code>;</li>
+<li>Explore the relationships among two or more variables with <code>jointplot</code> and <code>pairplot</code>; show correlation matrices and pivot tables with <code>heatmap</code>;</li>
+<li>Customize charts with themes (style / context), palettes and Matplotlib methods, producing report charts in a consistent style.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: counts and means 20 min → comparing distributions 25 min → several variables 25 min → customization 15 min → in-class exercises 35 min</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+# -- Font setup: lets charts show CJK text too (run once; English labels work without it) --
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # render minus signs correctly
+import seaborn as sns
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+
+titanic = sns.load_dataset(&quot;titanic&quot;)
+tips = sns.load_dataset(&quot;tips&quot;)
+peng = sns.load_dataset(&quot;penguins&quot;).dropna()
+taxis = sns.load_dataset(&quot;taxis&quot;)
+diamonds = sns.load_dataset(&quot;diamonds&quot;)
+</code></pre>
+<h2 id="s1">1. Counts and averages</h2>
+<h3>1.1 <code>countplot</code>: how many in each category</h3>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 2, figsize=(14, 4.5))
+sns.countplot(data=titanic, x=&quot;class&quot;, hue=&quot;alive&quot;, ax=axes[0])
+axes[0].set_title(&quot;Survivors / victims in each class&quot;)
+order = taxis[&quot;pickup_borough&quot;].value_counts().index
+sns.countplot(data=taxis, y=&quot;pickup_borough&quot;, order=order, hue=&quot;color&quot;, ax=axes[1])
+axes[1].set_title(&quot;Manhattan accounts for the vast majority of trips (sorted by count)&quot;)
+plt.tight_layout(); plt.show()
+</code></pre>
+<h3>1.2 <code>barplot</code>: each category's average + error bars</h3>
+<p><code>barplot</code> does <strong>not</strong> draw the raw values; it computes the <strong>mean</strong> of each group (<code>estimator=</code>), and the black vertical line is the 95% confidence interval (<code>errorbar=</code>).</p>
+<p>⚠️ A long error bar = the group has few samples or varies a lot, so its mean isn't very reliable.</p>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 3, figsize=(17, 4.5))
+sns.barplot(data=titanic, x=&quot;class&quot;, y=&quot;survived&quot;, hue=&quot;sex&quot;, ax=axes[0])
+axes[0].set(title=&quot;Survival rate (mean + 95% confidence interval)&quot;, ylabel=&quot;Survival rate&quot;)
+sns.barplot(data=tips, x=&quot;day&quot;, y=&quot;tip&quot;, estimator=&quot;median&quot;, errorbar=None, ax=axes[1])
+axes[1].set_title(&quot;Median tip (no error bars)&quot;)
+for c in axes[1].containers:
+    axes[1].bar_label(c, fmt=&quot;$%.2f&quot;)
+sns.barplot(data=taxis, x=&quot;fare&quot;, y=&quot;payment&quot;, errorbar=&quot;sd&quot;, ax=axes[2])
+axes[2].set_title(&quot;Average fare ± 1 standard deviation&quot;)
+plt.tight_layout(); plt.show()
+</code></pre>
+<h3>1.3 <code>pointplot</code>: just the change in means, and interactions</h3>
+<p>Points and lines instead of bars, ideal for seeing <strong>interaction effects</strong>: whether one factor's effect changes with another (whether the lines are parallel).</p>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(8, 4.5))
+sns.pointplot(data=titanic, x=&quot;class&quot;, y=&quot;survived&quot;, hue=&quot;who&quot;, dodge=0.3, ax=ax)
+ax.set_title(&quot;Over 80% of first- and second-class children survived, versus about 40% in third class&quot;)
+plt.show()
+</code></pre>
+<h2 id="s2">2. Comparing distributions</h2>
+<table>
+<thead>
+<tr>
+<th>Chart</th>
+<th>What it shows</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>boxplot</code></td>
+<td>Five-number summary + outliers</td>
+<td>Comparing many groups side by side</td>
+</tr>
+<tr>
+<td><code>violinplot</code></td>
+<td>KDE shape (+ a box inside)</td>
+<td>Seeing the shape (multiple peaks, skew)</td>
+</tr>
+<tr>
+<td><code>stripplot</code></td>
+<td>Every raw data point (jittered)</td>
+<td>Small datasets</td>
+</tr>
+<tr>
+<td><code>swarmplot</code></td>
+<td>Raw points, spread so they don't overlap</td>
+<td>Up to a few hundred points</td>
+</tr>
+<tr>
+<td><code>boxenplot</code></td>
+<td>An "enhanced box plot" with more quantiles</td>
+<td>Large datasets (tens of thousands of rows)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(2, 2, figsize=(14, 9))
+sns.boxplot(data=peng, x=&quot;species&quot;, y=&quot;body_mass_g&quot;, hue=&quot;sex&quot;, ax=axes[0, 0])
+axes[0, 0].set_title(&quot;boxplot&quot;)
+sns.violinplot(data=peng, x=&quot;species&quot;, y=&quot;body_mass_g&quot;, hue=&quot;sex&quot;, split=True, inner=&quot;quart&quot;, ax=axes[0, 1])
+axes[0, 1].set_title(&quot;violinplot (split=True, one sex on each side)&quot;)
+sns.stripplot(data=peng, x=&quot;species&quot;, y=&quot;body_mass_g&quot;, hue=&quot;sex&quot;, dodge=True, alpha=0.6, ax=axes[1, 0])
+axes[1, 0].set_title(&quot;stripplot&quot;)
+sns.swarmplot(data=peng, x=&quot;species&quot;, y=&quot;body_mass_g&quot;, hue=&quot;sex&quot;, dodge=True, size=3, ax=axes[1, 1])
+axes[1, 1].set_title(&quot;swarmplot&quot;)
+plt.tight_layout(); plt.show()
+</code></pre>
+<h3>Combining: box plot + raw points</h3>
+<p>A common approach in reports: the box plot gives the summary, and semi-transparent points on top show the sample size and the details.</p>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(9, 5))
+order = [&quot;Thur&quot;, &quot;Fri&quot;, &quot;Sat&quot;, &quot;Sun&quot;]
+sns.boxplot(data=tips, x=&quot;day&quot;, y=&quot;total_bill&quot;, order=order, color=&quot;lightgray&quot;, showfliers=False, ax=ax)
+sns.stripplot(data=tips, x=&quot;day&quot;, y=&quot;total_bill&quot;, order=order, hue=&quot;time&quot;, alpha=0.6, ax=ax)
+ax.set_title(&quot;Friday has very few samples (only 19 tables), so be cautious&quot;)
+plt.show()
+</code></pre>
+<h3>Large datasets: <code>boxenplot</code></h3>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(11, 4.5))
+sns.boxenplot(data=diamonds, x=&quot;clarity&quot;, y=&quot;price&quot;, order=[&quot;I1&quot;, &quot;SI2&quot;, &quot;SI1&quot;, &quot;VS2&quot;, &quot;VS1&quot;, &quot;VVS2&quot;, &quot;VVS1&quot;, &quot;IF&quot;], ax=ax)
+ax.set(yscale=&quot;log&quot;, title=&quot;Higher clarity, lower median price? Carat strikes again (high-clarity diamonds tend to be smaller)&quot;)
+plt.show()
+</code></pre>
+<h3><code>catplot</code>: the faceted version of categorical plots</h3>
+<p><code>catplot(kind="strip"/"swarm"/"box"/"violin"/"boxen"/"point"/"bar"/"count", col=, row=)</code></p>
+<pre><code class="language-python hljs-pending">g = sns.catplot(data=titanic, x=&quot;class&quot;, y=&quot;age&quot;, hue=&quot;sex&quot;, col=&quot;alive&quot;, kind=&quot;violin&quot;,
+                split=True, inner=&quot;quart&quot;, height=4, aspect=1.2)
+g.set_titles(&quot;{col_name}&quot;)
+g.figure.suptitle(&quot;Age by class, split by survival: victims were mostly young and middle-aged men&quot;, y=1.04)
+plt.show()
+</code></pre>
+<h2 id="s3">3. Relationships among several variables</h2>
+<h3>3.1 <code>jointplot</code>: a two-variable relationship + each variable's distribution</h3>
+<pre><code class="language-python hljs-pending">g = sns.jointplot(data=peng, x=&quot;bill_length_mm&quot;, y=&quot;bill_depth_mm&quot;, hue=&quot;species&quot;, height=6)
+g.figure.suptitle(&quot;Bill length and depth clearly separate the three penguin species&quot;, y=1.02)
+plt.show()
+</code></pre>
+<pre><code class="language-python hljs-pending">g = sns.jointplot(data=diamonds, x=&quot;carat&quot;, y=&quot;price&quot;, kind=&quot;hex&quot;, height=6, color=&quot;#4c72b0&quot;)
+g.ax_joint.set(xlim=(0, 3))
+plt.show()
+</code></pre>
+<pre><code class="language-python hljs-pending">g = sns.jointplot(data=tips, x=&quot;total_bill&quot;, y=&quot;tip&quot;, kind=&quot;reg&quot;, height=6)
+g.figure.suptitle(&quot;Bigger bills, bigger tips (with regression line and confidence band)&quot;, y=1.02)
+plt.show()
+</code></pre>
+<h3>3.2 <code>pairplot</code>: every pair of numeric variables</h3>
+<p>The "first chart" of exploratory data analysis (EDA): the diagonal shows each variable's distribution, and the other cells are pairwise scatter plots.</p>
+<pre><code class="language-python hljs-pending">g = sns.pairplot(peng, hue=&quot;species&quot;, corner=True, height=2.2,
+                 vars=[&quot;bill_length_mm&quot;, &quot;bill_depth_mm&quot;, &quot;flipper_length_mm&quot;, &quot;body_mass_g&quot;])
+plt.show()
+</code></pre>
+<h3>3.3 <code>heatmap</code>: a matrix shown as colour</h3>
+<p><strong>Correlation matrix</strong>: the strength of the linear relationship between each pair of variables (−1 to 1).</p>
+<pre><code class="language-python hljs-pending">mpg = sns.load_dataset(&quot;mpg&quot;).dropna()
+corr = mpg.select_dtypes(&quot;number&quot;).corr()
+mask = np.triu(np.ones_like(corr, dtype=bool))      # show only the lower triangle, avoiding repetition
+
+fig, ax = plt.subplots(figsize=(8, 6))
+sns.heatmap(corr, mask=mask, annot=True, fmt=&quot;.2f&quot;, cmap=&quot;RdBu_r&quot;, vmin=-1, vmax=1, square=True, ax=ax)
+ax.set_title(&quot;Fuel economy is strongly negatively correlated with weight, displacement, horsepower and cylinders&quot;)
+plt.show()
+</code></pre>
+<p>⚠️ Correlation ≠ causation. And the correlation coefficient measures only <strong>linear</strong> relationships; in Lesson 14 weight and fuel economy actually had a curved relationship.</p>
+<p><strong>A pivot-table heat map</strong>: the airline data from Lesson 10.</p>
+<pre><code class="language-python hljs-pending">fl = sns.load_dataset(&quot;flights&quot;).pivot(index=&quot;month&quot;, columns=&quot;year&quot;, values=&quot;passengers&quot;)
+fig, ax = plt.subplots(figsize=(11, 6))
+sns.heatmap(fl, annot=True, fmt=&quot;d&quot;, cmap=&quot;YlGnBu&quot;, linewidths=0.5, cbar_kws={&quot;label&quot;: &quot;thousands&quot;}, ax=ax)
+ax.set_title(&quot;Colour shows it at a glance: growth every year, busiest in summer&quot;)
+plt.show()
+</code></pre>
+<h2 id="s4">4. Customization: themes, context, palettes</h2>
+<h3>4.1 <code>style</code> and <code>context</code></h3>
+<ul>
+<li><code>style</code>: background and grid: <code>"whitegrid"</code>, <code>"darkgrid"</code>, <code>"white"</code>, <code>"dark"</code>, <code>"ticks"</code></li>
+<li><code>context</code>: overall scaling: <code>"paper"</code> &lt; <code>"notebook"</code> (default) &lt; <code>"talk"</code> &lt; <code>"poster"</code> (use <code>talk</code> for slides)</li>
+<li><code>sns.despine()</code>: removes the top and right frame</li>
+</ul>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 4, figsize=(18, 3.5))
+for ax, st in zip(axes, [&quot;whitegrid&quot;, &quot;darkgrid&quot;, &quot;white&quot;, &quot;ticks&quot;]):
+    with sns.axes_style(st):
+        sub = fig.add_subplot(ax.get_subplotspec())
+        ax.remove()
+        sns.boxplot(data=tips, x=&quot;day&quot;, y=&quot;tip&quot;, ax=sub)
+        sub.set_title(st)
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+plt.tight_layout(); plt.show()
+</code></pre>
+<h3>4.2 Palettes</h3>
+<p>Three kinds of palette, chosen by data type:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Used for</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Qualitative</strong></td>
+<td>Unordered categories (countries, species)</td>
+<td><code>"deep"</code>, <code>"Set2"</code>, <code>"tab10"</code>, <code>"colorblind"</code></td>
+</tr>
+<tr>
+<td><strong>Sequential</strong></td>
+<td>Small to large (years, amounts)</td>
+<td><code>"viridis"</code>, <code>"rocket"</code>, <code>"Blues"</code>, <code>"YlGnBu"</code></td>
+</tr>
+<tr>
+<td><strong>Diverging</strong></td>
+<td>Has a midpoint (positive/negative, correlations)</td>
+<td><code>"RdBu_r"</code>, <code>"vlag"</code>, <code>"coolwarm"</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>"colorblind"</code> is friendly to colour-blind readers and recommended for formal reports.</p>
+<pre><code class="language-python hljs-pending">for name in [&quot;deep&quot;, &quot;colorblind&quot;, &quot;Set2&quot;, &quot;viridis&quot;, &quot;rocket&quot;, &quot;RdBu_r&quot;]:
+    sns.palplot(sns.color_palette(name, 8))
+    plt.title(name, loc=&quot;left&quot;)
+plt.show()
+</code></pre>
+<pre><code class="language-python hljs-pending"># Use a dict to give each category a fixed colour, so &quot;the same category is always the same colour&quot; throughout a report
+species_colors = {&quot;Adelie&quot;: &quot;#ff7f0e&quot;, &quot;Chinstrap&quot;: &quot;#9467bd&quot;, &quot;Gentoo&quot;: &quot;#2ca02c&quot;}
+fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
+sns.scatterplot(data=peng, x=&quot;flipper_length_mm&quot;, y=&quot;body_mass_g&quot;, hue=&quot;species&quot;, palette=species_colors, ax=axes[0])
+sns.boxplot(data=peng, x=&quot;species&quot;, y=&quot;bill_length_mm&quot;, hue=&quot;species&quot;, palette=species_colors, legend=False, ax=axes[1])
+sns.despine()
+plt.show()
+</code></pre>
+<h3>4.3 A "report-grade" Seaborn chart</h3>
+<p>After Seaborn draws, what you get back is a Matplotlib <code>Axes</code>, so every customization from Lesson 15 still works.</p>
+<pre><code class="language-python hljs-pending">sns.set_theme(style=&quot;ticks&quot;, context=&quot;talk&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+fig, ax = plt.subplots(figsize=(11, 6))
+order = [&quot;First&quot;, &quot;Second&quot;, &quot;Third&quot;]
+sns.barplot(data=titanic, x=&quot;class&quot;, y=&quot;survived&quot;, hue=&quot;who&quot;, order=order,
+            hue_order=[&quot;child&quot;, &quot;woman&quot;, &quot;man&quot;], palette=&quot;colorblind&quot;, errorbar=None, ax=ax)
+for c in ax.containers:
+    ax.bar_label(c, labels=[f&quot;{v:.0%}&quot; for v in c.datavalues], fontsize=12, padding=2)
+ax.set_xticks(range(3), [&quot;First&quot;, &quot;Second&quot;, &quot;Third&quot;])
+ax.set(ylim=(0, 1.1), xlabel=&quot;&quot;, ylabel=&quot;Survival rate&quot;)
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f&quot;{v:.0%}&quot;))
+handles, _ = ax.get_legend_handles_labels()
+ax.legend(handles, [&quot;Children&quot;, &quot;Women&quot;, &quot;Adult men&quot;], title=&quot;&quot;, frameon=False, ncol=3, loc=&quot;upper right&quot;)
+ax.set_title(&quot;Titanic: adult men had the lowest survival rate in every class&quot;, loc=&quot;left&quot;, fontweight=&quot;bold&quot;)
+sns.despine()
+fig.savefig(&quot;titanic_report.png&quot;, dpi=200, bbox_inches=&quot;tight&quot;)
+plt.show()
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})   # restore the default
+</code></pre>
+<hr />
+<h2 id="s5">🧪 In-class exercises</h2>
+<h3>Exercise 1: Categorical plots of the tips data</h3>
+<p>Using <code>tips</code>, draw in one 1×3 figure:</p>
+<ol>
+<li><code>countplot</code>: number of tables per day, coloured by <code>time</code>;</li>
+<li><code>barplot</code>: the average tip percentage per day (create a <code>tip_pct</code> column), coloured by <code>smoker</code>;</li>
+<li><code>violinplot</code>: the distribution of <code>total_bill</code> for each <code>size</code> (party size).</li>
+</ol>
+<p>Give every chart a conclusion-style title.</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Exercise 2: The EDA trio</h3>
+<p>Do EDA on the <code>mpg</code> data:</p>
+<ol>
+<li><code>pairplot</code>: variables <code>mpg</code>, <code>horsepower</code>, <code>weight</code>, <code>acceleration</code>, coloured by <code>origin</code>, <code>corner=True</code>;</li>
+<li>A correlation heat map (lower triangle only, with values);</li>
+<li>From the heat map, find the variable with the <strong>strongest positive</strong> correlation with <code>mpg</code>, as a string <code>best_pos</code>, and the one with the <strong>strongest negative</strong> correlation, as <code>best_neg</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(best_pos, best_neg)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert best_pos == &quot;model_year&quot; and best_neg == &quot;weight&quot;
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: A faceted categorical plot of taxis</h3>
+<p>Use <code>catplot</code> to draw: x is <code>payment</code>, y is <code>tip</code>, <code>kind="box"</code>, one column per <code>pickup_borough</code> (<code>col_wrap=2</code>), with outliers hidden. Write your finding as the overall title.</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<hr />
+<h2 id="s6">📝 Homework</h2>
+<h3>Homework 1: A complete EDA report on the Titanic (60 points)</h3>
+<p>Bring together what you learned in Lessons 7–17 and write a complete exploratory analysis report on the Titanic data (as a notebook, with charts and text):</p>
+<ol>
+<li><strong>Overview</strong>: rows and columns, the meaning of each column, missing values (visualize them with a heat map: <code>sns.heatmap(titanic.isna(), cbar=False)</code>);</li>
+<li><strong>Cleaning</strong>: handle missing values (with reasons), and add features (such as family size, age group, title);</li>
+<li><strong>Single variables</strong>: at least 3 distribution / count plots;</li>
+<li><strong>Two variables</strong>: at least 4 charts analyzing how sex, class, age, fare and family size relate to survival;</li>
+<li><strong>Several variables</strong>: at least 1 faceted chart or <code>pointplot</code> showing an interaction effect;</li>
+<li><strong>Conclusions</strong>: at most 5 points, each backed by numbers.</li>
+</ol>
+<p>Use one consistent colour scheme for all charts (a <code>palette</code> dict), conclusion-style titles and clear labels.</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: A chart template with a consistent style (40 points)</h3>
+<p>Write a function <code>apply_report_style(ax, title, subtitle=None, source=None)</code> that adds to any <code>Axes</code> a left-aligned bold title, a grey subtitle and a data source at the bottom right, and removes the top and right frame. Then use it to restyle 3 charts from this lesson and save them as PNG. (You can reuse it directly in your final project.)</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<hr />
+<h2 id="s7">Lesson summary</h2>
+<ul>
+<li>Counts: <code>countplot</code>; means: <code>barplot</code> (mind the error bars), <code>pointplot</code> (for interactions).</li>
+<li>Comparing distributions: <code>boxplot</code>, <code>violinplot</code>, <code>stripplot</code> / <code>swarmplot</code>, <code>boxenplot</code>; "box + raw points" is a common combination; <code>catplot</code> for facets.</li>
+<li>Several variables: <code>jointplot</code> (relationship + marginal distributions), <code>pairplot</code> (the first EDA chart), <code>heatmap</code> (correlation matrices, pivot tables).</li>
+<li>Customizing: <code>set_theme(style=, context=, palette=)</code>, <code>despine</code>; palettes are qualitative / sequential / diverging; fix category colours with a dict; Seaborn returns a Matplotlib <code>Axes</code> you can keep polishing.</li>
+</ul>
+<p><strong>Next lesson</strong>: Introduction to machine learning: letting the computer "learn" patterns from data with scikit-learn, starting with regression.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) By default, the bar height in <code>barplot</code> is: A. the sum of the raw values &nbsp; B. the mean of each group &nbsp; C. the count of each group &nbsp; D. the median</li>
+<li>(S) To see the raw distribution of a few hundred points without overlap: A. <code>stripplot</code> &nbsp; B. <code>swarmplot</code> &nbsp; C. <code>boxplot</code> &nbsp; D. <code>countplot</code></li>
+<li>(T/F) A correlation of −0.83 shows that heavier cars <strong>cause</strong> lower fuel efficiency.</li>
+<li>(S) The best palette type for a correlation matrix is: A. qualitative &nbsp; B. sequential &nbsp; C. diverging &nbsp; D. anything</li>
+<li>(C) In one line of code, draw the pairwise relationships of the four penguin measurements, colored by species.</li>
+<li>(C) Why should each category keep a fixed color throughout a report? How do you do it?</li>
+</ol>
+<details><summary>Show answers</summary><p>1-B; 2-B; 3-F (correlation is not causation, and the correlation coefficient only measures linear relationships); 4-C; 5-<code>sns.pairplot(peng, hue="species")</code>; 6-Readers can match the same category across charts, which reduces misreading; use a <code>palette={"Adelie": "...", ...}</code> dictionary.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L16_seaborn_distribution_relational.html">&larr; Lesson 16</a><a href="L18_ml_regression.html">Lesson 18 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 18 · Intro to Machine Learning I — scikit-learn and Regression</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L18_ml_regression">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L18_ml_regression.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" class="active" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L18_ml_regression.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L18_ml_regression.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 18: Intro to Machine Learning I — scikit-learn and Regression</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Explain what machine learning is, and tell supervised learning (regression, classification) from unsupervised learning;</li>
+<li>Master scikit-learn's uniform workflow: <strong>prepare X / y → split into training and test sets → <code>fit</code> → <code>predict</code> → evaluate</strong>;</li>
+<li>Evaluate regression models with MAE, RMSE and R², and compare them against a "baseline model";</li>
+<li>Handle categorical features (one-hot encoding) and numeric features (standardization) with <code>Pipeline</code> and <code>ColumnTransformer</code>;</li>
+<li>Understand overfitting, and compare linear regression, polynomial regression, decision trees and random forests with cross-validation;</li>
+<li>Interpret models: linear regression coefficients and random forest feature importances.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: concepts 15 min → a first model 25 min → feature handling and Pipeline 25 min → overfitting and cross-validation 20 min → in-class exercises 35 min</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+# -- Font setup: lets charts show CJK text too (run once; English labels work without it) --
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # render minus signs correctly
+import seaborn as sns
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+
+import sklearn
+from sklearn.model_selection import train_test_split, cross_val_score, KFold
+from sklearn.linear_model import LinearRegression
+from sklearn.dummy import DummyRegressor
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+print(&quot;scikit-learn&quot;, sklearn.__version__)
+</code></pre>
+<h2 id="s1">1. What is machine learning?</h2>
+<p>Traditional programming: people write rules → the computer executes them.
+Machine learning: give the computer <strong>lots of examples (data)</strong>, let it <strong>find the rules itself (a model)</strong>, then use those rules to predict new cases.</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Is there an "answer"?</th>
+<th>Task</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Supervised learning · regression</strong></td>
+<td>Yes, a number</td>
+<td>Predict how much</td>
+<td>House prices, taxi fares, sales, fuel economy</td>
+</tr>
+<tr>
+<td><strong>Supervised learning · classification</strong></td>
+<td>Yes, a category</td>
+<td>Predict which class</td>
+<td>Loan default, spam or not, penguin species</td>
+</tr>
+<tr>
+<td><strong>Unsupervised learning</strong></td>
+<td>No</td>
+<td>Find structure</td>
+<td>Customer segmentation, anomaly detection</td>
+</tr>
+</tbody>
+</table>
+<p>Terms:</p>
+<ul>
+<li><strong>Features <code>X</code></strong>: the inputs used to predict, e.g. a diamond's carat, cut and colour</li>
+<li><strong>Target <code>y</code></strong>: the value to predict, e.g. the price</li>
+<li><strong>Training (fit)</strong>: letting the model learn from data</li>
+<li><strong>Prediction (predict)</strong>: giving answers for new data</li>
+</ul>
+<h3>Why split into a "training set" and a "test set"?</h3>
+<p>If the model is trained and tested on the same data, it can "memorize the answers" and score unrealistically well. So we hold back part of the data (usually 20%–30%) that <strong>the model never sees</strong>, and use it at the end to check how the model really does on new data, just as a final exam shouldn't reuse the homework questions.</p>
+<h2 id="s2">2. A first model: predicting diamond prices</h2>
+<p><strong>Business scenario</strong>: you work at a second-hand jewellery platform. Sellers upload a diamond's specs (carat, cut, colour, clarity, dimensions), and the platform should automatically suggest a <strong>price</strong>.</p>
+<pre><code class="language-python hljs-pending">diamonds = sns.load_dataset(&quot;diamonds&quot;)
+print(diamonds.shape)
+diamonds.head()
+</code></pre>
+<p>Start with a single feature, <code>carat</code>, and build the simplest linear regression: <code>price ≈ a + b × carat</code>.</p>
+<pre><code class="language-python hljs-pending">X = diamonds[[&quot;carat&quot;]]          # note: X must be 2-D (a DataFrame or an (n, 1) array)
+y = diamonds[&quot;price&quot;]
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+print(X_train.shape, X_test.shape)
+
+model = LinearRegression()
+model.fit(X_train, y_train)
+print(f&quot;price ≈ {model.intercept_:.0f} + {model.coef_[0]:.0f} × carat&quot;)
+
+pred = model.predict(X_test)
+print(pred[:5].round(0), y_test.values[:5])
+</code></pre>
+<h2 id="s3">3. Evaluating regression models</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Meaning</th>
+<th>Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MAE</strong> mean absolute error</td>
+<td>How far off predictions are on average</td>
+<td>"Off by $1,000 on average"; same units as y, the easiest to understand</td>
+</tr>
+<tr>
+<td><strong>RMSE</strong> root mean squared error</td>
+<td>Penalizes large errors more</td>
+<td>Same units as y; larger than MAE means some predictions are way off</td>
+</tr>
+<tr>
+<td><strong>R²</strong> coefficient of determination</td>
+<td>Share of the variation the model explains</td>
+<td>1 is perfect, 0 equals "always guess the mean"; can be negative</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Always compare against a baseline</strong>: how well does the dumbest model, "always predict the training set's average price", do?</p>
+<pre><code class="language-python hljs-pending">def evaluate(name, y_true, y_pred):
+    return {&quot;model&quot;: name,
+            &quot;MAE&quot;: mean_absolute_error(y_true, y_pred),
+            &quot;RMSE&quot;: mean_squared_error(y_true, y_pred) ** 0.5,
+            &quot;R²&quot;: r2_score(y_true, y_pred)}
+
+baseline = DummyRegressor(strategy=&quot;mean&quot;).fit(X_train, y_train)
+results = [evaluate(&quot;Baseline: guess the mean&quot;, y_test, baseline.predict(X_test)),
+           evaluate(&quot;Linear regression (carat)&quot;, y_test, pred)]
+pd.DataFrame(results).round(3)
+</code></pre>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+sample = X_test.assign(price=y_test, pred=pred).sample(3000, random_state=0)
+axes[0].scatter(sample[&quot;carat&quot;], sample[&quot;price&quot;], s=5, alpha=0.3, label=&quot;Actual price&quot;)
+xs = np.linspace(0, 3.5, 100)
+axes[0].plot(xs, model.predict(pd.DataFrame({&quot;carat&quot;: xs})), color=&quot;red&quot;, label=&quot;Model&quot;)
+axes[0].set(xlabel=&quot;Carat&quot;, ylabel=&quot;Price&quot;, title=&quot;A straight line can't fit a curved relationship&quot;, ylim=(-2000, 20000))
+axes[0].legend()
+axes[1].scatter(sample[&quot;price&quot;], sample[&quot;pred&quot;], s=5, alpha=0.3)
+axes[1].plot([0, 19000], [0, 19000], color=&quot;red&quot;, linestyle=&quot;--&quot;)
+axes[1].set(xlabel=&quot;Actual price&quot;, ylabel=&quot;Predicted price&quot;, title=&quot;Predicted vs actual (closer to the red line is better)&quot;)
+plt.show()
+</code></pre>
+<p><strong>Problem</strong>: small diamonds get <strong>negative prices</strong>! The relationship between price and carat is curved (roughly exponential / power law).</p>
+<p><strong>One solution</strong>: take the log of the price. In Lesson 16 we saw that <code>log(price)</code> and <code>log(carat)</code> are almost a straight line.</p>
+<pre><code class="language-python hljs-pending">Xl_train, Xl_test = np.log(X_train), np.log(X_test)
+log_model = LinearRegression().fit(Xl_train, np.log(y_train))
+pred_log = np.exp(log_model.predict(Xl_test))           # predict, then convert back to the original units
+results.append(evaluate(&quot;Linear regression (log carat → log price)&quot;, y_test, pred_log))
+pd.DataFrame(results).round(3)
+</code></pre>
+<p>A simple transformation and MAE drops sharply. <strong>Understanding the data (plot it!) often helps more than switching to a fancier model</strong>.</p>
+<h2 id="s4">4. Using more features: what about categorical variables?</h2>
+<p><code>cut</code>, <code>color</code> and <code>clarity</code> are text categories, but models only understand numbers. The usual approach is <strong>one-hot encoding</strong>: each category becomes a 0/1 column.</p>
+<table>
+<thead>
+<tr>
+<th>color</th>
+<th>→</th>
+<th>color_E</th>
+<th>color_F</th>
+<th>color_G</th>
+<th>…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E</td>
+<td></td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td></td>
+</tr>
+<tr>
+<td>G</td>
+<td></td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">pd.get_dummies(diamonds[[&quot;color&quot;]].head(), dtype=int)
+</code></pre>
+<h3><code>Pipeline</code> + <code>ColumnTransformer</code>: packaging preprocessing with the model</h3>
+<p>Hand-written <code>get_dummies</code> is error-prone (for example, when the test set has a category the training set never saw). scikit-learn recommends <strong>chaining the preprocessing steps and the model into one pipeline</strong>:</p>
+<pre><code>raw data ──► ColumnTransformer ──┬── numeric columns: log, standardize
+                                 └── categorical columns: one-hot encode
+                                          │
+                                          ▼
+                                     regression model ──► predictions
+</code></pre>
+<p>Benefits: <code>fit</code> learns the preprocessing parameters from the training set only (avoiding "data leakage"), and <code>predict</code> automatically applies the same processing to new data.</p>
+<pre><code class="language-python hljs-pending">from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler, FunctionTransformer
+
+num_cols = [&quot;carat&quot;, &quot;depth&quot;, &quot;table&quot;, &quot;x&quot;, &quot;y&quot;, &quot;z&quot;]
+cat_cols = [&quot;cut&quot;, &quot;color&quot;, &quot;clarity&quot;]
+
+X = diamonds[num_cols + cat_cols]
+y = diamonds[&quot;price&quot;]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+preprocess = ColumnTransformer([
+    (&quot;num&quot;, make_pipeline(FunctionTransformer(np.log1p, feature_names_out=&quot;one-to-one&quot;), StandardScaler()), num_cols),
+    (&quot;cat&quot;, OneHotEncoder(handle_unknown=&quot;ignore&quot;), cat_cols),
+])
+
+lin_full = Pipeline([(&quot;prep&quot;, preprocess), (&quot;model&quot;, LinearRegression())])
+lin_full.fit(X_train, np.log(y_train))
+pred_full = np.exp(lin_full.predict(X_test))
+results.append(evaluate(&quot;Linear regression (all features, log price)&quot;, y_test, pred_full))
+pd.DataFrame(results).round(3)
+</code></pre>
+<h3>Interpreting the linear model's coefficients</h3>
+<p>Because the target is <code>log(price)</code>, a coefficient can be read roughly as "the percentage change in price": a coefficient of 0.10 ≈ about 10% more expensive.</p>
+<pre><code class="language-python hljs-pending">feature_names = lin_full.named_steps[&quot;prep&quot;].get_feature_names_out()
+coef = pd.Series(lin_full.named_steps[&quot;model&quot;].coef_, index=feature_names)
+color_coef = coef[coef.index.str.startswith(&quot;cat__color&quot;)].sort_values()
+clarity_coef = coef[coef.index.str.startswith(&quot;cat__clarity&quot;)].sort_values()
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 4))
+color_coef.plot(kind=&quot;barh&quot;, ax=axes[0], color=&quot;tab:blue&quot;)
+axes[0].set_title(&quot;Colour: D is best, J is worst (other things being equal)&quot;)
+clarity_coef.plot(kind=&quot;barh&quot;, ax=axes[1], color=&quot;tab:green&quot;)
+axes[1].set_title(&quot;Clarity: IF is best, I1 is worst&quot;)
+plt.tight_layout(); plt.show()
+</code></pre>
+<p>Now the coefficients make sense: <strong>with carat and everything else held equal</strong>, better colour and clarity mean a higher price. This resolves the "better cut, lower price" paradox from Lessons 16 and 17: the model <strong>controls for</strong> the effect of carat.</p>
+<h2 id="s5">5. Overfitting and model complexity</h2>
+<p><strong>Overfitting</strong>: the model "memorizes" the noise in the training data too, doing well on the training set and badly on new data.</p>
+<p>A fuel-economy example: the higher the polynomial degree, the smaller the training error, but the test error first falls and then rises:</p>
+<pre><code class="language-python hljs-pending">from sklearn.preprocessing import PolynomialFeatures
+
+mpg = sns.load_dataset(&quot;mpg&quot;).dropna()
+Xm, ym = mpg[[&quot;horsepower&quot;]], mpg[&quot;mpg&quot;]
+Xm_tr, Xm_te, ym_tr, ym_te = train_test_split(Xm, ym, test_size=0.3, random_state=1)
+
+rows = []
+for deg in [1, 2, 3, 5, 10, 15]:
+    m = make_pipeline(StandardScaler(), PolynomialFeatures(deg), LinearRegression()).fit(Xm_tr, ym_tr)
+    rows.append({&quot;degree&quot;: deg,
+                 &quot;train MAE&quot;: mean_absolute_error(ym_tr, m.predict(Xm_tr)),
+                 &quot;test MAE&quot;: mean_absolute_error(ym_te, m.predict(Xm_te))})
+curve = pd.DataFrame(rows)
+print(curve.round(2))
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(curve[&quot;degree&quot;], curve[&quot;train MAE&quot;], marker=&quot;o&quot;, label=&quot;Training set&quot;)
+ax.plot(curve[&quot;degree&quot;], curve[&quot;test MAE&quot;], marker=&quot;o&quot;, label=&quot;Test set&quot;)
+ax.set(xlabel=&quot;Polynomial degree (model complexity)&quot;, ylabel=&quot;MAE (mpg)&quot;, title=&quot;A moderate degree works best; too high and the model becomes unstable and the test error shoots up&quot;)
+ax.legend(); plt.show()
+</code></pre>
+<h2 id="s6">6. Cross-validation: a more reliable evaluation</h2>
+<p>A single train / test split is affected by "luck". <strong>K-fold cross-validation</strong>: split the training data into K parts, take turns using 1 part for validation and the rest for training, and average the K scores.</p>
+<pre><code>Round 1: [valid][train][train][train][train]
+Round 2: [train][valid][train][train][train]
+...
+Round 5: [train][train][train][train][valid]
+</code></pre>
+<p><strong>The final test set is used only once, at the very end</strong>, to report the model's real performance.</p>
+<pre><code class="language-python hljs-pending">from sklearn.tree import DecisionTreeRegressor
+from sklearn.ensemble import RandomForestRegressor
+
+# To keep class quick, cross-validate on 10,000 training rows
+X_cv, y_cv = X_train.sample(10_000, random_state=0), np.log(y_train.sample(10_000, random_state=0))
+candidates = {
+    &quot;Linear regression&quot;: LinearRegression(),
+    &quot;Decision tree (depth 5)&quot;: DecisionTreeRegressor(max_depth=5, random_state=0),
+    &quot;Decision tree (unlimited depth)&quot;: DecisionTreeRegressor(random_state=0),
+    &quot;Random forest&quot;: RandomForestRegressor(n_estimators=100, min_samples_leaf=2, n_jobs=-1, random_state=0),
+}
+cv = KFold(n_splits=5, shuffle=True, random_state=0)
+cv_rows = []
+for name, est in candidates.items():
+    pipe = Pipeline([(&quot;prep&quot;, preprocess), (&quot;model&quot;, est)])
+    scores = cross_val_score(pipe, X_cv, y_cv, cv=cv, scoring=&quot;neg_mean_absolute_error&quot;)
+    cv_rows.append({&quot;model&quot;: name, &quot;CV MAE (log price)&quot;: -scores.mean(), &quot;std&quot;: scores.std()})
+pd.DataFrame(cv_rows).round(4)
+</code></pre>
+<ul>
+<li><strong>Decision tree</strong>: like a game of "20 questions", repeatedly splitting the data on features; with unlimited depth it overfits easily;</li>
+<li><strong>Random forest</strong>: trains many different trees and averages them ("the wisdom of crowds"), usually far more stable than one tree.</li>
+</ul>
+<p>Train the random forest on all the training data, then evaluate once on the test set:</p>
+<pre><code class="language-python hljs-pending">rf = Pipeline([(&quot;prep&quot;, preprocess),
+               (&quot;model&quot;, RandomForestRegressor(n_estimators=100, min_samples_leaf=2, n_jobs=-1, random_state=0))])
+rf.fit(X_train, np.log(y_train))
+pred_rf = np.exp(rf.predict(X_test))
+results.append(evaluate(&quot;Random forest (all features)&quot;, y_test, pred_rf))
+pd.DataFrame(results).round(3)
+</code></pre>
+<h3>Feature importance</h3>
+<pre><code class="language-python hljs-pending">imp = pd.Series(rf.named_steps[&quot;model&quot;].feature_importances_,
+                index=rf.named_steps[&quot;prep&quot;].get_feature_names_out()).sort_values(ascending=False)
+fig, ax = plt.subplots(figsize=(8, 5))
+imp.head(12).sort_values().plot(kind=&quot;barh&quot;, ax=ax)
+ax.set_title(&quot;Dimensions and carat determine most of the price&quot;)
+plt.show()
+</code></pre>
+<h3>Using the model as a "product": pricing new diamonds</h3>
+<pre><code class="language-python hljs-pending">new_diamonds = pd.DataFrame({
+    &quot;carat&quot;: [0.5, 1.0, 1.0, 2.1], &quot;cut&quot;: [&quot;Ideal&quot;, &quot;Premium&quot;, &quot;Fair&quot;, &quot;Very Good&quot;],
+    &quot;color&quot;: [&quot;E&quot;, &quot;G&quot;, &quot;J&quot;, &quot;H&quot;], &quot;clarity&quot;: [&quot;VS1&quot;, &quot;SI1&quot;, &quot;I1&quot;, &quot;VS2&quot;],
+    &quot;depth&quot;: [61.8, 62.0, 64.5, 61.5], &quot;table&quot;: [56, 58, 60, 57],
+    &quot;x&quot;: [5.1, 6.4, 6.2, 8.2], &quot;y&quot;: [5.1, 6.4, 6.1, 8.2], &quot;z&quot;: [3.15, 3.97, 3.97, 5.04],
+})
+new_diamonds[&quot;suggested_price&quot;] = np.exp(rf.predict(new_diamonds)).round(-1)
+new_diamonds
+</code></pre>
+<hr />
+<h2 id="s7">🧪 In-class exercises</h2>
+<h3>Exercise 1: Predicting fuel economy</h3>
+<p>Use the <code>mpg</code> data to predict <code>mpg</code>:</p>
+<ol>
+<li>Features: <code>cylinders</code>, <code>displacement</code>, <code>horsepower</code>, <code>weight</code>, <code>acceleration</code>, <code>model_year</code> (numeric) and <code>origin</code> (categorical);</li>
+<li><code>train_test_split(test_size=0.25, random_state=0)</code>;</li>
+<li>Build a <code>Pipeline</code>: <code>StandardScaler</code> for numeric columns, <code>OneHotEncoder</code> for categorical columns, and a <code>LinearRegression</code> model;</li>
+<li>Compute the test MAE <code>mae_lin</code> and R² <code>r2_lin</code>, and compare with the "guess the mean" baseline <code>mae_base</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(f&quot;Linear regression MAE={mae_lin:.2f}, R²={r2_lin:.3f}; baseline MAE={mae_base:.2f}&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert mae_lin &lt; 3 and r2_lin &gt; 0.75 and mae_base &gt; 5
+print(&quot;✅ Exercise 1 passed&quot;)
+</code></pre>
+<h3>Exercise 2: Try another model</h3>
+<p>Building on Exercise 1, switch the model to <code>RandomForestRegressor(n_estimators=200, random_state=0)</code> and use 5-fold cross-validation (on the training set, <code>scoring="neg_mean_absolute_error"</code>) to compare the MAE of linear regression and the random forest, as <code>cv_lin</code> and <code>cv_rf</code> (positive numbers). Which is better?</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(f&quot;Linear regression CV MAE={cv_lin:.2f}, random forest CV MAE={cv_rf:.2f}&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert cv_rf &lt; cv_lin
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: Draw a residual plot</h3>
+<p>Using the linear model from Exercise 1, draw a scatter plot of "predicted value vs residual (actual − predicted)" on the test set, with a dashed line at y=0. Is there a clear pattern in the residuals (a U shape, say)? What does it tell you?</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<hr />
+<h2 id="s8">📝 Homework</h2>
+<h3>Homework 1: A taxi fare estimator (60 points)</h3>
+<p>Build an "estimate the fare before the ride" feature for a ride-hailing app: predict <code>fare</code> from the <code>taxis</code> data.</p>
+<ol>
+<li>Use as features only information <strong>known before pickup</strong>: pickup time (hour, weekday), pickup borough, drop-off borough, <code>distance</code> (assume navigation can compute it) and <code>color</code>. Why <strong>can't</strong> you use <code>tip</code>, <code>total</code> or the <code>dropoff</code> time? (This is called "data leakage".)</li>
+<li>Clean first: remove trips with distance 0 or fare ≤ 0;</li>
+<li>Build at least 3 models (baseline, linear regression, random forest), compare them with cross-validation, and pick the best;</li>
+<li>Report the MAE on the test set and draw a "predicted vs actual" plot;</li>
+<li>Write a function <code>estimate_fare(distance, hour, weekday, pickup_borough, dropoff_borough, color)</code> that returns an estimated fare, and test it on 3 examples.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: Questions to think about (40 points)</h3>
+<ol>
+<li>In your own words: why split into training and test sets? Why is cross-validation more reliable than a single split?</li>
+<li>In the diamond model, why does taking the log of price work better? What other data might also suit a log transform?</li>
+<li>Give a real-world example of "data leakage" (a model using information that wouldn't actually be available at prediction time).</li>
+<li>The random forest has a lower MAE, but linear regression is easier to explain. If you had to explain to a jeweller "why this diamond is worth this much", which would you choose, and why?</li>
+</ol>
+<p><em>Write your answers here:</em></p>
+<p>1.
+2.
+3.
+4.</p>
+<hr />
+<h2 id="s9">Lesson summary</h2>
+<ul>
+<li>Machine learning = learning rules from data; regression predicts numbers, classification predicts categories.</li>
+<li>Workflow: <code>X, y</code> → <code>train_test_split</code> → <code>fit</code> → <code>predict</code> → metrics; <strong>always compare with a baseline</strong>.</li>
+<li>Regression metrics: MAE (easiest to understand), RMSE (penalizes big errors), R².</li>
+<li><code>Pipeline</code> + <code>ColumnTransformer</code>: standardize numbers, one-hot encode categories, prevent data leakage.</li>
+<li>Plot and understand the data first (e.g. a log transform), then choose a model; cross-validation reveals overfitting.</li>
+<li>Interpretation: coefficients for linear models, feature importances for tree models.</li>
+</ul>
+<p><strong>Next lesson</strong>: Intro to Machine Learning II — classification: who survived the Titanic? And how to evaluate classification models properly.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) Predicting house prices is: A. classification &nbsp; B. regression &nbsp; C. clustering &nbsp; D. dimensionality reduction</li>
+<li>(S) Which metric has the same unit as the target and is easiest to explain to business people? A. R² &nbsp; B. MAE &nbsp; C. MSE &nbsp; D. AUC</li>
+<li>(T/F) A model with very small error on the training set and large error on the test set is overfitting.</li>
+<li>(S) The most common way to handle a categorical feature <code>color</code> is: A. drop it &nbsp; B. one-hot encoding &nbsp; C. use it directly as a number &nbsp; D. standardization</li>
+<li>(C) Write down the 5 basic steps of modeling with scikit-learn.</li>
+<li>(C) When predicting taxi fares, why can't you use <code>tip</code> and <code>total</code> as features?</li>
+</ol>
+<details><summary>Show answers</summary><p>1-B; 2-B; 3-T; 4-B; 5-Prepare X, y → train_test_split → build the model (Pipeline) → fit → predict and evaluate (compare with a baseline); 6-These values aren't known before the ride starts; using them is data leakage: the model can't get them in real use, and the test score is inflated.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L17_seaborn_categorical_advanced.html">&larr; Lesson 17</a><a href="L19_ml_classification.html">Lesson 19 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

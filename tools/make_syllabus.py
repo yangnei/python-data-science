@@ -1,20 +1,37 @@
-import re, glob, pathlib
+import re, glob, pathlib, os
+EN = os.environ.get("COURSE_LANG") == "en"
 DS = [("taxis", "纽约出租车行程（NYC TLC 抽样）"), ("titanic", "泰坦尼克号乘客"), ("penguins", "帕尔默企鹅"),
       ("tips", "餐厅小费"), ("mpg", "汽车油耗（UCI Auto MPG）"), ("diamonds", "钻石价格"), ("flights.csv", "国际航线月度客流"),
       ('load_dataset("flights")', "国际航线月度客流"), ("healthexp", "OECD 医疗支出与寿命"), ("owid-co2", "OWID 各国碳排放"),
       ("covid-19-data", "OWID 全球新冠数据（98 MB）"), ("seattle-weather", "西雅图每日天气"), ("flights-2k", "2001 年美国航班延误"),
       ("movies.json", "电影票房与评分"), ("apache_logs", "真实网站 Apache 访问日志"), ("stocks.csv", "科技股月度股价"),
       ("fmri", "fMRI 脑成像实验"), ("Telco-Customer-Churn", "IBM 电信客户流失"), ("auto-mpg.data", "UCI 原始汽车数据")]
+DS_EN = {"纽约出租车行程（NYC TLC 抽样）": "NYC taxi trips (TLC sample)", "泰坦尼克号乘客": "Titanic passengers", "帕尔默企鹅": "Palmer penguins",
+ "餐厅小费": "Restaurant tips", "汽车油耗（UCI Auto MPG）": "Car fuel economy (UCI Auto MPG)", "钻石价格": "Diamond prices",
+ "国际航线月度客流": "Monthly airline passengers", "OECD 医疗支出与寿命": "OECD health spending & life expectancy",
+ "OWID 各国碳排放": "OWID CO2 emissions by country", "OWID 全球新冠数据（98 MB）": "OWID global COVID-19 data (98 MB)",
+ "西雅图每日天气": "Seattle daily weather", "2001 年美国航班延误": "2001 US flight delays", "电影票房与评分": "Movie box office & ratings",
+ "真实网站 Apache 访问日志": "Real Apache web server logs", "科技股月度股价": "Monthly tech stock prices", "fMRI 脑成像实验": "fMRI brain imaging experiment",
+ "IBM 电信客户流失": "IBM telecom customer churn", "UCI 原始汽车数据": "UCI raw auto data"}
+if EN:
+    DS = [(k, DS_EN[v]) for k, v in DS]
+SRC, SEP = ("src_en", ", ") if EN else ("src", "、")
+if EN:
+    R_TITLE, R_PACE_SPLIT, R_PACE = r"^# (Lesson \d+: .+)$", "**Class pacing", r"\*\*Class pacing[^*]*\*\*: ?(.+)"
+    R_SUBS, R_EXS, R_HWS = r"^### (Real example: .+|Example \d.+)$", r"^### (Exercise \d+[:( ].+)$", r"^### (Homework \d+: .+)$"
+else:
+    R_TITLE, R_PACE_SPLIT, R_PACE = r"^# (第 \d+ 课：.+)$", "**课堂节奏", r"\*\*课堂节奏[^*]*\*\*：(.+)"
+    R_SUBS, R_EXS, R_HWS = r"^### (真实例子[：:].+|例子 \d.+)$", r"^### (练习 \d+[：（].+)$", r"^### (作业 \d+：.+)$"
 lessons = []
-for f in sorted(glob.glob("src/L*.py")):
+for f in sorted(glob.glob(SRC + "/L*.py")):
     t = pathlib.Path(f).read_text()
-    title = re.search(r"^# (第 \d+ 课：.+)$", t, re.M).group(1)
-    goals = re.findall(r"^\d\. (.+)$", t.split("**课堂节奏")[0], re.M)
-    pace = re.search(r"\*\*课堂节奏[^*]*\*\*：(.+)", t)
+    title = re.search(R_TITLE, t, re.M).group(1)
+    goals = re.findall(r"^\d\. (.+)$", t.split(R_PACE_SPLIT)[0], re.M)
+    pace = re.search(R_PACE, t)
     secs = [s for s in re.findall(r"^## (\d+\. .+)$", t, re.M)]
-    subs = re.findall(r"^### (真实例子[：:].+|例子 \d.+)$", t, re.M)
-    exs = re.findall(r"^### (练习 \d+[：（].+)$", t, re.M)
-    hws = re.findall(r"^### (作业 \d+：.+)$", t, re.M)
+    subs = re.findall(R_SUBS, t, re.M)
+    exs = re.findall(R_EXS, t, re.M)
+    hws = re.findall(R_HWS, t, re.M)
     ds = []
     for key, name in DS:
         if key in t and name not in ds:
@@ -22,6 +39,9 @@ for f in sorted(glob.glob("src/L*.py")):
     lessons.append(dict(stem=pathlib.Path(f).stem, title=title, goals=goals, pace=pace.group(1) if pace else "",
                         secs=secs, subs=subs, exs=exs, hws=hws, ds=ds))
 
+if EN:
+    exec(open(pathlib.Path(__file__).with_name("make_syllabus_en.py")).read())
+    raise SystemExit
 out = ["# Python 数据科学与 AI 应用 · 课程大纲（20 次课 × 2 小时）", "",
 "本课程参照滑铁卢大学 WatSPEED《Python 2: Data Science and AI Applications》的模块结构（NumPy、Python 常用模块、pandas、数据清洗、Matplotlib、Seaborn）独立编写，并补充了 scikit-learn 机器学习入门和期末项目。所有讲义、例子、练习和作业均为原创，例子尽量使用真实的公开数据。", "",
 "## 课程信息", "",

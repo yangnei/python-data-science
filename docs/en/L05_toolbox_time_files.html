@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 5 · Toolbox I — Timing, Dates and Time Zones, CSV and JSON</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L05_toolbox_time_files">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L05_toolbox_time_files.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" class="active" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L05_toolbox_time_files.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L05_toolbox_time_files.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 5: Toolbox I — Timing, Dates and Time Zones, CSV and JSON</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Measure how long code takes with <code>time.perf_counter</code> and <code>timeit</code> / <code>%timeit</code>, and compare approaches with data;</li>
+<li>Parse, format and compute dates with <code>datetime</code>, handle time zones and daylight saving time correctly with <code>zoneinfo</code>, and work with Unix timestamps;</li>
+<li>Read and write tables with the <code>csv</code> module and nested data with the <code>json</code> module, handling missing values (<code>null</code>) in real data;</li>
+<li>Read public data straight from a URL, and write analysis results out as a JSON report.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: timing 15 min → dates and time zones 35 min (with two cases: flights and an international meeting) → CSV/JSON 35 min (with two cases: weather and movies) → in-class exercises 30 min → wrap-up 5 min</p>
+<h2 id="s1">1. Timing: <code>time</code> and <code>timeit</code></h2>
+<ul>
+<li><code>time.time()</code>: the current timestamp (seconds); good for recording "when"</li>
+<li><code>time.perf_counter()</code>: a high-resolution timer; good for measuring "how long"</li>
+<li><code>timeit</code>: runs the code many times automatically, for more stable results. In a notebook you can use the magic command <code>%timeit</code></li>
+</ul>
+<pre><code class="language-python hljs-pending">import time, timeit
+
+start = time.perf_counter()
+total = sum(i * i for i in range(1_000_000))
+print(f&quot;Took {time.perf_counter() - start:.4f} seconds&quot;)
+
+# Use timeit to compare two ways of building a string (200 runs each)
+words = [&quot;data&quot;] * 1000
+t_plus = timeit.timeit(lambda: &quot;&quot;.join(w for w in words), number=200)
+def concat():
+    s = &quot;&quot;
+    for w in words:
+        s += w
+    return s
+t_loop = timeit.timeit(concat, number=200)
+print(f&quot;join: {t_plus:.4f}s   +=: {t_loop:.4f}s&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending"># Magic-command style (only works in Jupyter / Colab)
+%timeit sum(range(10_000))
+</code></pre>
+<h2 id="s2">2. Dates and times: <code>datetime</code> and <code>zoneinfo</code></h2>
+<p>The core types:</p>
+<ul>
+<li><code>date</code> (a date), <code>time</code> (a time of day), <code>datetime</code> (date + time), <code>timedelta</code> (a duration)</li>
+<li>String → time: <code>datetime.strptime(text, format)</code>; time → string: <code>dt.strftime(format)</code></li>
+<li>ISO format is the least hassle: <code>datetime.fromisoformat("2025-03-14T09:30:00")</code></li>
+</ul>
+<p>Common format codes: <code>%Y</code> year, <code>%m</code> month, <code>%d</code> day, <code>%H</code> hour, <code>%M</code> minute, <code>%S</code> second, <code>%A</code> weekday name, <code>%b</code> abbreviated month name.</p>
+<pre><code class="language-python hljs-pending">from datetime import datetime, date, timedelta
+
+dt = datetime.strptime(&quot;2025/03/14 09:30&quot;, &quot;%Y/%m/%d %H:%M&quot;)
+print(dt, &quot;|&quot;, dt.strftime(&quot;%B %d, %Y (%A)&quot;))
+
+deadline = dt + timedelta(days=10, hours=3)
+print(&quot;Deadline:&quot;, deadline)
+print(&quot;Difference:&quot;, deadline - dt, &quot;=&quot;, (deadline - dt).total_seconds() / 3600, &quot;hours&quot;)
+
+birthday = date(2000, 8, 15)
+today = date(2025, 3, 14)
+print(&quot;Days alive:&quot;, (today - birthday).days)
+print(&quot;Weekday (Monday=0):&quot;, today.weekday())
+</code></pre>
+<h3>Time zones: a time without a time zone is ambiguous</h3>
+<ul>
+<li>A <strong>naive</strong> datetime has no time zone; Python doesn't know where that time is</li>
+<li>An <strong>aware</strong> datetime carries <code>tzinfo</code>, so it can be converted and compared safely</li>
+<li>Use the standard library's <code>zoneinfo.ZoneInfo("Region/City")</code> to get a time zone; daylight saving time is handled automatically</li>
+</ul>
+<p><strong>Best practice</strong>: store and compute everything in UTC, and convert to local time only when showing it to people.</p>
+<pre><code class="language-python hljs-pending">from zoneinfo import ZoneInfo
+
+toronto = ZoneInfo(&quot;America/Toronto&quot;)
+shanghai = ZoneInfo(&quot;Asia/Shanghai&quot;)
+
+meeting = datetime(2025, 3, 14, 9, 30, tzinfo=toronto)
+print(&quot;Toronto: &quot;, meeting)
+print(&quot;Shanghai:&quot;, meeting.astimezone(shanghai))
+print(&quot;UTC:   &quot;, meeting.astimezone(ZoneInfo(&quot;UTC&quot;)))
+
+# Daylight saving time: on 2025-03-09 Toronto moves from UTC-5 to UTC-4
+before = datetime(2025, 3, 8, 12, 0, tzinfo=toronto)
+after = datetime(2025, 3, 10, 12, 0, tzinfo=toronto)
+print(before.utcoffset(), after.utcoffset())
+</code></pre>
+<h3>Real example: 2001 US flight delays (JSON + date parsing)</h3>
+<p><code>flights-2k.json</code> from the Vega public datasets: 2,000 US domestic flights from 2001, with dates as strings like <code>"2001/01/01 06:55"</code>. We read it with <code>json</code>, parse the times with <code>strptime</code>, and ask: <strong>at what time of day are departures most likely to be delayed? Which weekday?</strong></p>
+<pre><code class="language-python hljs-pending">import json, urllib.request
+from collections import defaultdict
+
+with urllib.request.urlopen(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/flights-2k.json&quot;) as resp:
+    flights = json.load(resp)
+print(len(flights), flights[0])
+
+by_hour = defaultdict(list)
+by_weekday = defaultdict(list)
+for fl in flights:
+    t = datetime.strptime(fl[&quot;date&quot;], &quot;%Y/%m/%d %H:%M&quot;)
+    by_hour[t.hour].append(fl[&quot;delay&quot;])
+    by_weekday[t.strftime(&quot;%a&quot;)].append(fl[&quot;delay&quot;])
+
+print(&quot;\nDep. hour  Flights  Avg delay (min)&quot;)
+for h in sorted(by_hour):
+    d = by_hour[h]
+    print(f&quot;{h:&gt;6}    {len(d):&gt;4}    {sum(d) / len(d):6.1f}&quot;)
+
+print({k: round(sum(v) / len(v), 1) for k, v in by_weekday.items()})
+</code></pre>
+<p><strong>Finding</strong>: early-morning flights arrive early or on time on average, and delays grow as the day goes on, because earlier delays "propagate" through the schedule. That's why business travellers are often told to book the first flight of the day.</p>
+<h3>Real example: a meeting for an international team</h3>
+<p>You are in Toronto, and your colleagues are in Vancouver, London and Shanghai. Everyone works 9:00–18:00 local time. <strong>At what Toronto time can you meet so that all four places are within working hours?</strong></p>
+<pre><code class="language-python hljs-pending">offices = {&quot;Toronto&quot;: &quot;America/Toronto&quot;, &quot;Vancouver&quot;: &quot;America/Vancouver&quot;,
+           &quot;London&quot;: &quot;Europe/London&quot;, &quot;Shanghai&quot;: &quot;Asia/Shanghai&quot;}
+day = datetime(2025, 11, 12, tzinfo=ZoneInfo(&quot;America/Toronto&quot;))
+
+print(&quot;Toronto | &quot; + &quot; | &quot;.join(f&quot;{c:&gt;9}&quot; for c in offices))
+for h in range(0, 24):
+    t = day.replace(hour=h)
+    local_hours = [t.astimezone(ZoneInfo(z)).hour for z in offices.values()]
+    ok = all(9 &lt;= lh &lt; 18 for lh in local_hours)
+    if any(9 &lt;= lh &lt; 18 for lh in local_hours):
+        print(f&quot;{h:&gt;5}:00 | &quot; + &quot; | &quot;.join(f&quot;{lh:&gt;7}:00&quot; for lh in local_hours) + (&quot;  ✅&quot; if ok else &quot;&quot;))
+</code></pre>
+<p><strong>Conclusion</strong>: the four cities have no working hours in common (Shanghai and Vancouver are 16 hours apart). In practice someone has to take turns "sacrificing" an evening or early morning, and working it out in code is far more reliable than converting in your head.</p>
+<h3>Handling Unix timestamps</h3>
+<p>Many systems and APIs represent time as "the number of seconds since 1970-01-01 UTC".</p>
+<pre><code class="language-python hljs-pending">ts = 1736937000
+print(datetime.fromtimestamp(ts, tz=ZoneInfo(&quot;UTC&quot;)))
+print(datetime.fromtimestamp(ts, tz=ZoneInfo(&quot;America/Toronto&quot;)))
+print(int(datetime(2025, 1, 1, tzinfo=ZoneInfo(&quot;UTC&quot;)).timestamp()))
+</code></pre>
+<h2 id="s3">3. Reading and writing files: <code>csv</code> and <code>json</code></h2>
+<p><strong>CSV</strong> (comma-separated values): the most common format for tabular data.</p>
+<ul>
+<li><code>csv.writer</code> / <code>csv.reader</code>: read and write rows as lists</li>
+<li><code>csv.DictWriter</code> / <code>csv.DictReader</code>: read and write rows as dicts with a header row; recommended</li>
+<li>Note: everything read in is a <strong>string</strong>; you must convert types yourself</li>
+</ul>
+<p><strong>JSON</strong>: the most common format for web APIs and configuration files; its structure maps one-to-one onto Python dicts and lists.</p>
+<ul>
+<li><code>json.dumps(obj)</code> → string; <code>json.loads(string)</code> → object</li>
+<li><code>json.dump(obj, file)</code> / <code>json.load(file)</code>: read and write files directly</li>
+<li>For non-ASCII text (accents, Chinese, ...) pass <code>ensure_ascii=False</code>; for pretty output pass <code>indent=2</code></li>
+</ul>
+<pre><code class="language-python hljs-pending">import csv
+
+rows = [
+    {&quot;name&quot;: &quot;Alice&quot;, &quot;city&quot;: &quot;Toronto&quot;, &quot;score&quot;: 88},
+    {&quot;name&quot;: &quot;Bob&quot;, &quot;city&quot;: &quot;Waterloo&quot;, &quot;score&quot;: 75},
+    {&quot;name&quot;: &quot;Zoë&quot;, &quot;city&quot;: &quot;Montréal&quot;, &quot;score&quot;: 92},
+]
+
+with open(&quot;students.csv&quot;, &quot;w&quot;, newline=&quot;&quot;, encoding=&quot;utf-8&quot;) as f:
+    writer = csv.DictWriter(f, fieldnames=[&quot;name&quot;, &quot;city&quot;, &quot;score&quot;])
+    writer.writeheader()
+    writer.writerows(rows)
+
+with open(&quot;students.csv&quot;, encoding=&quot;utf-8&quot;) as f:
+    loaded = list(csv.DictReader(f))
+print(loaded[0], type(loaded[0][&quot;score&quot;]))     # note that score has become a string
+avg = sum(int(r[&quot;score&quot;]) for r in loaded) / len(loaded)
+print(&quot;Average score:&quot;, round(avg, 2))
+</code></pre>
+<pre><code class="language-python hljs-pending">config = {&quot;course&quot;: &quot;Python 2&quot;, &quot;sessions&quot;: 20, &quot;topics&quot;: [&quot;NumPy&quot;, &quot;pandas&quot;, &quot;Seaborn&quot;],
+          &quot;teacher&quot;: {&quot;name&quot;: &quot;Prof. Côté&quot;, &quot;email&quot;: None}}
+
+text = json.dumps(config, ensure_ascii=False, indent=2)
+print(text)
+
+with open(&quot;config.json&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+    json.dump(config, f, ensure_ascii=False, indent=2)
+with open(&quot;config.json&quot;, encoding=&quot;utf-8&quot;) as f:
+    back = json.load(f)
+print(back[&quot;topics&quot;][1], back[&quot;teacher&quot;][&quot;email&quot;])    # null -&gt; None
+</code></pre>
+<p>⚠️ JSON doesn't understand <code>datetime</code>, <code>set</code> or NumPy types. Convert them first, e.g. <code>dt.isoformat()</code>, <code>list(s)</code>, <code>int(np_value)</code>, or pass <code>default=str</code>.</p>
+<pre><code class="language-python hljs-pending">record = {&quot;when&quot;: datetime(2025, 3, 14, 9, 30), &quot;tags&quot;: {&quot;a&quot;, &quot;b&quot;}}
+print(json.dumps(record, default=str))
+</code></pre>
+<h3>Real example: Seattle weather (reading a CSV from the web with the <code>csv</code> module)</h3>
+<p><code>seattle-weather.csv</code>: Seattle's daily precipitation, high/low temperature, wind speed and weather type for 2012–2015. Using <strong>only the standard library</strong>, we answer: how many rainy days are there each year? Which month is wettest?</p>
+<pre><code class="language-python hljs-pending">import io
+
+with urllib.request.urlopen(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/seattle-weather.csv&quot;) as resp:
+    text = resp.read().decode(&quot;utf-8&quot;)
+with open(&quot;seattle-weather.csv&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+    f.write(text)
+
+rain_days = defaultdict(int)
+month_precip = defaultdict(float)
+with open(&quot;seattle-weather.csv&quot;, encoding=&quot;utf-8&quot;) as f:
+    reader = csv.DictReader(f)
+    print(&quot;Columns:&quot;, reader.fieldnames)
+    for row in reader:
+        d = date.fromisoformat(row[&quot;date&quot;])
+        if row[&quot;weather&quot;] == &quot;rain&quot;:
+            rain_days[d.year] += 1
+        month_precip[d.month] += float(row[&quot;precipitation&quot;])
+
+print(&quot;Rain days per year:&quot;, dict(rain_days))
+wettest = max(month_precip, key=month_precip.get)
+print(&quot;Wettest month over 4 years: month&quot;, wettest, round(month_precip[wettest], 1), &quot;mm&quot;)
+</code></pre>
+<h3>Real example: movie data (nested JSON, <code>null</code> values)</h3>
+<p><code>movies.json</code> has over 3,000 movies; each movie is a dict, and many fields are <code>null</code> (which becomes <code>None</code> in Python). Real JSON data is often incomplete like this, and you have to handle it when reading.</p>
+<p><strong>Questions</strong>: which directors have the highest average IMDB rating (at least 5 films)? Which movies had the highest return on investment?</p>
+<pre><code class="language-python hljs-pending">with urllib.request.urlopen(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/movies.json&quot;) as resp:
+    movies = json.load(resp)
+print(len(movies))
+print(json.dumps(movies[100], indent=2, ensure_ascii=False))
+</code></pre>
+<pre><code class="language-python hljs-pending">director_scores = defaultdict(list)
+for m in movies:
+    if m[&quot;Director&quot;] and m[&quot;IMDB Rating&quot;] is not None:
+        director_scores[m[&quot;Director&quot;]].append(m[&quot;IMDB Rating&quot;])
+
+top = sorted(((sum(v) / len(v), d, len(v)) for d, v in director_scores.items() if len(v) &gt;= 5), reverse=True)[:5]
+for avg, d, n in top:
+    print(f&quot;{d:&lt;22} {avg:.2f}  ({n} films)&quot;)
+
+roi = [(m[&quot;Worldwide Gross&quot;] / m[&quot;Production Budget&quot;], m[&quot;Title&quot;])
+       for m in movies if m[&quot;Worldwide Gross&quot;] and m[&quot;Production Budget&quot;] and m[&quot;Production Budget&quot;] &gt;= 1_000_000]
+for r, t in sorted(roi, reverse=True)[:5]:
+    print(f&quot;{t:&lt;35} return {r:.0f}x&quot;)
+</code></pre>
+<h3>Writing results as a JSON report</h3>
+<p>Analysis results are often handed to other programs (web pages, dashboards), and JSON is the most universal exchange format.</p>
+<pre><code class="language-python hljs-pending">report = {
+    &quot;generated_at&quot;: datetime.now(ZoneInfo(&quot;UTC&quot;)).isoformat(timespec=&quot;seconds&quot;),
+    &quot;top_directors&quot;: [{&quot;director&quot;: d, &quot;avg_imdb&quot;: round(a, 2), &quot;n_movies&quot;: n} for a, d, n in top],
+}
+with open(&quot;movie_report.json&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+    json.dump(report, f, ensure_ascii=False, indent=2)
+print(open(&quot;movie_report.json&quot;, encoding=&quot;utf-8&quot;).read())
+</code></pre>
+<hr />
+<h2 id="s4">🧪 In-class exercises</h2>
+<h3>Exercise 1: Timing comparison</h3>
+<p>Use <code>timeit.timeit(..., number=100)</code> to compare two ways of testing membership: looking up <code>9999</code> in a <strong>list</strong> of 10,000 integers, and in a <strong>set</strong> with the same contents. Store the two times as <code>t_list</code> and <code>t_set</code>, and print which is faster and by how many times.</p>
+<pre><code class="language-python hljs-pending">nums_list = list(range(10_000))
+nums_set = set(nums_list)
+# TODO: write your code here
+...
+print(f&quot;list: {t_list:.6f}s  set: {t_set:.6f}s  set is about {t_list / t_set:.0f}x faster&quot;)
+</code></pre>
+<h3>Exercise 2: Flight times</h3>
+<p>A flight departs at 2025-07-01 22:40 <strong>Toronto local time</strong>, flies for 13 hours 35 minutes, and lands in Shanghai.</p>
+<ol>
+<li>Compute the <strong>Shanghai local time</strong> of landing, <code>arrive_sh</code>.</li>
+<li>Use <code>strftime</code> to format it as a string <code>label</code> like <code>"Jan 15 Wednesday 08:05"</code> (month abbreviation, day, weekday name, time).</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(arrive_sh, label)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert arrive_sh.utcoffset() == timedelta(hours=8)
+assert (arrive_sh.month, arrive_sh.day, arrive_sh.hour, arrive_sh.minute) == (7, 3, 0, 15)
+assert label == &quot;Jul 03 Thursday 00:15&quot;
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: Longest rainy streak in the weather data</h3>
+<p>Using the <code>seattle-weather.csv</code> downloaded above (read it with <code>csv.DictReader</code>), find the <strong>longest run of consecutive days with precipitation</strong> (<code>precipitation &gt; 0</code>): when it started, when it ended and how many days it lasted. Store them as <code>streak_start</code>, <code>streak_end</code> (of type <code>date</code>) and <code>streak_len</code>.</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(streak_start, &quot;→&quot;, streak_end, streak_len, &quot;days&quot;)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert (streak_end - streak_start).days + 1 == streak_len
+assert streak_len == 19
+print(&quot;✅ Exercise 3 passed&quot;)
+</code></pre>
+<h3>Exercise 4: CSV → JSON</h3>
+<p><code>orders</code> below is an order list exported from an online shop's back office. Write it to <code>orders.csv</code> (with a header), read it back, compute each order's amount <code>amount = qty * price</code>, and finally write "the orders with amounts + the grand total" to <code>orders.json</code> with this structure:</p>
+<pre><code class="language-json">{&quot;orders&quot;: [{&quot;id&quot;: &quot;A1023&quot;, &quot;qty&quot;: 3, &quot;price&quot;: 19.99, &quot;amount&quot;: 59.97}, ...], &quot;total&quot;: 233.97}
+</code></pre>
+<p>Round amounts to two decimal places.</p>
+<pre><code class="language-python hljs-pending">orders = [{&quot;id&quot;: &quot;A1023&quot;, &quot;qty&quot;: 3, &quot;price&quot;: 19.99},
+          {&quot;id&quot;: &quot;B2001&quot;, &quot;qty&quot;: 12, &quot;price&quot;: 4.5},
+          {&quot;id&quot;: &quot;C0007&quot;, &quot;qty&quot;: 1, &quot;price&quot;: 120.0}]
+# TODO: write your code here
+...
+print(open(&quot;orders.json&quot;, encoding=&quot;utf-8&quot;).read())
+</code></pre>
+<pre><code class="language-python hljs-pending">with open(&quot;orders.json&quot;, encoding=&quot;utf-8&quot;) as f:
+    chk = json.load(f)
+assert chk[&quot;total&quot;] == 233.97 and chk[&quot;orders&quot;][1][&quot;amount&quot;] == 54.0
+print(&quot;✅ Exercise 4 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s5">📝 Homework</h2>
+<h3>Homework 1: Flight delay report (50 points)</h3>
+<p>Keep using <code>flights-2k.json</code>:</p>
+<ol>
+<li>Write a function <code>load_flights(url)</code> that returns a list of dicts, with the <code>date</code> field already converted to <code>datetime</code>;</li>
+<li>For each <strong>origin airport</strong> (<code>origin</code>), compute the number of flights, the average delay and the share of flights delayed more than 30 minutes; keep only airports with ≥ 30 flights, sorted by average delay from highest to lowest;</li>
+<li>These times are airport local times. Assuming <code>LAX</code>, <code>SFO</code> and <code>SJC</code> are in <code>America/Los_Angeles</code> and all other airports are in <code>America/Chicago</code>, convert every departure time to <strong>UTC</strong> and find the flights with the earliest and latest UTC times;</li>
+<li>Write the step-2 results plus the generation time to <code>airport_report.json</code>, and also write an <code>airport_report.csv</code>.</li>
+<li>Use <code>%timeit</code> to compare two ways of computing the statistics: (a) loop over all flights once per airport; (b) loop once, accumulating in a dict.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: A personal schedule converter (30 points)</h3>
+<p>Write a function <code>convert_schedule(events, to_zone)</code>. <code>events</code> is a list whose elements look like <code>{"title": "Weekly meeting", "start": "2025-03-09 09:00", "zone": "America/Toronto"}</code>. The function returns a new list in which each event gains <code>local_start</code> (the time converted to <code>to_zone</code>, as a string formatted <code>"2025-03-09 22:00 (Sun)"</code>).</p>
+<p>Test it with the <code>events</code> below, converting to <code>Asia/Shanghai</code>. Note that 2025-03-09 is the day North American daylight saving time begins; look at how the results differ before and after that day, and explain why in one sentence.</p>
+<pre><code class="language-python hljs-pending">events = [
+    {&quot;title&quot;: &quot;Weekly meeting&quot;, &quot;start&quot;: &quot;2025-03-07 09:00&quot;, &quot;zone&quot;: &quot;America/Toronto&quot;},
+    {&quot;title&quot;: &quot;Weekly meeting&quot;, &quot;start&quot;: &quot;2025-03-10 09:00&quot;, &quot;zone&quot;: &quot;America/Toronto&quot;},
+    {&quot;title&quot;: &quot;London client call&quot;, &quot;start&quot;: &quot;2025-03-31 15:30&quot;, &quot;zone&quot;: &quot;Europe/London&quot;},
+]
+# TODO: write your code here
+...
+</code></pre>
+<h3>Homework 3: Questions to think about (20 points)</h3>
+<ol>
+<li>Why are numbers read by the <code>csv</code> module all strings? What are the pros and cons of that design?</li>
+<li>Find the data-export feature of a website or app you use often (bank statements, workout records, ...). Does it export CSV or JSON? Copy a few lines (hiding anything private) and describe the structure.</li>
+</ol>
+<p><em>Write your answers here:</em></p>
+<p>1.
+2.</p>
+<hr />
+<h2 id="s6">Lesson summary</h2>
+<ul>
+<li>Timing: <code>perf_counter</code> for a single measurement, <code>timeit</code> / <code>%timeit</code> for repeated runs and stable numbers; measure before you optimize.</li>
+<li>Time: convert with <code>strptime</code> / <code>strftime</code>; use <code>ZoneInfo</code> for time zones; <strong>store UTC, display local</strong>; timestamps via <code>fromtimestamp(ts, tz=...)</code>.</li>
+<li>CSV: <code>DictReader</code> / <code>DictWriter</code>; everything is read as a string, so convert types; pass <code>newline=""</code> when writing.</li>
+<li>JSON: <code>load</code> / <code>dump</code>, <code>null</code> ↔ <code>None</code>; non-ASCII text needs <code>ensure_ascii=False</code>; types like <code>datetime</code> must be converted to strings first.</li>
+<li>Public data on the web can be read directly with <code>urllib.request.urlopen</code>.</li>
+</ul>
+<p><strong>Next lesson</strong>: Toolbox II — regular expressions, logging and automated testing. We'll analyze a real web server log.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) The best way to measure how long a piece of code takes is: A. <code>time.time()</code> &nbsp; B. <code>time.perf_counter()</code> &nbsp; C. <code>datetime.now()</code> &nbsp; D. <code>time.sleep()</code></li>
+<li>(S) In <code>datetime.strptime("2025/03/14", "%Y/%m/%d")</code>, what does <code>strptime</code> do? A. time → string &nbsp; B. string → time &nbsp; C. change time zone &nbsp; D. compute a time difference</li>
+<li>(T/F) Best practice is to store times in local time and convert to UTC for display.</li>
+<li>(S) What type are the numbers read in with <code>csv.DictReader</code>? A. int &nbsp; B. float &nbsp; C. str &nbsp; D. detected automatically</li>
+<li>(C) What does JSON <code>null</code> become in Python? How do you stop <code>json.dump</code> from turning non-ASCII text such as <code>Zoë</code> into <code>\uXXXX</code>?</li>
+<li>(C) Write code that converts 2025-07-01 09:00 Toronto time to Shanghai time.</li>
+</ol>
+<details><summary>Show answers</summary><p>1-B; 2-B; 3-F (store UTC, display local); 4-C; 5-<code>None</code>; add <code>ensure_ascii=False</code>; 6-<code>datetime(2025, 7, 1, 9, 0, tzinfo=ZoneInfo("America/Toronto")).astimezone(ZoneInfo("Asia/Shanghai"))</code> (result: 21:00).</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L04_numpy_indexing_random_linalg.html">&larr; Lesson 4</a><a href="L06_toolbox_regex_logging_testing.html">Lesson 6 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

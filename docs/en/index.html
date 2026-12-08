@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Python Data Science — Home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../index.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html" class="active">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<section class="hero">
+  <h1 class="hero-title">Python <span class="py">Data Science</span></h1>
+  <p class="hero-lead">20 sessions × 2 hours, from NumPy, pandas and data cleaning to Matplotlib / Seaborn visualization and a first taste of scikit-learn. Every session is a Colab notebook: concepts, examples on real data, auto-checked in-class exercises, and homework.</p>
+  <figure class="repl">
+<figcaption class="repl-bar">Colab — real NYC taxi data</figcaption>
+<pre class="repl-body"><span class="c"># Card payers: which hours tip the highest share of the fare?</span>
+<span class="p">&gt;&gt;&gt;</span> card = taxis[taxis.payment == <span class="o">"credit card"</span>]
+<span class="p">&gt;&gt;&gt;</span> (card.tip / card.fare).groupby(card.pickup.dt.hour).mean().nlargest(3).round(3)
+<span class="o">pickup
+2     0.263
+23    0.262
+1     0.259</span></pre>
+  </figure>
+  <p class="dl-line"><a class="dl-btn" href="python2-notebooks.zip" download>&#8595; Download all 20 notebooks (.zip)</a>
+  <span class="dl-note">or open any lesson in Colab from the contents below.</span></p>
+  <p class="dl-note" style="margin:10px 0 0">这是英文版 · <a href="../index.html">切换到中文版</a></p>
+</section>
+
+<h2 class="sec" id="toc">Contents</h2>
+<div class="toc">
+<section class="toc-mod">
+  <h3><span class="toc-mi">00</span>Kickoff<span class="toc-blurb">Course introduction</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L01_course_intro">
+  <div class="toc-head"><span class="toc-n">Lesson 1</span><a class="toc-t" href="L01_course_intro.html">Course Kickoff</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L01_course_intro.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Getting Started with Colab and a Preview of the Data Science Workflow</div>
+  <div class="toc-data">Data: NYC taxi trips (TLC sample), Restaurant tips</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L01_course_intro.html#s1">0. What does this course cover?</a></li><li><a href="L01_course_intro.html#s2">1. Google Colab quick start</a></li><li><a href="L01_course_intro.html#s3">2. End-to-end case study: one month of New York taxis</a></li><li><a href="L01_course_intro.html#s4">🧪 In-class exercises</a></li><li><a href="L01_course_intro.html#s5">📝 Homework</a></li><li><a href="L01_course_intro.html#s6">Lesson summary</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">01</span>NumPy<span class="toc-blurb">Arrays, broadcasting, simulation</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L02_numpy_basics">
+  <div class="toc-head"><span class="toc-n">Lesson 2</span><a class="toc-t" href="L02_numpy_basics.html">NumPy Basics</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L02_numpy_basics.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Arrays, Arithmetic and Boolean Masks</div>
+  <div class="toc-data">Data: Seattle daily weather</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L02_numpy_basics.html#s1">0. Setup</a></li><li><a href="L02_numpy_basics.html#s2">1. Why NumPy?</a></li><li><a href="L02_numpy_basics.html#s3">2. Creating arrays</a></li><li><a href="L02_numpy_basics.html#s4">3. Array arithmetic</a></li><li><a href="L02_numpy_basics.html#s5">4. Indexing and slicing</a></li><li><a href="L02_numpy_basics.html#s6">5. Boolean operations and boolean masks</a></li><li><a href="L02_numpy_basics.html#s7">6. Real example: four years of Seattle weather</a></li><li><a href="L02_numpy_basics.html#s8">🧪 In-class exercises</a></li><li><a href="L02_numpy_basics.html#s9">📝 Homework</a></li><li><a href="L02_numpy_basics.html#s10">Lesson summary</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L03_numpy_broadcasting">
+  <div class="toc-head"><span class="toc-n">Lesson 3</span><a class="toc-t" href="L03_numpy_broadcasting.html">Advanced NumPy I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L03_numpy_broadcasting.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Broadcasting, Vectorization and Reshaping</div>
+  <div class="toc-data">Data: Car fuel economy (UCI Auto MPG)</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L03_numpy_broadcasting.html#s1">1. Broadcasting</a></li><li><a href="L03_numpy_broadcasting.html#s2">2. Vectorization</a></li><li><a href="L03_numpy_broadcasting.html#s3">3. Common array methods</a></li><li><a href="L03_numpy_broadcasting.html#s4">4. Reshaping and combining arrays</a></li><li><a href="L03_numpy_broadcasting.html#s5">5. Real example: distances between Canadian cities (broadcasting + vectorization)</a></li><li><a href="L03_numpy_broadcasting.html#s6">6. Real example: standardizing car data</a></li><li><a href="L03_numpy_broadcasting.html#s7">🧪 In-class exercises</a></li><li><a href="L03_numpy_broadcasting.html#s8">📝 Homework</a></li><li><a href="L03_numpy_broadcasting.html#s9">Lesson summary</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L04_numpy_indexing_random_linalg">
+  <div class="toc-head"><span class="toc-n">Lesson 4</span><a class="toc-t" href="L04_numpy_indexing_random_linalg.html">Advanced NumPy II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L04_numpy_indexing_random_linalg.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Fancy Indexing, Random Simulation and Intro to Linear Algebra</div>
+  <div class="toc-data">Data: Car fuel economy (UCI Auto MPG)</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L04_numpy_indexing_random_linalg.html#s1">1. Reading real data with NumPy</a></li><li><a href="L04_numpy_indexing_random_linalg.html#s2">2. Fancy indexing</a></li><li><a href="L04_numpy_indexing_random_linalg.html#s3">3. Random numbers and simulation</a></li><li><a href="L04_numpy_indexing_random_linalg.html#s4">4. Introduction to linear algebra</a></li><li><a href="L04_numpy_indexing_random_linalg.html#s5">🧪 In-class exercises</a></li><li><a href="L04_numpy_indexing_random_linalg.html#s6">📝 Homework</a></li><li><a href="L04_numpy_indexing_random_linalg.html#s7">Lesson summary</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">02</span>Toolbox<span class="toc-blurb">Time, files, regex, logging, tests</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L05_toolbox_time_files">
+  <div class="toc-head"><span class="toc-n">Lesson 5</span><a class="toc-t" href="L05_toolbox_time_files.html">Toolbox I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L05_toolbox_time_files.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Timing, Dates and Time Zones, CSV and JSON</div>
+  <div class="toc-data">Data: Seattle daily weather, 2001 US flight delays, Movie box office &amp; ratings</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L05_toolbox_time_files.html#s1">1. Timing: time and timeit</a></li><li><a href="L05_toolbox_time_files.html#s2">2. Dates and times: datetime and zoneinfo</a></li><li><a href="L05_toolbox_time_files.html#s3">3. Reading and writing files: csv and json</a></li><li><a href="L05_toolbox_time_files.html#s4">🧪 In-class exercises</a></li><li><a href="L05_toolbox_time_files.html#s5">📝 Homework</a></li><li><a href="L05_toolbox_time_files.html#s6">Lesson summary</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L06_toolbox_regex_logging_testing">
+  <div class="toc-head"><span class="toc-n">Lesson 6</span><a class="toc-t" href="L06_toolbox_regex_logging_testing.html">Toolbox II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L06_toolbox_regex_logging_testing.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Regular Expressions, Logging and Automated Testing</div>
+  <div class="toc-data">Data: Restaurant tips, Movie box office &amp; ratings, Real Apache web server logs</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L06_toolbox_regex_logging_testing.html#s1">4. Regular expressions: re</a></li><li><a href="L06_toolbox_regex_logging_testing.html#s2">5. Logging: logging</a></li><li><a href="L06_toolbox_regex_logging_testing.html#s3">6. Testing: assert and ipytest</a></li><li><a href="L06_toolbox_regex_logging_testing.html#s4">🧪 In-class exercises</a></li><li><a href="L06_toolbox_regex_logging_testing.html#s5">📝 Homework</a></li><li><a href="L06_toolbox_regex_logging_testing.html#s6">Lesson summary</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">03</span>pandas<span class="toc-blurb">Read, select, transform</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L07_pandas_read_select">
+  <div class="toc-head"><span class="toc-n">Lesson 7</span><a class="toc-t" href="L07_pandas_read_select.html">pandas I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L07_pandas_read_select.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Series, DataFrame, Reading and Selecting Data</div>
+  <div class="toc-data">Data: NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Restaurant tips</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L07_pandas_read_select.html#s1">1. The two core objects</a></li><li><a href="L07_pandas_read_select.html#s2">2. Read real data and &quot;take a look&quot;</a></li><li><a href="L07_pandas_read_select.html#s3">3. &quot;Navigating&quot; a DataFrame: selecting columns and rows</a></li><li><a href="L07_pandas_read_select.html#s4">🧪 In-class exercises</a></li><li><a href="L07_pandas_read_select.html#s5">📝 Homework</a></li><li><a href="L07_pandas_read_select.html#s6">Lesson summary</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L08_pandas_transform">
+  <div class="toc-head"><span class="toc-n">Lesson 8</span><a class="toc-t" href="L08_pandas_transform.html">pandas II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L08_pandas_transform.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Modifying Data, Performance, Dates and Strings, Binning</div>
+  <div class="toc-data">Data: NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Restaurant tips</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L08_pandas_transform.html#s1">1. Modifying and adding data</a></li><li><a href="L08_pandas_transform.html#s2">2. Speed: vectorized vs apply vs iterrows</a></li><li><a href="L08_pandas_transform.html#s3">3. Working together with NumPy</a></li><li><a href="L08_pandas_transform.html#s4">4. Common methods at a glance</a></li><li><a href="L08_pandas_transform.html#s5">5. Date-time columns: the .dt accessor</a></li><li><a href="L08_pandas_transform.html#s6">6. Binning: cut and qcut</a></li><li><a href="L08_pandas_transform.html#s7">7. Replacing values: map, replace, where</a></li><li><a href="L08_pandas_transform.html#s8">8. Real example: tidying the fuel-economy data into a metric, reader-friendly version</a></li><li><a href="L08_pandas_transform.html#s9">🧪 In-class exercises</a></li><li><a href="L08_pandas_transform.html#s10">📝 Homework</a></li><li><a href="L08_pandas_transform.html#s11">Lesson summary</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">04</span>Adv. pandas<span class="toc-blurb">Group, reshape, merge</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L09_pandas_groupby">
+  <div class="toc-head"><span class="toc-n">Lesson 9</span><a class="toc-t" href="L09_pandas_groupby.html">Advanced pandas I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L09_pandas_groupby.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Grouping and Aggregating with groupby</div>
+  <div class="toc-data">Data: NYC taxi trips (TLC sample), Titanic passengers, Restaurant tips, OECD health spending &amp; life expectancy</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L09_pandas_groupby.html#s1">1. Split → apply → combine</a></li><li><a href="L09_pandas_groupby.html#s2">2. agg: several measures at once</a></li><li><a href="L09_pandas_groupby.html#s3">3. transform: a result as long as the original table</a></li><li><a href="L09_pandas_groupby.html#s4">4. filter: keep or drop whole groups by a group condition</a></li><li><a href="L09_pandas_groupby.html#s5">5. Top N per group</a></li><li><a href="L09_pandas_groupby.html#s6">6. Grouping by time</a></li><li><a href="L09_pandas_groupby.html#s7">🧪 In-class exercises</a></li><li><a href="L09_pandas_groupby.html#s8">📝 Homework</a></li><li><a href="L09_pandas_groupby.html#s9">Lesson summary</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L10_pandas_reshape_pivot">
+  <div class="toc-head"><span class="toc-n">Lesson 10</span><a class="toc-t" href="L10_pandas_reshape_pivot.html">Advanced pandas II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L10_pandas_reshape_pivot.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">MultiIndex, Reshaping and Pivot Tables</div>
+  <div class="toc-data">Data: NYC taxi trips (TLC sample), Titanic passengers, Monthly airline passengers, OECD health spending &amp; life expectancy</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L10_pandas_reshape_pivot.html#s1">1. Long tables vs wide tables</a></li><li><a href="L10_pandas_reshape_pivot.html#s2">2. MultiIndex</a></li><li><a href="L10_pandas_reshape_pivot.html#s3">3. unstack and stack</a></li><li><a href="L10_pandas_reshape_pivot.html#s4">4. pivottable: pivot tables</a></li><li><a href="L10_pandas_reshape_pivot.html#s5">5. crosstab: contingency tables</a></li><li><a href="L10_pandas_reshape_pivot.html#s6">6. melt and pivot: wide ↔ long</a></li><li><a href="L10_pandas_reshape_pivot.html#s7">🧪 In-class exercises</a></li><li><a href="L10_pandas_reshape_pivot.html#s8">📝 Homework</a></li><li><a href="L10_pandas_reshape_pivot.html#s9">Lesson summary</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L11_pandas_merge_concat">
+  <div class="toc-head"><span class="toc-n">Lesson 11</span><a class="toc-t" href="L11_pandas_merge_concat.html">Advanced pandas III</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L11_pandas_merge_concat.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Merging and Concatenating (merge, join, concat)</div>
+  <div class="toc-data">Data: NYC taxi trips (TLC sample), OECD health spending &amp; life expectancy, OWID CO2 emissions by country</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L11_pandas_merge_concat.html#s1">0. Today&#x27;s data: a small online shop</a></li><li><a href="L11_pandas_merge_concat.html#s2">1. Merging: merge</a></li><li><a href="L11_pandas_merge_concat.html#s3">2. Real example: merging country data from two sources</a></li><li><a href="L11_pandas_merge_concat.html#s4">3. Concatenating: concat</a></li><li><a href="L11_pandas_merge_concat.html#s5">🧪 In-class exercises</a></li><li><a href="L11_pandas_merge_concat.html#s6">📝 Homework</a></li><li><a href="L11_pandas_merge_concat.html#s7">Lesson summary</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">05</span>Cleaning<span class="toc-blurb">Missing values, outliers, big data</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L12_cleaning_missing_duplicates">
+  <div class="toc-head"><span class="toc-n">Lesson 12</span><a class="toc-t" href="L12_cleaning_missing_duplicates.html">Data Cleaning I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L12_cleaning_missing_duplicates.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Missing Values, Duplicates, Wrong Values and Outliers</div>
+  <div class="toc-data">Data: NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Car fuel economy (UCI Auto MPG)</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L12_cleaning_missing_duplicates.html#s1">0. Today&#x27;s data: very realistic dirty data</a></li><li><a href="L12_cleaning_missing_duplicates.html#s2">1. Data check-up checklist</a></li><li><a href="L12_cleaning_missing_duplicates.html#s3">2. Disguised missing values</a></li><li><a href="L12_cleaning_missing_duplicates.html#s4">3. Missing values: understand first, then handle</a></li><li><a href="L12_cleaning_missing_duplicates.html#s5">4. Duplicates</a></li><li><a href="L12_cleaning_missing_duplicates.html#s6">5. Standardizing categories and formats</a></li><li><a href="L12_cleaning_missing_duplicates.html#s7">6. Outliers</a></li><li><a href="L12_cleaning_missing_duplicates.html#s8">7. Write the cleaning process as a function</a></li><li><a href="L12_cleaning_missing_duplicates.html#s9">🧪 In-class exercises</a></li><li><a href="L12_cleaning_missing_duplicates.html#s10">📝 Homework</a></li><li><a href="L12_cleaning_missing_duplicates.html#s11">Lesson summary</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L13_cleaning_large_timeseries">
+  <div class="toc-head"><span class="toc-n">Lesson 13</span><a class="toc-t" href="L13_cleaning_large_timeseries.html">Data Cleaning II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L13_cleaning_large_timeseries.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Large Datasets and Filling Gaps in Time Series</div>
+  <div class="toc-data">Data: OWID global COVID-19 data (98 MB), Seattle daily weather, Monthly tech stock prices</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L13_cleaning_large_timeseries.html#s1">0. Today&#x27;s data: global COVID-19 data (Our World in Data)</a></li><li><a href="L13_cleaning_large_timeseries.html#s2">1. Peek first, then read everything</a></li><li><a href="L13_cleaning_large_timeseries.html#s3">2. Read everything at once: how much memory does it take?</a></li><li><a href="L13_cleaning_large_timeseries.html#s4">3. Four ways to make data smaller</a></li><li><a href="L13_cleaning_large_timeseries.html#s5">4. Reading in chunks: what if the file is bigger than memory?</a></li><li><a href="L13_cleaning_large_timeseries.html#s6">5. Parquet: the format of choice for big data</a></li><li><a href="L13_cleaning_large_timeseries.html#s7">6. &quot;Invisible gaps&quot; in time series</a></li><li><a href="L13_cleaning_large_timeseries.html#s8">7. Filling: ffill, bfill, interpolate</a></li><li><a href="L13_cleaning_large_timeseries.html#s9">8. Small tricks for adding and removing data</a></li><li><a href="L13_cleaning_large_timeseries.html#s10">🧪 In-class exercises</a></li><li><a href="L13_cleaning_large_timeseries.html#s11">📝 Homework</a></li><li><a href="L13_cleaning_large_timeseries.html#s12">Lesson summary</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">06</span>Matplotlib<span class="toc-blurb">Function plots and chart types</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L14_matplotlib_basics">
+  <div class="toc-head"><span class="toc-n">Lesson 14</span><a class="toc-t" href="L14_matplotlib_basics.html">Matplotlib I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L14_matplotlib_basics.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">NumPy Polynomials, Function Plots, Line Charts and Scatter Plots</div>
+  <div class="toc-data">Data: NYC taxi trips (TLC sample), Car fuel economy (UCI Auto MPG), Monthly airline passengers, OECD health spending &amp; life expectancy</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L14_matplotlib_basics.html#s1">1. How Matplotlib is organized: Figure and Axes</a></li><li><a href="L14_matplotlib_basics.html#s2">2. Plotting functions with NumPy</a></li><li><a href="L14_matplotlib_basics.html#s3">3. NumPy polynomials: np.polynomial.Polynomial</a></li><li><a href="L14_matplotlib_basics.html#s4">4. Line charts: showing trends</a></li><li><a href="L14_matplotlib_basics.html#s5">5. Scatter plots: showing the relationship between two variables</a></li><li><a href="L14_matplotlib_basics.html#s6">6. Saving images</a></li><li><a href="L14_matplotlib_basics.html#s7">🧪 In-class exercises</a></li><li><a href="L14_matplotlib_basics.html#s8">📝 Homework</a></li><li><a href="L14_matplotlib_basics.html#s9">Lesson summary</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L15_matplotlib_charts_layout">
+  <div class="toc-head"><span class="toc-n">Lesson 15</span><a class="toc-t" href="L15_matplotlib_charts_layout.html">Matplotlib II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L15_matplotlib_charts_layout.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Bar Charts, Pie Charts, Histograms, Box Plots, Layout and Customization</div>
+  <div class="toc-data">Data: NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Restaurant tips</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L15_matplotlib_charts_layout.html#s1">1. Choosing the right chart</a></li><li><a href="L15_matplotlib_charts_layout.html#s2">2. Bar charts</a></li><li><a href="L15_matplotlib_charts_layout.html#s3">3. Pie and donut charts</a></li><li><a href="L15_matplotlib_charts_layout.html#s4">4. Histograms: how values are distributed</a></li><li><a href="L15_matplotlib_charts_layout.html#s5">5. Box plots: five numbers in one picture</a></li><li><a href="L15_matplotlib_charts_layout.html#s6">6. Laying out multiple subplots</a></li><li><a href="L15_matplotlib_charts_layout.html#s7">7. Customizing the details</a></li><li><a href="L15_matplotlib_charts_layout.html#s8">🧪 In-class exercises</a></li><li><a href="L15_matplotlib_charts_layout.html#s9">📝 Homework</a></li><li><a href="L15_matplotlib_charts_layout.html#s10">Lesson summary</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">07</span>Seaborn<span class="toc-blurb">Statistical graphics</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L16_seaborn_distribution_relational">
+  <div class="toc-head"><span class="toc-n">Lesson 16</span><a class="toc-t" href="L16_seaborn_distribution_relational.html">Seaborn I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L16_seaborn_distribution_relational.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Distribution Plots and Relational Plots</div>
+  <div class="toc-data">Data: NYC taxi trips (TLC sample), Palmer penguins, Restaurant tips, Car fuel economy (UCI Auto MPG)</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L16_seaborn_distribution_relational.html#s1">1. Why Seaborn?</a></li><li><a href="L16_seaborn_distribution_relational.html#s2">2. Distribution plots</a></li><li><a href="L16_seaborn_distribution_relational.html#s3">3. Relational plots</a></li><li><a href="L16_seaborn_distribution_relational.html#s4">4. Axes-level vs figure-level functions</a></li><li><a href="L16_seaborn_distribution_relational.html#s5">🧪 In-class exercises</a></li><li><a href="L16_seaborn_distribution_relational.html#s6">📝 Homework</a></li><li><a href="L16_seaborn_distribution_relational.html#s7">Lesson summary</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L17_seaborn_categorical_advanced">
+  <div class="toc-head"><span class="toc-n">Lesson 17</span><a class="toc-t" href="L17_seaborn_categorical_advanced.html">Seaborn II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L17_seaborn_categorical_advanced.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Categorical Plots, Joint Plots, Pair Plots, Heat Maps and Customization</div>
+  <div class="toc-data">Data: NYC taxi trips (TLC sample), Titanic passengers, Palmer penguins, Restaurant tips</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L17_seaborn_categorical_advanced.html#s1">1. Counts and averages</a></li><li><a href="L17_seaborn_categorical_advanced.html#s2">2. Comparing distributions</a></li><li><a href="L17_seaborn_categorical_advanced.html#s3">3. Relationships among several variables</a></li><li><a href="L17_seaborn_categorical_advanced.html#s4">4. Customization: themes, context, palettes</a></li><li><a href="L17_seaborn_categorical_advanced.html#s5">🧪 In-class exercises</a></li><li><a href="L17_seaborn_categorical_advanced.html#s6">📝 Homework</a></li><li><a href="L17_seaborn_categorical_advanced.html#s7">Lesson summary</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">08</span>ML<span class="toc-blurb">Getting started with scikit-learn</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L18_ml_regression">
+  <div class="toc-head"><span class="toc-n">Lesson 18</span><a class="toc-t" href="L18_ml_regression.html">Intro to Machine Learning I</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L18_ml_regression.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">scikit-learn and Regression</div>
+  <div class="toc-data">Data: NYC taxi trips (TLC sample), Car fuel economy (UCI Auto MPG), Diamond prices</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L18_ml_regression.html#s1">1. What is machine learning?</a></li><li><a href="L18_ml_regression.html#s2">2. A first model: predicting diamond prices</a></li><li><a href="L18_ml_regression.html#s3">3. Evaluating regression models</a></li><li><a href="L18_ml_regression.html#s4">4. Using more features: what about categorical variables?</a></li><li><a href="L18_ml_regression.html#s5">5. Overfitting and model complexity</a></li><li><a href="L18_ml_regression.html#s6">6. Cross-validation: a more reliable evaluation</a></li><li><a href="L18_ml_regression.html#s7">🧪 In-class exercises</a></li><li><a href="L18_ml_regression.html#s8">📝 Homework</a></li><li><a href="L18_ml_regression.html#s9">Lesson summary</a></li></ol></details>
+</li><li class="toc-lesson" data-page="L19_ml_classification">
+  <div class="toc-head"><span class="toc-n">Lesson 19</span><a class="toc-t" href="L19_ml_classification.html">Intro to Machine Learning II</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L19_ml_classification.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  <div class="toc-sub">Classification, Model Evaluation and Clustering</div>
+  <div class="toc-data">Data: Titanic passengers, Palmer penguins, IBM telecom customer churn</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L19_ml_classification.html#s1">1. A classification problem: who survived the Titanic?</a></li><li><a href="L19_ml_classification.html#s2">2. Evaluating classification models</a></li><li><a href="L19_ml_classification.html#s3">3. More models: decision trees and random forests</a></li><li><a href="L19_ml_classification.html#s4">4. Tuning: GridSearchCV</a></li><li><a href="L19_ml_classification.html#s5">5. Choosing a threshold: bringing in business costs</a></li><li><a href="L19_ml_classification.html#s6">6. Unsupervised learning: K-Means clustering</a></li><li><a href="L19_ml_classification.html#s7">7. From model to application: saving and calling</a></li><li><a href="L19_ml_classification.html#s8">🧪 In-class exercises</a></li><li><a href="L19_ml_classification.html#s9">📝 Homework</a></li><li><a href="L19_ml_classification.html#s10">Lesson summary</a></li></ol></details>
+</li></ol>
+</section><section class="toc-mod">
+  <h3><span class="toc-mi">09</span>Capstone<span class="toc-blurb">Presentations and peer review</span></h3>
+  <ol class="toc-list"><li class="toc-lesson" data-page="L20_capstone_project">
+  <div class="toc-head"><span class="toc-n">Lesson 20</span><a class="toc-t" href="L20_capstone_project.html">Capstone Project Presentations</a><span class="toc-done" aria-hidden="true">✓</span>
+    <a class="toc-colab" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L20_capstone_project.ipynb" target="_blank" rel="noopener" title="Open in Colab">Colab &#8599;</a></div>
+  
+  <div class="toc-data">Data: OECD health spending &amp; life expectancy, OWID CO2 emissions by country</div>
+  <details class="toc-more"><summary>Sections</summary><ol><li><a href="L20_capstone_project.html#s1">1. Project requirements</a></li><li><a href="L20_capstone_project.html#s2">2. Rubric (100 points)</a></li><li><a href="L20_capstone_project.html#s3">3. Recommended data sources</a></li><li><a href="L20_capstone_project.html#s4">4. FAQ</a></li><li><a href="L20_capstone_project.html#s5">0. Project info</a></li><li><a href="L20_capstone_project.html#s6">1. Research question</a></li><li><a href="L20_capstone_project.html#s7">2. Data</a></li><li><a href="L20_capstone_project.html#s8">3. Data health check</a></li><li><a href="L20_capstone_project.html#s9">4. Data cleaning</a></li><li><a href="L20_capstone_project.html#s10">5. Exploratory analysis and visualization</a></li><li><a href="L20_capstone_project.html#s11">6. (Optional) Modeling</a></li><li><a href="L20_capstone_project.html#s12">7. Conclusions</a></li><li><a href="L20_capstone_project.html#s13">Course summary: what did we learn?</a></li><li><a href="L20_capstone_project.html#s14">Next-step learning roadmap</a></li></ol></details>
+</li></ol>
+</section>
+</div>
+
+<h2 class="sec">How to use</h2>
+<ul class="resources">
+  <li><strong>In class:</strong> click a lesson's “Colab &#8599;” to open it, then “File → Save a copy in Drive” so your changes are saved in your own Google Drive.</li>
+  <li><strong>Exercises and homework:</strong> write your code where it says <code># TODO</code>, then run the check cell below it; <code>✅</code> means you got it right, and an <code>AssertionError</code> means take another look at the hints.</li>
+  <li><strong>Data:</strong> all data comes from real public datasets on the web (seaborn-data, vega-datasets, Our World in Data and more). The code reads it straight from a URL, so there is nothing to download.</li>
+  <li><a href="syllabus.html">Full syllabus</a>: learning goals, topics, exercises and homework for every lesson.</li>
+</ul>
+
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

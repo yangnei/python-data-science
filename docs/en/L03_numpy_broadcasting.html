@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 3 · Advanced NumPy I — Broadcasting, Vectorization and Reshaping</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L03_numpy_broadcasting">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L03_numpy_broadcasting.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" class="active" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L03_numpy_broadcasting.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L03_numpy_broadcasting.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 3: Advanced NumPy I — Broadcasting, Vectorization and Reshaping</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Use the broadcasting rules to decide whether two arrays of different shapes can be combined, and what the result's shape is;</li>
+<li>Rewrite "for loop" code as vectorized code, and show the difference with timings;</li>
+<li>Use common array methods fluently: sorting, de-duplicating, cumulative sums, <code>clip</code>, <code>round</code> and more;</li>
+<li>Change array structure with <code>reshape</code>, <code>newaxis</code>, transposing, joining (<code>concatenate</code>/<code>stack</code>) and splitting.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: review 10 min → explanation and demos 55 min → in-class exercises 40 min → wrap-up 15 min</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import time
+rng = np.random.default_rng(7)
+</code></pre>
+<h2 id="s1">1. Broadcasting</h2>
+<p>Last lesson we did <code>prices * 0.8</code>: an array times a number. Behind the scenes NumPy "stretches" <code>0.8</code> to the same shape as <code>prices</code>. This automatic stretching is called <strong>broadcasting</strong>.</p>
+<p><strong>Broadcasting rules</strong> (compare dimensions one by one, starting from the rightmost):</p>
+<ol>
+<li>The two dimensions are equal → fine;</li>
+<li>One of them is 1 → it is "stretched" to the other's length;</li>
+<li>Different numbers of dimensions → pad the shorter shape with 1s on the <strong>left</strong>, then compare;</li>
+<li>None of the above → error <code>operands could not be broadcast together</code>.</li>
+</ol>
+<p>Example: <code>(3, 4)</code> and <code>(4,)</code> → <code>(3, 4)</code> and <code>(1, 4)</code> → result <code>(3, 4)</code> ✅
+<code>(3, 4)</code> and <code>(3,)</code> → <code>(3, 4)</code> and <code>(1, 3)</code> → 4 ≠ 3 ❌</p>
+<pre><code class="language-python hljs-pending">scores = np.array([[78, 85, 92],
+                   [64, 70, 58],
+                   [90, 95, 98],
+                   [55, 80, 71]])           # 4 students × 3 courses, shape (4, 3)
+bonus = np.array([0, 5, 2])                 # bonus points per course, shape (3,)
+
+print(scores + bonus)                       # (4,3) + (3,) -&gt; (4,3)
+
+# Subtract each course's mean (centering)
+centered = scores - scores.mean(axis=0)     # (4,3) - (3,)
+print(centered.round(1))
+</code></pre>
+<h3>Broadcasting across rows: you need <code>newaxis</code> or <code>keepdims</code></h3>
+<p>To subtract each student's <strong>own</strong> average, note that <code>scores.mean(axis=1)</code> has shape <code>(4,)</code>, which clashes with <code>(4, 3)</code> if you subtract directly. The fix is to turn it into <code>(4, 1)</code>:</p>
+<pre><code class="language-python hljs-pending">row_mean = scores.mean(axis=1)
+print(row_mean.shape)
+
+try:
+    scores - row_mean
+except ValueError as e:
+    print(&quot;Error:&quot;, e)
+
+print((scores - row_mean[:, np.newaxis]).round(1))         # option 1: newaxis
+print((scores - scores.mean(axis=1, keepdims=True)).round(1))  # option 2: keepdims
+</code></pre>
+<h3>A classic use of broadcasting: outer products / all pairs</h3>
+<p>Combining an <code>(n, 1)</code> column with an <code>(m,)</code> row gives an <code>(n, m)</code> table, for example a multiplication table or a pairwise distance matrix.</p>
+<pre><code class="language-python hljs-pending">a = np.arange(1, 10)
+print(a[:, np.newaxis] * a)        # 9×9 multiplication table
+
+# Coordinates of 5 cities (in km); compute the straight-line distance between every pair
+cities = rng.uniform(0, 100, size=(5, 2))
+diff = cities[:, np.newaxis, :] - cities[np.newaxis, :, :]   # (5,1,2) - (1,5,2) -&gt; (5,5,2)
+dist = np.sqrt((diff ** 2).sum(axis=-1))
+print(dist.round(1))
+</code></pre>
+<h2 id="s2">2. Vectorization</h2>
+<p><strong>Vectorization</strong> = replacing Python for loops with whole-array operations. Benefits: shorter code, faster code, and code that looks more like the math formula.</p>
+<p>In NumPy all of these are vectorized: arithmetic, comparisons, <strong>universal functions (ufuncs)</strong> such as <code>np.sqrt</code>, <code>np.exp</code>, <code>np.log</code>, <code>np.abs</code>, <code>np.maximum</code>, and aggregations like <code>sum</code>/<code>mean</code>.</p>
+<p>Example: compute BMI and flag overweight.</p>
+<pre><code class="language-python hljs-pending">n = 200_000
+height = rng.normal(1.70, 0.1, n)      # metres
+weight = rng.normal(68, 12, n)          # kilograms
+
+def bmi_loop(h, w):
+    out = []
+    for hi, wi in zip(h, w):
+        out.append(wi / hi ** 2)
+    return np.array(out)
+
+t0 = time.perf_counter(); b1 = bmi_loop(height, weight); t1 = time.perf_counter()
+b2 = weight / height ** 2;                               t2 = time.perf_counter()
+print(f&quot;Loop: {(t1-t0)*1000:.0f} ms   Vectorized: {(t2-t1)*1000:.2f} ms   Same result: {np.allclose(b1, b2)}&quot;)
+print(&quot;Share overweight:&quot;, (b2 &gt;= 25).mean().round(3))
+</code></pre>
+<h3>Vectorizing if/else</h3>
+<p>An <code>if</code> inside a loop can usually be replaced by: a boolean mask, <code>np.where</code>, <code>np.select</code>, <code>np.clip</code>, <code>np.maximum</code>/<code>np.minimum</code>.</p>
+<p>Example: tiered electricity pricing. The first 200 kWh cost 0.5 per kWh, 200–400 kWh cost 0.6, and anything above 400 costs 0.8.</p>
+<pre><code class="language-python hljs-pending">usage = np.array([150, 230, 480, 90, 400, 610])
+
+tier1 = np.minimum(usage, 200)
+tier2 = np.clip(usage - 200, 0, 200)
+tier3 = np.maximum(usage - 400, 0)
+bill = tier1 * 0.5 + tier2 * 0.6 + tier3 * 0.8
+print(bill)
+
+# np.select: match conditions in order
+level = np.select([usage &lt;= 200, usage &lt;= 400], [&quot;low&quot;, &quot;medium&quot;], default=&quot;high&quot;)
+print(level)
+</code></pre>
+<h2 id="s3">3. Common array methods</h2>
+<table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Methods</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sorting</td>
+<td><code>np.sort(a)</code> (returns a new array), <code>a.sort()</code> (in place), <code>np.argsort(a)</code> (indices in sorted order)</td>
+</tr>
+<tr>
+<td>Unique values and counts</td>
+<td><code>np.unique(a, return_counts=True)</code></td>
+</tr>
+<tr>
+<td>Cumulative</td>
+<td><code>cumsum</code>, <code>cumprod</code>, <code>np.diff</code></td>
+</tr>
+<tr>
+<td>Rounding</td>
+<td><code>round</code>, <code>np.floor</code>, <code>np.ceil</code></td>
+</tr>
+<tr>
+<td>Clipping</td>
+<td><code>clip(lo, hi)</code></td>
+</tr>
+<tr>
+<td>Quantiles</td>
+<td><code>np.percentile</code>, <code>np.median</code>, <code>np.quantile</code></td>
+</tr>
+<tr>
+<td>Searching</td>
+<td><code>np.argmax</code>, <code>np.argmin</code>, <code>np.nonzero</code>, <code>np.isin</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">sales = np.array([120, 95, 143, 143, 88, 210, 95, 167])
+
+print(&quot;Sorted:&quot;, np.sort(sales))
+print(&quot;Largest first:&quot;, np.sort(sales)[::-1])
+order = np.argsort(sales)[::-1]
+print(&quot;Indices of the top 3:&quot;, order[:3], &quot;sales:&quot;, sales[order[:3]])
+
+vals, counts = np.unique(sales, return_counts=True)
+print(&quot;Unique:&quot;, vals, &quot;counts:&quot;, counts)
+
+print(&quot;Cumulative sales:&quot;, sales.cumsum())
+print(&quot;Day-over-day change:&quot;, np.diff(sales))
+print(&quot;Median:&quot;, np.median(sales), &quot; 90th percentile:&quot;, np.percentile(sales, 90))
+print(&quot;In the target list?&quot;, np.isin(sales, [95, 143]))
+</code></pre>
+<h2 id="s4">4. Reshaping and combining arrays</h2>
+<ul>
+<li><code>reshape(rows, cols)</code>: change the shape, keeping the number of elements; write <code>-1</code> for one dimension to let NumPy work it out</li>
+<li><code>ravel()</code> / <code>flatten()</code>: flatten to 1-D (the first returns a view when it can, the second always copies)</li>
+<li><code>.T</code>: transpose</li>
+<li><code>np.concatenate([a, b], axis=…)</code>: join along an existing dimension</li>
+<li><code>np.vstack</code> / <code>np.hstack</code>: stack vertically / horizontally</li>
+<li><code>np.stack([a, b], axis=…)</code>: stack along a <strong>new</strong> dimension</li>
+<li><code>np.split</code> / <code>np.array_split</code>: split</li>
+</ul>
+<pre><code class="language-python hljs-pending">x = np.arange(12)
+m = x.reshape(3, -1)
+print(m, m.shape)
+print(&quot;Transposed:\n&quot;, m.T)
+print(&quot;Flattened:&quot;, m.ravel())
+
+q1 = np.array([[1, 2], [3, 4]])
+q2 = np.array([[5, 6], [7, 8]])
+print(&quot;vstack:\n&quot;, np.vstack([q1, q2]))
+print(&quot;hstack:\n&quot;, np.hstack([q1, q2]))
+print(&quot;stack shape:&quot;, np.stack([q1, q2]).shape)    # (2, 2, 2)
+
+parts = np.array_split(np.arange(10), 3)
+print(&quot;Split into 3 parts:&quot;, parts)
+</code></pre>
+<h3>Example: turning 1-D hourly data into a "day × hour" table</h3>
+<pre><code class="language-python hljs-pending">hourly = rng.poisson(lam=30, size=24 * 7)     # visits per hour for one week
+table = hourly.reshape(7, 24)
+print(&quot;Total visits per day:&quot;, table.sum(axis=1))
+print(&quot;Hour with the most visits on average:&quot;, table.mean(axis=0).argmax(), &quot;:00&quot;)
+</code></pre>
+<h2 id="s5">5. Real example: distances between Canadian cities (broadcasting + vectorization)</h2>
+<p>Given each city's latitude and longitude, use the <strong>haversine formula</strong> to compute distances on the sphere. Broadcasting computes the distance between every pair of cities at once, with no loops at all. (Coordinates are approximate city centres.)</p>
+<pre><code class="language-python hljs-pending">cities = np.array([&quot;Toronto&quot;, &quot;Montreal&quot;, &quot;Vancouver&quot;, &quot;Calgary&quot;, &quot;Ottawa&quot;, &quot;Halifax&quot;, &quot;Winnipeg&quot;, &quot;Waterloo&quot;])
+lat = np.array([43.65, 45.50, 49.28, 51.05, 45.42, 44.65, 49.90, 43.46])
+lon = np.array([-79.38, -73.57, -123.12, -114.07, -75.70, -63.58, -97.14, -80.52])
+
+phi, lam = np.radians(lat), np.radians(lon)
+dphi = phi[:, None] - phi[None, :]          # (8,1) - (1,8) -&gt; (8,8)
+dlam = lam[:, None] - lam[None, :]
+a = np.sin(dphi / 2) ** 2 + np.cos(phi[:, None]) * np.cos(phi[None, :]) * np.sin(dlam / 2) ** 2
+dist_km = 2 * 6371 * np.arcsin(np.sqrt(a))
+print(dist_km.round(0).astype(int))
+
+i, j = np.unravel_index(dist_km.argmax(), dist_km.shape)
+print(f&quot;Farthest pair: {cities[i]} - {cities[j]}, about {dist_km[i, j]:.0f} km&quot;)
+nearest = np.where(np.eye(len(cities), dtype=bool), np.inf, dist_km).argmin(axis=1)   # exclude the city itself
+for c, n in zip(cities, nearest):
+    print(f&quot;Closest to {c}: {cities[n]}&quot;)
+</code></pre>
+<h2 id="s6">6. Real example: standardizing car data</h2>
+<p>Features come in very different units (car weights in the thousands of pounds, acceleration times of a dozen-odd seconds), so before comparing or modeling we often <strong>standardize</strong> them. Below we load real fuel-economy data (horsepower, weight, acceleration), standardize it in one line with broadcasting, and find the "most unusual" cars.</p>
+<pre><code class="language-python hljs-pending">import urllib.request
+urllib.request.urlretrieve(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/mpg.csv&quot;, &quot;mpg.csv&quot;)
+cars = np.genfromtxt(&quot;mpg.csv&quot;, delimiter=&quot;,&quot;, skip_header=1, usecols=(3, 4, 5))   # horsepower, weight, acceleration
+names = np.genfromtxt(&quot;mpg.csv&quot;, delimiter=&quot;,&quot;, skip_header=1, usecols=8, dtype=str)
+ok = ~np.isnan(cars).any(axis=1)            # drop rows with missing values
+cars, names = cars[ok], names[ok]
+z = (cars - cars.mean(axis=0)) / cars.std(axis=0)       # (n,3) broadcast with (3,)
+weirdness = np.sqrt((z ** 2).sum(axis=1))               # distance from the &quot;average car&quot;
+for k in np.argsort(weirdness)[::-1][:3]:
+    print(f&quot;{names[k]:&lt;30} hp {cars[k, 0]:.0f}  weight {cars[k, 1]:.0f}  accel {cars[k, 2]:.1f}s&quot;)
+</code></pre>
+<hr />
+<h2 id="s7">🧪 In-class exercises</h2>
+<h3>Exercise 1: Will it broadcast?</h3>
+<p>Without running any code, work out for each pair of shapes below whether they broadcast and what the result shape is; then fill your answers into the dictionary <code>answers</code> (write <code>None</code> if they can't broadcast) and run the check.</p>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Shape of A</th>
+<th>Shape of B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a</td>
+<td>(5, 3)</td>
+<td>(3,)</td>
+</tr>
+<tr>
+<td>b</td>
+<td>(5, 3)</td>
+<td>(5,)</td>
+</tr>
+<tr>
+<td>c</td>
+<td>(5, 1)</td>
+<td>(1, 4)</td>
+</tr>
+<tr>
+<td>d</td>
+<td>(2, 1, 3)</td>
+<td>(4, 1)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+
+def check(sa, sb):
+    try:
+        return np.broadcast_shapes(sa, sb)
+    except ValueError:
+        return None
+
+truth = {&quot;a&quot;: check((5, 3), (3,)), &quot;b&quot;: check((5, 3), (5,)),
+         &quot;c&quot;: check((5, 1), (1, 4)), &quot;d&quot;: check((2, 1, 3), (4, 1))}
+for k in truth:
+    print(k, &quot;your answer:&quot;, answers[k], &quot; correct answer:&quot;, truth[k], &quot;✅&quot; if answers[k] == truth[k] else &quot;❌&quot;)
+</code></pre>
+<h3>Exercise 2: Standardizing (z-score)</h3>
+<p>For the <code>data</code> below (100 rows × 4 columns, each column a feature), standardize every column <strong>without a loop</strong>:</p>
+<p>$$ z = \frac{x - \text{column mean}}{\text{column std}} $$</p>
+<p>Store the result as <code>z</code>. After standardizing, each column's mean should be close to 0 and its standard deviation close to 1.</p>
+<pre><code class="language-python hljs-pending">data = rng.normal(loc=[10, 50, 0, -5], scale=[2, 10, 1, 3], size=(100, 4))
+# TODO: write your code here
+...
+print(z.mean(axis=0).round(6), z.std(axis=0).round(6))
+</code></pre>
+<pre><code class="language-python hljs-pending">assert z.shape == (100, 4)
+assert np.allclose(z.mean(axis=0), 0) and np.allclose(z.std(axis=0), 1)
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: Remove the for loop</h3>
+<p>The function below uses a loop to compute "each number's distance from the array mean, flagging anything more than 2 standard deviations away as an outlier". Write a <strong>vectorized</strong> version <code>outliers_vec(a)</code> that returns the same boolean array, and compare the speed.</p>
+<pre><code class="language-python hljs-pending">def outliers_loop(a):
+    mean = sum(a) / len(a)
+    std = (sum((v - mean) ** 2 for v in a) / len(a)) ** 0.5
+    result = []
+    for v in a:
+        result.append(abs(v - mean) &gt; 2 * std)
+    return np.array(result)
+
+def outliers_vec(a):
+    # TODO: write your code here
+    ...
+
+sample = rng.normal(0, 1, 100_000)
+t0 = time.perf_counter(); r1 = outliers_loop(sample); t1 = time.perf_counter()
+r2 = outliers_vec(sample); t2 = time.perf_counter()
+assert np.array_equal(r1, r2)
+print(f&quot;✅ Same result. Loop {(t1-t0)*1000:.0f} ms, vectorized {(t2-t1)*1000:.2f} ms, {r2.sum()} outliers&quot;)
+</code></pre>
+<h3>Exercise 4: Reshaping and joining</h3>
+<ol>
+<li>Turn <code>np.arange(1, 25)</code> into a 4-row, 6-column <code>grid</code>.</li>
+<li>Take the top-right 2×3 block of <code>grid</code> as <code>corner</code>.</li>
+<li>Sum each row of <code>grid</code> and attach the sums as a new column on the right, giving a 4×7 <code>with_total</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(with_total)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert grid.shape == (4, 6) and corner.tolist() == [[4, 5, 6], [10, 11, 12]]
+assert with_total.shape == (4, 7) and with_total[:, -1].tolist() == [21, 57, 93, 129]
+print(&quot;✅ Exercise 4 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s8">📝 Homework</h2>
+<h3>Homework 1: An image is an array (40 points)</h3>
+<p>A grayscale image is a 2-D array where each value is a brightness from 0 to 255. Below we generate a 64×64 "image". Using <strong>only vectorized operations</strong>, produce:</p>
+<ol>
+<li><code>inverted</code>: the negative (255 minus the original value).</li>
+<li><code>brighter</code>: brightness +60, but never above 255 (use <code>clip</code>).</li>
+<li><code>binary</code>: pixels brighter than the mean set to 255, all others to 0.</li>
+<li><code>small</code>: shrunk to 32×32, each new pixel being the average of the matching 2×2 block. (Hint: <code>reshape(32, 2, 32, 2)</code>, then average over two axes.)</li>
+<li>(Optional) Use <code>plt.imshow(img, cmap="gray")</code> from Matplotlib to see the result; we study plotting properly in Lesson 14.</li>
+</ol>
+<pre><code class="language-python hljs-pending">yy, xx = np.mgrid[0:64, 0:64]
+img = (128 + 100 * np.sin(xx / 6) * np.cos(yy / 9) + rng.normal(0, 10, (64, 64))).clip(0, 255).astype(np.uint8)
+
+# TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: Stock returns (40 points)</h3>
+<p><code>prices</code> holds the closing prices of 5 stocks over 250 trading days (rows are days, columns are stocks).</p>
+<ol>
+<li>Compute daily returns <code>returns = today / yesterday - 1</code>; the shape should be <code>(249, 5)</code>. (Hint: divide offset slices.)</li>
+<li>Each stock's annualized volatility = standard deviation of daily returns × √252.</li>
+<li>Each stock's cumulative return (last day / first day − 1), and the stock indices ranked from highest to lowest.</li>
+<li>Each stock's <strong>maximum drawdown</strong>: the largest value of <code>1 - price / running maximum price</code>. (Hint: <code>np.maximum.accumulate</code>.)</li>
+</ol>
+<pre><code class="language-python hljs-pending">daily = rng.normal(0.0004, 0.015, size=(250, 5)) + np.array([0, 0.0005, -0.0003, 0.001, 0])
+prices = 100 * np.cumprod(1 + daily, axis=0)
+
+# TODO: write your code here
+...
+</code></pre>
+<h3>Homework 3: Short answers (20 points)</h3>
+<ol>
+<li>In your own words: why does subtracting a <code>(4,)</code> array from a <code>(4, 3)</code> array fail, while subtracting a <code>(4, 1)</code> array works?</li>
+<li>In Homework 1, why convert with <code>astype(int)</code> first? What happens if you do <code>img + 60</code> directly on <code>uint8</code>?</li>
+</ol>
+<p><em>Write your answers here:</em></p>
+<p>1.
+2.</p>
+<hr />
+<h2 id="s9">Lesson summary</h2>
+<ul>
+<li><strong>Broadcasting</strong>: align shapes from the right; dimensions that are equal or 1 can be stretched; for row-wise operations use <code>[:, np.newaxis]</code> or <code>keepdims=True</code>.</li>
+<li><strong>Vectorization</strong>: replace loops with array operations and ufuncs; <code>if/else</code> → masks, <code>where</code>, <code>select</code>, <code>clip</code>.</li>
+<li><strong>Array methods</strong>: <code>sort/argsort</code>, <code>unique</code>, <code>cumsum/diff</code>, <code>percentile</code>, <code>isin</code>.</li>
+<li><strong>Reshaping</strong>: <code>reshape(-1)</code>, <code>.T</code>, <code>concatenate/vstack/hstack/stack</code>, <code>split</code>.</li>
+</ul>
+<p><strong>Next lesson</strong>: Advanced NumPy II — fancy indexing, random simulation and an introduction to linear algebra.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) Adding arrays of shape (4, 1) and (3,) gives a result of shape: A. error &nbsp; B. (4, 3) &nbsp; C. (4, 1) &nbsp; D. (3, 4)</li>
+<li>(S) To subtract each row's mean from every row of a (5, 3) array, the correct code is: A. <code>a - a.mean(axis=1)</code> &nbsp; B. <code>a - a.mean(axis=0)</code> &nbsp; C. <code>a - a.mean(axis=1, keepdims=True)</code> &nbsp; D. <code>a - a.mean()</code></li>
+<li>(T/F) <code>np.where(x &gt; 0, x, 0)</code> and <code>np.maximum(x, 0)</code> give the same result.</li>
+<li>(S) The shape of <code>np.arange(12).reshape(3, -1)</code> is: A. (3, 4) &nbsp; B. (4, 3) &nbsp; C. (3, 1) &nbsp; D. error</li>
+<li>(C) Write tiered electricity pricing in vectorized form: the first 100 kWh cost $0.5 each, anything above costs $0.8, and <code>usage</code> is an array.</li>
+<li>(C) Explain why "vectorization" is faster than a Python loop.</li>
+</ol>
+<details><summary>Show answers</summary><p>1-B; 2-C; 3-T; 4-A; 5-<code>np.minimum(usage, 100) * 0.5 + np.maximum(usage - 100, 0) * 0.8</code>; 6-The work runs in compiled C code over contiguous memory in bulk, avoiding the interpreter overhead of handling Python objects one at a time.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L02_numpy_basics.html">&larr; Lesson 2</a><a href="L04_numpy_indexing_random_linalg.html">Lesson 4 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

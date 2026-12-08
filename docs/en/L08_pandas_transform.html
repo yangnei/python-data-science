@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 8 · pandas II — Modifying Data, Performance, Dates and Strings, Binning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L08_pandas_transform">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L08_pandas_transform.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" class="active" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L08_pandas_transform.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L08_pandas_transform.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 8: pandas II — Modifying Data, Performance, Dates and Strings, Binning</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Add, modify, rename and drop columns, avoid the "chained assignment" trap, and write pipelines with <code>assign</code>;</li>
+<li>Explain why "vectorized &gt; <code>apply</code> &gt; <code>iterrows</code>", and move freely between pandas and NumPy;</li>
+<li>Use common methods fluently: <code>value_counts</code>, <code>nlargest</code>, <code>sort_values</code>, the <code>.str</code> string methods, and write out CSV / JSON;</li>
+<li>Handle date columns with <code>.dt</code>, bin with <code>cut</code> / <code>qcut</code>, and replace values with <code>map</code> / <code>replace</code> / <code>where</code>;</li>
+<li>Turn a real dataset into a version that is ready for analysis and presentation.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: modifying data 20 min → performance and NumPy 15 min → common methods 15 min → dates / binning / replacing 30 min → in-class exercises 40 min</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+pd.set_option(&quot;display.max_columns&quot;, 20)
+tips = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/tips.csv&quot;)
+tips.head()
+</code></pre>
+<h2 id="s1">1. Modifying and adding data</h2>
+<ul>
+<li>Add / overwrite a column: <code>df["new"] = expression</code> (aligned by row automatically, vectorized)</li>
+<li>Chained style: <code>df.assign(new=...)</code> returns a new table and leaves the original alone</li>
+<li>Change values that meet a condition: <code>df.loc[condition, "col"] = value</code></li>
+<li>Rename: <code>df.rename(columns={"old": "new"})</code></li>
+<li>Drop: <code>df.drop(columns=[...])</code>, <code>df.drop(index=[...])</code></li>
+<li>Change type: <code>df["col"].astype("category")</code></li>
+</ul>
+<p>⚠️ Don't write <code>df[condition]["col"] = value</code> ("chained assignment"); it may not change the original table. Always use <code>df.loc[condition, "col"] = value</code>.</p>
+<pre><code class="language-python hljs-pending">tips2 = tips.copy()
+tips2[&quot;tip_pct&quot;] = (tips2[&quot;tip&quot;] / tips2[&quot;total_bill&quot;] * 100).round(1)
+tips2[&quot;per_person&quot;] = (tips2[&quot;total_bill&quot;] / tips2[&quot;size&quot;]).round(2)
+tips2.loc[tips2[&quot;tip_pct&quot;] &gt;= 20, &quot;generous&quot;] = True
+tips2[&quot;generous&quot;] = tips2[&quot;generous&quot;].fillna(False).astype(bool)
+tips2 = tips2.rename(columns={&quot;size&quot;: &quot;party_size&quot;}).drop(columns=[&quot;smoker&quot;])
+tips2.head()
+</code></pre>
+<pre><code class="language-python hljs-pending"># assign + chaining: good for step-by-step &quot;pipeline&quot; processing
+(
+    tips
+    .assign(tip_pct=lambda d: d[&quot;tip&quot;] / d[&quot;total_bill&quot;] * 100)
+    .query(&quot;time == 'Dinner'&quot;)
+    .sort_values(&quot;tip_pct&quot;, ascending=False)
+    .head(5)
+)
+</code></pre>
+<h2 id="s2">2. Speed: vectorized vs <code>apply</code> vs <code>iterrows</code></h2>
+<p>Under the hood a pandas column is a NumPy array, so the same rule applies: vectorize whenever you can.</p>
+<ul>
+<li><strong>Vectorized</strong> (column operations): fastest ✅</li>
+<li><code>Series.map</code> / <code>apply</code> (call a Python function on each element): flexible, slower</li>
+<li><code>iterrows</code> (loop row by row): slowest; almost never use it ❌</li>
+</ul>
+<pre><code class="language-python hljs-pending">import time
+big = pd.concat([tips] * 200, ignore_index=True)      # about 50,000 rows
+print(len(big))
+
+t0 = time.perf_counter()
+r1 = big[&quot;tip&quot;] / big[&quot;total_bill&quot;]
+t1 = time.perf_counter()
+r2 = big.apply(lambda row: row[&quot;tip&quot;] / row[&quot;total_bill&quot;], axis=1)
+t2 = time.perf_counter()
+r3 = [row[&quot;tip&quot;] / row[&quot;total_bill&quot;] for _, row in big.iterrows()]
+t3 = time.perf_counter()
+print(f&quot;vectorized {(t1-t0)*1000:.1f} ms | apply {(t2-t1)*1000:.0f} ms | iterrows {(t3-t2)*1000:.0f} ms&quot;)
+</code></pre>
+<h2 id="s3">3. Working together with NumPy</h2>
+<ul>
+<li><code>df["col"].to_numpy()</code> / <code>df.to_numpy()</code>: get a NumPy array out</li>
+<li>NumPy universal functions work directly on a Series / DataFrame <strong>and keep the index</strong></li>
+<li><code>np.where</code> and <code>np.select</code> are often used to build new columns</li>
+</ul>
+<pre><code class="language-python hljs-pending">arr = tips[[&quot;total_bill&quot;, &quot;tip&quot;]].to_numpy()
+print(type(arr), arr.shape, arr[:2])
+
+print(np.log(tips[&quot;total_bill&quot;]).head(3))       # the result is still a Series
+
+tips2[&quot;bill_level&quot;] = np.select(
+    [tips2[&quot;total_bill&quot;] &lt; 15, tips2[&quot;total_bill&quot;] &lt; 30],
+    [&quot;low&quot;, &quot;mid&quot;], default=&quot;high&quot;)
+tips2[&quot;bill_level&quot;].value_counts()
+</code></pre>
+<h2 id="s4">4. Common methods at a glance</h2>
+<pre><code class="language-python hljs-pending">print(tips[&quot;day&quot;].value_counts())                       # counts
+print(tips[&quot;day&quot;].value_counts(normalize=True).round(3))  # proportions
+print(tips[&quot;size&quot;].nunique(), &quot;different party sizes&quot;)
+tips.nlargest(3, &quot;tip&quot;)[[&quot;total_bill&quot;, &quot;tip&quot;, &quot;day&quot;]]
+</code></pre>
+<pre><code class="language-python hljs-pending">tips.sort_values([&quot;day&quot;, &quot;tip&quot;], ascending=[True, False]).head(4)
+</code></pre>
+<pre><code class="language-python hljs-pending"># String methods: .str
+people = pd.Series([&quot;  alice SMITH&quot;, &quot;Bob  jones &quot;, &quot;carol white&quot;])
+clean = people.str.strip().str.replace(r&quot;\s+&quot;, &quot; &quot;, regex=True).str.title()
+print(clean)
+print(clean.str.split(&quot; &quot;).str[0])           # first name
+print(clean.str.contains(&quot;o&quot;))
+</code></pre>
+<pre><code class="language-python hljs-pending"># Write files out
+tips2.head(10).to_csv(&quot;tips_sample.csv&quot;, index=False)
+tips2.head(3).to_json(&quot;tips_sample.json&quot;, orient=&quot;records&quot;, indent=2)
+print(open(&quot;tips_sample.json&quot;).read()[:300])
+</code></pre>
+<h2 id="s5">5. Date-time columns: the <code>.dt</code> accessor</h2>
+<p>A date column (type <code>datetime64</code>) lets you pull out its parts with <code>.dt</code>, and subtracting two of them gives a time difference (<code>timedelta</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Syntax</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.dt.year</code> / <code>.dt.month</code> / <code>.dt.day</code> / <code>.dt.hour</code></td>
+<td>Year / month / day / hour</td>
+</tr>
+<tr>
+<td><code>.dt.day_name()</code> / <code>.dt.dayofweek</code></td>
+<td>Weekday name / weekday number (Monday = 0)</td>
+</tr>
+<tr>
+<td><code>.dt.date</code> / <code>.dt.normalize()</code></td>
+<td>Just the date part</td>
+</tr>
+<tr>
+<td><code>.dt.to_period("M")</code></td>
+<td>Convert to a "month" period</td>
+</tr>
+<tr>
+<td><code>(t2 - t1).dt.total_seconds()</code></td>
+<td>A time difference in seconds</td>
+</tr>
+<tr>
+<td><code>.dt.tz_localize("UTC").dt.tz_convert("America/Toronto")</code></td>
+<td>Time zone conversion</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Real example: time features of taxi trips</strong></p>
+<pre><code class="language-python hljs-pending">taxis = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/taxis.csv&quot;,
+                    parse_dates=[&quot;pickup&quot;, &quot;dropoff&quot;])
+taxis[&quot;duration_min&quot;] = (taxis[&quot;dropoff&quot;] - taxis[&quot;pickup&quot;]).dt.total_seconds() / 60
+taxis[&quot;hour&quot;] = taxis[&quot;pickup&quot;].dt.hour
+taxis[&quot;weekday&quot;] = taxis[&quot;pickup&quot;].dt.day_name()
+taxis[&quot;is_weekend&quot;] = taxis[&quot;pickup&quot;].dt.dayofweek &gt;= 5
+taxis[&quot;mph&quot;] = taxis[&quot;distance&quot;] / (taxis[&quot;duration_min&quot;] / 60)
+taxis[[&quot;pickup&quot;, &quot;duration_min&quot;, &quot;hour&quot;, &quot;weekday&quot;, &quot;is_weekend&quot;, &quot;mph&quot;]].head()
+</code></pre>
+<pre><code class="language-python hljs-pending"># Average speed at rush hour (weekdays 7–9 am and 4–7 pm) vs other times
+rush = (~taxis[&quot;is_weekend&quot;]) &amp; (taxis[&quot;hour&quot;].isin([7, 8, 16, 17, 18]))
+valid = taxis[&quot;duration_min&quot;].between(1, 120) &amp; (taxis[&quot;distance&quot;] &gt; 0)
+print(&quot;Rush-hour average speed:&quot;, taxis.loc[rush &amp; valid, &quot;mph&quot;].mean().round(1), &quot;mph&quot;)
+print(&quot;Other times:            &quot;, taxis.loc[~rush &amp; valid, &quot;mph&quot;].mean().round(1), &quot;mph&quot;)
+</code></pre>
+<h2 id="s6">6. Binning: <code>cut</code> and <code>qcut</code></h2>
+<p>Splitting a continuous number into intervals ("binning") is common for age groups, income brackets and price bands.</p>
+<ul>
+<li><code>pd.cut(col, bins=[edges...], labels=[...])</code>: split at <strong>the edges you specify</strong></li>
+<li><code>pd.qcut(col, q=4)</code>: split by <strong>quantiles</strong>, so each bin has roughly the same number of rows</li>
+</ul>
+<p><strong>Real example: Titanic survival rate by age group</strong></p>
+<pre><code class="language-python hljs-pending">titanic = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/titanic.csv&quot;)
+titanic[&quot;age_group&quot;] = pd.cut(titanic[&quot;age&quot;], bins=[0, 12, 18, 35, 60, 100],
+                              labels=[&quot;child&quot;, &quot;teen&quot;, &quot;young adult&quot;, &quot;middle-aged&quot;, &quot;senior&quot;])
+print(titanic[&quot;age_group&quot;].value_counts(sort=False))
+titanic.groupby(&quot;age_group&quot;, observed=True)[&quot;survived&quot;].mean().round(3)
+</code></pre>
+<pre><code class="language-python hljs-pending">titanic[&quot;fare_quartile&quot;] = pd.qcut(titanic[&quot;fare&quot;], q=4, labels=[&quot;cheapest 25%&quot;, &quot;lower-mid&quot;, &quot;upper-mid&quot;, &quot;priciest 25%&quot;])
+titanic.groupby(&quot;fare_quartile&quot;, observed=True)[&quot;survived&quot;].mean().round(3)
+</code></pre>
+<blockquote>
+<p><code>groupby</code> is the star of Lesson 9; this is a sneak preview of how it pairs with binning.</p>
+</blockquote>
+<h2 id="s7">7. Replacing values: <code>map</code>, <code>replace</code>, <code>where</code></h2>
+<ul>
+<li><code>s.map(dict)</code>: replace every value using the dict (values not in the dict become NaN)</li>
+<li><code>s.replace({old: new})</code>: replace only the values found in the dict; everything else is left alone</li>
+<li><code>s.where(condition, other)</code>: replace values where the condition is false (<code>mask</code> does the opposite)</li>
+</ul>
+<pre><code class="language-python hljs-pending">port_names = {&quot;S&quot;: &quot;Southampton (England)&quot;, &quot;C&quot;: &quot;Cherbourg (France)&quot;, &quot;Q&quot;: &quot;Queenstown (Ireland)&quot;}
+titanic[&quot;port_name&quot;] = titanic[&quot;embarked&quot;].map(port_names)
+print(titanic[[&quot;embarked&quot;, &quot;port_name&quot;]].drop_duplicates())
+
+print(titanic[&quot;who&quot;].replace({&quot;man&quot;: &quot;adult male&quot;, &quot;woman&quot;: &quot;adult female&quot;}).value_counts())   # child stays as it is
+
+capped_fare = titanic[&quot;fare&quot;].where(titanic[&quot;fare&quot;] &lt;= 300, 300)          # cap anything above 300 at 300
+print(titanic[&quot;fare&quot;].max(), &quot;→&quot;, capped_fare.max())
+</code></pre>
+<h2 id="s8">8. Real example: tidying the fuel-economy data into a metric, reader-friendly version</h2>
+<p>US data uses imperial units. Let's tidy up the mpg dataset for readers used to metric units:</p>
+<pre><code class="language-python hljs-pending">mpg = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/mpg.csv&quot;)
+cars = (
+    mpg
+    .assign(
+        l_per_100km=lambda d: (235.215 / d[&quot;mpg&quot;]).round(1),       # miles per gallon → litres per 100 km
+        weight_kg=lambda d: (d[&quot;weight&quot;] * 0.4536).round(0),
+        displacement_l=lambda d: (d[&quot;displacement&quot;] * 0.016387).round(1),   # cubic inches → litres
+        year=lambda d: d[&quot;model_year&quot;] + 1900,
+        brand=lambda d: d[&quot;name&quot;].str.split().str[0].str.title(),
+        origin=lambda d: d[&quot;origin&quot;].map({&quot;usa&quot;: &quot;USA&quot;, &quot;japan&quot;: &quot;Japan&quot;, &quot;europe&quot;: &quot;Europe&quot;}),
+    )
+    .drop(columns=[&quot;mpg&quot;, &quot;weight&quot;, &quot;displacement&quot;, &quot;model_year&quot;])
+    .rename(columns={&quot;cylinders&quot;: &quot;n_cylinders&quot;, &quot;horsepower&quot;: &quot;hp&quot;})
+)
+cars.head()
+</code></pre>
+<pre><code class="language-python hljs-pending">print(cars[&quot;brand&quot;].value_counts().head(8))
+# Found a problem: the same brand is written in different ways (chevy / chevrolet, vw / volkswagen)
+fix_brand = {&quot;Chevy&quot;: &quot;Chevrolet&quot;, &quot;Chevroelt&quot;: &quot;Chevrolet&quot;, &quot;Vw&quot;: &quot;Volkswagen&quot;, &quot;Vokswagen&quot;: &quot;Volkswagen&quot;,
+             &quot;Toyouta&quot;: &quot;Toyota&quot;, &quot;Maxda&quot;: &quot;Mazda&quot;, &quot;Mercedes-Benz&quot;: &quot;Mercedes&quot;}
+cars[&quot;brand&quot;] = cars[&quot;brand&quot;].replace(fix_brand)
+print(cars[&quot;brand&quot;].nunique(), &quot;brands&quot;)
+</code></pre>
+<hr />
+<h2 id="s9">🧪 In-class exercises</h2>
+<h3>Exercise 1: Adding columns</h3>
+<p>On a copy of <code>tips</code> called <code>t</code>:</p>
+<ol>
+<li>Add a <code>tip_rate</code> column = <code>tip / total_bill</code> (rounded to 3 decimals).</li>
+<li>Add a <code>weekend</code> column: <code>True</code> for Saturday and Sunday, otherwise <code>False</code>.</li>
+<li>Add a <code>rating</code> column: <code>"great"</code> when <code>tip_rate &gt;= 0.2</code>, <code>"ok"</code> when <code>&gt;= 0.15</code>, otherwise <code>"low"</code>.</li>
+<li>Count how often each <code>rating</code> value appears, as <code>rating_counts</code> (a Series).</li>
+</ol>
+<pre><code class="language-python hljs-pending">t = tips.copy()
+# TODO: write your code here
+...
+print(rating_counts)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert set([&quot;tip_rate&quot;, &quot;weekend&quot;, &quot;rating&quot;]) &lt;= set(t.columns)
+assert t[&quot;weekend&quot;].sum() == 163
+assert rating_counts.sum() == 244 and set(rating_counts.index) == {&quot;great&quot;, &quot;ok&quot;, &quot;low&quot;}
+print(&quot;✅ Exercise 1 passed&quot;)
+</code></pre>
+<h3>Exercise 2: Taxi time features</h3>
+<p>Using this lesson's <code>taxis</code>:</p>
+<ol>
+<li>Add a <code>pickup_date</code> column (date only; hint: <code>.dt.date</code> or <code>.dt.normalize()</code>), and find the date with the most trips, as <code>busiest_date</code> (a string formatted <code>"2019-03-xx"</code>);</li>
+<li>Add a <code>tip_pct</code> column = <code>tip / fare * 100</code>; set it to NaN on rows where <code>fare</code> is 0;</li>
+<li>Use <code>pd.cut</code> to split <code>distance</code> into four bands <code>["&lt;1", "1-3", "3-10", "10+"]</code> (edges <code>[0, 1, 3, 10, inf]</code>; note that rows with <code>distance</code> 0 become NaN), as a new <code>dist_band</code> column;</li>
+<li>Count the trips in each <code>dist_band</code>, as <code>band_counts</code> (in interval order).</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(busiest_date)
+print(band_counts)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert len(busiest_date) == 10 and busiest_date.startswith(&quot;2019-03&quot;)
+assert list(band_counts.index) == [&quot;&lt;1&quot;, &quot;1-3&quot;, &quot;3-10&quot;, &quot;10+&quot;]
+assert band_counts.sum() == (taxis[&quot;distance&quot;] &gt; 0).sum()
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: Titanic "titles"</h3>
+<p>The raw Titanic data has passengers' full names, such as <code>"Braund, Mr. Owen Harris"</code>. The title (Mr, Mrs, Miss, Master, ...) reveals sex, marital status and age group. <code>names</code> below is a selection of names from the raw data.</p>
+<ol>
+<li>Use <code>.str.extract</code> and a regex to pull out the title after the comma and before the period, as a Series <code>title</code>;</li>
+<li>Replace <code>Mlle</code> and <code>Ms</code> with <code>Miss</code>, and <code>Mme</code> with <code>Mrs</code>; group all other rare titles (fewer than 2 occurrences) as <code>Rare</code>; store the result as <code>title_clean</code>;</li>
+<li>Count the values of <code>title_clean</code>, as <code>title_counts</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending">names = pd.Series([
+    &quot;Braund, Mr. Owen Harris&quot;, &quot;Cumings, Mrs. John Bradley (Florence Briggs Thayer)&quot;,
+    &quot;Heikkinen, Miss. Laina&quot;, &quot;Futrelle, Mrs. Jacques Heath (Lily May Peel)&quot;,
+    &quot;Allen, Mr. William Henry&quot;, &quot;Palsson, Master. Gosta Leonard&quot;, &quot;Uruchurtu, Don. Manuel E&quot;,
+    &quot;Nasser, Mrs. Nicholas (Adele Achem)&quot;, &quot;Sandstrom, Miss. Marguerite Rut&quot;, &quot;Byles, Rev. Thomas Roussel Davids&quot;,
+    &quot;Aubart, Mme. Leontine Pauline&quot;, &quot;Reynaldo, Ms. Encarnacion&quot;, &quot;Sagesser, Mlle. Emma&quot;, &quot;Rice, Master. Eugene&quot;,
+    &quot;Crosby, Capt. Edward Gifford&quot;, &quot;Peuchen, Major. Arthur Godfrey&quot;, &quot;Minahan, Dr. William Edward&quot;,
+])
+# TODO: write your code here
+...
+print(title_counts)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert title.iloc[6] == &quot;Don&quot;
+assert title_counts.to_dict() == {&quot;Rare&quot;: 6, &quot;Mrs&quot;: 4, &quot;Miss&quot;: 4, &quot;Mr&quot;: 2, &quot;Master&quot;: 2} or title_counts.sum() == 17
+assert set(title_counts.index) == {&quot;Mr&quot;, &quot;Mrs&quot;, &quot;Miss&quot;, &quot;Master&quot;, &quot;Rare&quot;}
+print(&quot;✅ Exercise 3 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s10">📝 Homework</h2>
+<h3>Homework 1: Processing the penguin data (40 points)</h3>
+<pre><code class="language-python hljs-pending">peng = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv&quot;)
+</code></pre>
+<ol>
+<li>Add a <code>body_mass_kg</code> column (grams to kilograms), and a <code>bill_ratio</code> column = <code>bill_length_mm / bill_depth_mm</code>;</li>
+<li>Change the <code>sex</code> column's <code>MALE</code> / <code>FEMALE</code> to <code>male</code> / <code>female</code>;</li>
+<li>Use <code>qcut</code> to split body mass into three bands, "light, medium, heavy", and see how many penguins of each species fall in each band (hint: <code>pd.crosstab</code>);</li>
+<li>Convert the <code>species</code>, <code>island</code> and <code>sex</code> columns to the <code>category</code> type, compare <code>memory_usage(deep=True).sum()</code> before and after, and explain the difference;</li>
+<li>Compare the speed of three ways of computing <code>bill_ratio</code>: vectorized, <code>apply(axis=1)</code> and <code>iterrows</code> (with <code>%timeit</code>).</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: Tidying a used-car listing (60 points)</h3>
+<p>Below is a listing "copy-pasted" from a used-car website (very common in real life), and it is a mess. Tidy it into a clean table <code>clean_cars</code>:</p>
+<ul>
+<li>Columns: <code>brand</code> (capitalized), <code>model</code>, <code>year</code> (int), <code>km</code> (int, in kilometres), <code>price_cad</code> (float), <code>listed</code> (a date), <code>age_years</code> (age as of 2025-01-01, 1 decimal place), <code>price_band</code> (with <code>cut</code>: <code>&lt;10k</code>, <code>10k-20k</code>, <code>20k-30k</code>, <code>30k+</code>)</li>
+<li>Sort by <code>price_cad</code> from low to high and save as <code>clean_cars.csv</code></li>
+<li>Finally write 2–3 sentences: which cars look like the best value for money? How did you decide?</li>
+</ul>
+<pre><code class="language-python hljs-pending">raw = pd.DataFrame({
+    &quot;car&quot;: [&quot;honda civic&quot;, &quot;TOYOTA Corolla&quot;, &quot;mazda 3 &quot;, &quot;Ford  F-150&quot;, &quot;honda CR-V&quot;, &quot;Tesla model 3&quot;, &quot;toyota RAV4&quot;],
+    &quot;year&quot;: [&quot;2018&quot;, &quot;2020&quot;, &quot;2016&quot;, &quot;2019&quot;, &quot;2021&quot;, &quot;2022&quot;, &quot;2017&quot;],
+    &quot;mileage&quot;: [&quot;85,000 km&quot;, &quot;42,500 km&quot;, &quot;120000km&quot;, &quot;98,300 km&quot;, &quot;30,100 km&quot;, &quot;25,000 km&quot;, &quot;110,250 km&quot;],
+    &quot;price&quot;: [&quot;$16,900&quot;, &quot;$21,500&quot;, &quot;$9,800&quot;, &quot;$34,995&quot;, &quot;$33,400&quot;, &quot;$41,000&quot;, &quot;$19,750&quot;],
+    &quot;listed&quot;: [&quot;2024-11-03&quot;, &quot;2024/12/15&quot;, &quot;2024-10-28&quot;, &quot;Dec 1 2024&quot;, &quot;2024-12-20&quot;, &quot;2024-12-02&quot;, &quot;2024-11-19&quot;],
+})
+raw
+</code></pre>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<hr />
+<h2 id="s11">Lesson summary</h2>
+<ul>
+<li>Modifying: <code>df["new_col"] = ...</code>, <code>assign</code> (pipelines), <code>loc[condition, col] = value</code> (no chained assignment), <code>rename</code>, <code>drop</code>, <code>astype</code>.</li>
+<li>Speed: vectorized ≫ <code>apply</code> ≫ <code>iterrows</code>; <code>to_numpy()</code> works seamlessly with NumPy functions.</li>
+<li>Common: <code>value_counts</code>, <code>nunique</code>, <code>nlargest</code>, <code>sort_values</code>, <code>.str</code>, <code>to_csv</code> / <code>to_json</code>.</li>
+<li>Dates: <code>.dt.hour/.day_name()/.normalize()</code>; subtracting two columns gives a <code>timedelta</code>.</li>
+<li>Binning: <code>cut</code> (given edges), <code>qcut</code> (equal counts); replacing: <code>map</code>, <code>replace</code>, <code>where</code>.</li>
+</ul>
+<p><strong>Next lesson</strong>: Advanced pandas I — <code>groupby</code> aggregation, the most-used operation in data analysis.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) Which code may fail to change the original table (chained assignment)? A. <code>df.loc[df.a &gt; 0, "b"] = 1</code> &nbsp; B. <code>df[df.a &gt; 0]["b"] = 1</code> &nbsp; C. <code>df["b"] = 1</code> &nbsp; D. <code>df = df.assign(b=1)</code></li>
+<li>(S) The correct order from fastest to slowest is: A. apply &gt; vectorized &gt; iterrows &nbsp; B. vectorized &gt; apply &gt; iterrows &nbsp; C. iterrows &gt; apply &gt; vectorized &nbsp; D. all the same</li>
+<li>(T/F) <code>pd.qcut(s, 4)</code> puts roughly the same number of values in each bin.</li>
+<li>(S) To get the weekday name from a date column: A. <code>s.dt.weekday_name</code> &nbsp; B. <code>s.dt.day_name()</code> &nbsp; C. <code>s.day()</code> &nbsp; D. <code>s.str.day</code></li>
+<li>(C) How do <code>s.map({"S": "Southampton"})</code> and <code>s.replace({"S": "Southampton"})</code> differ for values not in the dictionary?</li>
+<li>(C) Write code that converts a price column like <code>"$16,900"</code> to floats.</li>
+</ol>
+<details><summary>Show answers</summary><p>1-B; 2-B; 3-T; 4-B; 5-map turns values not in the dictionary into NaN, replace keeps them unchanged; 6-<code>df["price"].str.replace(r"[$,]", "", regex=True).astype(float)</code>.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L07_pandas_read_select.html">&larr; Lesson 7</a><a href="L09_pandas_groupby.html">Lesson 9 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

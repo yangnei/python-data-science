@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 20 · Capstone Project Presentations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L20_capstone_project">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L20_capstone_project.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L20_capstone_project.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L20_capstone_project.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 20: Capstone Project Presentations</h1>
+<p><strong>Today's plan (about 2 hours)</strong></p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00–0:10</td>
+<td>Opening: rubric and Q&amp;A rules</td>
+</tr>
+<tr>
+<td>0:10–1:40</td>
+<td>Student presentations (8 min talk + 2 min Q&amp;A per group, about 9 groups)</td>
+</tr>
+<tr>
+<td>1:40–1:55</td>
+<td>Peer review; vote for "Best Insight" and "Best Chart"</td>
+</tr>
+<tr>
+<td>1:55–2:00</td>
+<td>Course wrap-up and next-step learning roadmap</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>This notebook is the <strong>capstone project template</strong>: each student makes a copy and completes their project following the structure below. The teacher edition includes a complete demo project.</p>
+</blockquote>
+<h2 id="s1">1. Project requirements</h2>
+<p>Use <strong>real public data</strong> to walk through the full data science workflow and answer 1–2 questions you genuinely care about.</p>
+<p><strong>Must include</strong></p>
+<ol>
+<li>A clear, answerable research question;</li>
+<li>Data source (link) and data description (what one row is, what the key columns mean);</li>
+<li>Data cleaning: handle at least 3 kinds of issues (missing, duplicates, types, outliers, formats…), with a reason for each step;</li>
+<li>Analysis: use at least two of <code>groupby</code> / <code>pivot_table</code> / <code>merge</code>;</li>
+<li>Visualization: at least 5 charts and at least 3 chart types, all with takeaway titles, axis labels and units;</li>
+<li>Conclusions: 3–5 key points, each backed by numbers, plus a discussion of limitations;</li>
+<li>(Bonus) A machine learning model, compared against a baseline, with the results explained.</li>
+</ol>
+<p><strong>Submit</strong>: the <code>.ipynb</code> file (runs without errors after "Restart and run all") + a 5–8 slide presentation (you can reuse the charts from the notebook).</p>
+<h2 id="s2">2. Rubric (100 points)</h2>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Points</th>
+<th>What excellent (full marks) looks like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Question &amp; data</td>
+<td>10</td>
+<td>Specific, meaningful question; reliable data source, clearly described</td>
+</tr>
+<tr>
+<td>Data cleaning</td>
+<td>20</td>
+<td>Systematic health check; sensible, justified fixes; reproducible cleaning (written as a function)</td>
+</tr>
+<tr>
+<td>Depth of analysis</td>
+<td>20</td>
+<td>Correct methods; considers groups, comparisons and confounders; goes beyond description</td>
+</tr>
+<tr>
+<td>Visualization</td>
+<td>20</td>
+<td>Suitable chart types; takeaway titles; consistent colors that highlight the point; nothing misleading</td>
+</tr>
+<tr>
+<td>Conclusions &amp; delivery</td>
+<td>20</td>
+<td>Conclusions answer the question; backed by numbers; limitations noted; clear, on-time presentation</td>
+</tr>
+<tr>
+<td>Code quality</td>
+<td>10</td>
+<td>Clear structure, appropriate comments, runs from scratch; no copy-paste repetition</td>
+</tr>
+<tr>
+<td>Bonus: modeling</td>
+<td>+10</td>
+<td>Proper data split, comparison with a baseline, sensible interpretation</td>
+</tr>
+</tbody>
+</table>
+<h2 id="s3">3. Recommended data sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>URL</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Our World in Data</td>
+<td>https://ourworldindata.org</td>
+<td>Global development, health, energy, environment; every chart can be downloaded as CSV</td>
+</tr>
+<tr>
+<td>Kaggle Datasets</td>
+<td>https://www.kaggle.com/datasets</td>
+<td>All kinds of topics; quality varies, read the descriptions</td>
+</tr>
+<tr>
+<td>Open Government Canada</td>
+<td>https://open.canada.ca</td>
+<td>Government statistics, transportation, environment</td>
+</tr>
+<tr>
+<td>Toronto Open Data</td>
+<td>https://open.toronto.ca</td>
+<td>City data: bike share, 311 requests, housing</td>
+</tr>
+<tr>
+<td>NYC Open Data</td>
+<td>https://opendata.cityofnewyork.us</td>
+<td>Taxis, restaurant inspections, air quality</td>
+</tr>
+<tr>
+<td>National Bureau of Statistics of China</td>
+<td>https://data.stats.gov.cn</td>
+<td>Chinese macroeconomic and social statistics</td>
+</tr>
+<tr>
+<td>UCI Machine Learning Repository</td>
+<td>https://archive.ics.uci.edu</td>
+<td>Classic modeling datasets</td>
+</tr>
+<tr>
+<td>Seaborn / Vega sample data</td>
+<td>used in class</td>
+<td>Good for practice, but please pick new data for the capstone</td>
+</tr>
+</tbody>
+</table>
+<h2 id="s4">4. FAQ</h2>
+<ul>
+<li><strong>Data too big?</strong> Use the techniques from Lesson 13: <code>usecols</code>, <code>dtype</code>, <code>chunksize</code>, sampling.</li>
+<li><strong>Can't find an interesting question?</strong> Start from your work, field of study or hobbies; or do EDA first (<code>pairplot</code>, group statistics) and let the data "tell" you the question.</li>
+<li><strong>Results not significant / nothing found?</strong> "No difference found" is also a conclusion. Write it up honestly and discuss possible reasons.</li>
+</ul>
+<hr />
+<h1>Project template (students start here)</h1>
+<h2 id="s5">0. Project info</h2>
+<ul>
+<li><strong>Project title</strong>:</li>
+<li><strong>Team members</strong>:</li>
+<li><strong>One-sentence summary</strong> (fill in after finishing the project):</li>
+</ul>
+<h2 id="s6">1. Research question</h2>
+<p>1.
+2.</p>
+<p><strong>Why does this question matter? Who would care about the answer?</strong></p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+# -- Font setup: lets charts show CJK text too (run once; English labels work without it) --
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # render minus signs correctly
+import seaborn as sns
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+</code></pre>
+<h2 id="s7">2. Data</h2>
+<ul>
+<li>Source:</li>
+<li>Date retrieved:</li>
+<li>Each row represents:</li>
+<li>Key columns:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Meaning</th>
+<th>Unit / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending"># TODO: load the data
+# df = pd.read_csv(&quot;...&quot;)
+</code></pre>
+<h2 id="s8">3. Data health check</h2>
+<pre><code class="language-python hljs-pending"># TODO: shape / info / describe / isna / duplicated / value_counts
+</code></pre>
+<p><strong>Issues found in the health check:</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Issue</th>
+<th>Rows affected</th>
+<th>How handled</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="s9">4. Data cleaning</h2>
+<pre><code class="language-python hljs-pending">def clean(raw):
+    &quot;&quot;&quot;Write the cleaning steps as a function so they are reproducible.&quot;&quot;&quot;
+    df = raw.copy()
+    # TODO
+    return df
+</code></pre>
+<h2 id="s10">5. Exploratory analysis and visualization</h2>
+<p>Before each chart, write one sentence on "what question this chart answers"; after it, one sentence on "what I see".</p>
+<h3>5.1</h3>
+<pre><code class="language-python hljs-pending"># TODO
+</code></pre>
+<h3>5.2</h3>
+<pre><code class="language-python hljs-pending"># TODO
+</code></pre>
+<h2 id="s11">6. (Optional) Modeling</h2>
+<pre><code class="language-python hljs-pending"># TODO
+</code></pre>
+<h2 id="s12">7. Conclusions</h2>
+<p>1.
+2.
+3.</p>
+<p><strong>Limitations:</strong></p>
+<p><strong>With more time / data, I would:</strong></p>
+<hr />
+<h2 id="s13">Course summary: what did we learn?</h2>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Tools</th>
+<th>What you can do now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Numerical computing</td>
+<td>NumPy</td>
+<td>Vectorized computation, broadcasting, random simulation, least squares</td>
+</tr>
+<tr>
+<td>Engineering toolbox</td>
+<td>datetime, csv, json, re, logging, ipytest</td>
+<td>Handle time zones, parse logs, write tests</td>
+</tr>
+<tr>
+<td>Tabular analysis</td>
+<td>pandas</td>
+<td>Read, filter, group, pivot, merge</td>
+</tr>
+<tr>
+<td>Data cleaning</td>
+<td>pandas</td>
+<td>Missing values, duplicates, outliers, big files, time series gap filling</td>
+</tr>
+<tr>
+<td>Visualization</td>
+<td>Matplotlib, Seaborn</td>
+<td>Pick the right chart and make report-quality figures</td>
+</tr>
+<tr>
+<td>Machine learning</td>
+<td>scikit-learn</td>
+<td>Regression, classification, evaluation, tuning, clustering</td>
+</tr>
+</tbody>
+</table>
+<h2 id="s14">Next-step learning roadmap</h2>
+<ul>
+<li><strong>Deeper statistics</strong>: hypothesis testing, confidence intervals, regression diagnostics (try <code>statsmodels</code>, <code>scipy.stats</code>)</li>
+<li><strong>More machine learning</strong>: gradient boosting (XGBoost / LightGBM), feature engineering, model interpretation (SHAP)</li>
+<li><strong>Deep learning &amp; AI</strong>: PyTorch, Hugging Face, and calling large language model APIs for text analysis</li>
+<li><strong>Data engineering</strong>: SQL, DuckDB, Polars, Airflow</li>
+<li><strong>Interactive presentation</strong>: Plotly, Streamlit (turn your analysis into a web app)</li>
+</ul></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><p>There is no quiz for the capstone; it is graded with the rubric in the L20 notebook. Consider a peer-review form: each student rates the other groups 1–5 on "clarity of the question / chart quality / credibility of the conclusions" and writes one suggestion.</p>
+<details><summary>Show answers</summary></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L19_ml_classification.html">&larr; Lesson 19</a><a href="syllabus.html">Syllabus &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

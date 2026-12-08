@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 10 · Advanced pandas II — MultiIndex, Reshaping and Pivot Tables</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L10_pandas_reshape_pivot">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L10_pandas_reshape_pivot.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" class="active" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L10_pandas_reshape_pivot.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L10_pandas_reshape_pivot.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 10: Advanced pandas II — MultiIndex, Reshaping and Pivot Tables</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Understand a MultiIndex and select from it with <code>loc</code>, <code>xs</code>, <code>swaplevel</code> and <code>sort_index</code>;</li>
+<li>Tell "long" tables from "wide" tables, and convert between them with <code>stack</code> / <code>unstack</code> and <code>melt</code> / <code>pivot</code>;</li>
+<li>Build Excel-style pivot tables with <code>pivot_table</code> (several values, several aggregations, total rows);</li>
+<li>Build a contingency table of two categorical variables with <code>crosstab</code>, and convert it to row / column percentages;</li>
+<li>Turn analysis results into reports "the boss can understand".</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: MultiIndex 20 min → stack / unstack 20 min → pivot_table / crosstab 25 min → melt / pivot 15 min → in-class exercises 40 min</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+pd.set_option(&quot;display.max_columns&quot;, 30)
+pd.set_option(&quot;display.width&quot;, 160)
+BASE = &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/&quot;
+
+flights = pd.read_csv(BASE + &quot;flights.csv&quot;)       # monthly international airline passengers 1949–1960 (thousands)
+titanic = pd.read_csv(BASE + &quot;titanic.csv&quot;)
+taxis = pd.read_csv(BASE + &quot;taxis.csv&quot;, parse_dates=[&quot;pickup&quot;, &quot;dropoff&quot;])
+health = pd.read_csv(BASE + &quot;healthexp.csv&quot;)
+flights.head()
+</code></pre>
+<h2 id="s1">1. Long tables vs wide tables</h2>
+<p>The same data can be laid out in two ways:</p>
+<p><strong>Long (tidy) table</strong>: one observation per row, one variable per column. <code>flights</code> is a long table: <code>year | month | passengers</code>.</p>
+<ul>
+<li>Pros: easy to filter, group and plot (Seaborn loves long tables)</li>
+<li>Cons: hard for human eyes to compare</li>
+</ul>
+<p><strong>Wide table</strong>: the different values of one variable become separate columns; for example rows are years and columns are the 12 months.</p>
+<ul>
+<li>Pros: good for people to read and for reports</li>
+<li>Cons: awkward for computing and plotting</li>
+</ul>
+<p>Converting between the two is one of the core skills of data wrangling.</p>
+<h2 id="s2">2. MultiIndex</h2>
+<p>Group by two columns, or <code>set_index</code> two columns, and you get a two-level row index.</p>
+<pre><code class="language-python hljs-pending">fl = flights.set_index([&quot;year&quot;, &quot;month&quot;])
+print(fl.index.nlevels, fl.index.names)
+fl.head(14)
+</code></pre>
+<pre><code class="language-python hljs-pending">print(fl.loc[1955].head(3))                  # first level: the whole of 1955
+print(fl.loc[(1955, &quot;July&quot;), &quot;passengers&quot;])  # both levels specified
+print(fl.xs(&quot;December&quot;, level=&quot;month&quot;).head())   # select by the second level only: every December
+</code></pre>
+<pre><code class="language-python hljs-pending"># Slicing: June–August of 1950–1952. Multi-level slices need pd.IndexSlice, and the index must be sorted
+idx = pd.IndexSlice
+fl_sorted = fl.sort_index()
+fl_sorted.loc[idx[1950:1952, [&quot;June&quot;, &quot;July&quot;, &quot;August&quot;]], :]
+</code></pre>
+<h2 id="s3">3. <code>unstack</code> and <code>stack</code></h2>
+<ul>
+<li><code>unstack()</code>: "flips" the <strong>innermost row index level</strong> into <strong>columns</strong> → wider</li>
+<li><code>stack()</code>: "folds" <strong>columns</strong> back into the innermost row index level → longer</li>
+<li><code>unstack("level_name")</code> lets you choose which level to flip</li>
+</ul>
+<pre><code class="language-python hljs-pending">wide = fl[&quot;passengers&quot;].unstack(&quot;month&quot;)
+wide.head()
+</code></pre>
+<p>⚠️ The month columns are sorted <strong>alphabetically</strong> (April, August, ...). Use an ordered categorical type or <code>reindex</code> to fix the column order:</p>
+<pre><code class="language-python hljs-pending">months = [&quot;January&quot;, &quot;February&quot;, &quot;March&quot;, &quot;April&quot;, &quot;May&quot;, &quot;June&quot;,
+          &quot;July&quot;, &quot;August&quot;, &quot;September&quot;, &quot;October&quot;, &quot;November&quot;, &quot;December&quot;]
+wide = wide[months]
+wide[&quot;Total&quot;] = wide.sum(axis=1)
+wide
+</code></pre>
+<pre><code class="language-python hljs-pending"># A wide table is good for &quot;row-wise / column-wise&quot; calculations: yearly growth rate, each month's share of the year
+print((wide[&quot;Total&quot;].pct_change() * 100).round(1).tail(5))
+share = wide[months].div(wide[&quot;Total&quot;], axis=0).round(3)
+share.loc[[1949, 1960], [&quot;January&quot;, &quot;July&quot;, &quot;November&quot;]]
+</code></pre>
+<p><strong>Finding</strong>: passenger numbers grow 10%–30% a year; July and August are the peak season and November the low season, and the seasonality grows stronger over time. This is the <strong>trend + seasonality</strong> of a time series.</p>
+<pre><code class="language-python hljs-pending">long_again = wide[months].stack().rename(&quot;passengers&quot;).reset_index()
+long_again.head()
+</code></pre>
+<h2 id="s4">4. <code>pivot_table</code>: pivot tables</h2>
+<p><code>pivot_table</code> = <code>groupby</code> + <code>unstack</code> in one step:</p>
+<pre><code class="language-python hljs-pending">pd.pivot_table(df,
+               index=&quot;rows&quot;,          # can be a list
+               columns=&quot;cols&quot;,        # can be a list
+               values=&quot;values&quot;,       # can be a list
+               aggfunc=&quot;mean&quot;,        # can be a list or a dict
+               fill_value=0,          # what to put in empty cells
+               margins=True)          # add &quot;total&quot; rows and columns
+</code></pre>
+<p><strong>Real example: a Titanic survival-rate report</strong></p>
+<pre><code class="language-python hljs-pending">pd.pivot_table(titanic, index=&quot;class&quot;, columns=&quot;sex&quot;, values=&quot;survived&quot;,
+               aggfunc=&quot;mean&quot;, margins=True, margins_name=&quot;All&quot;).round(3)
+</code></pre>
+<pre><code class="language-python hljs-pending"># Several values, several aggregations
+pd.pivot_table(titanic, index=[&quot;class&quot;, &quot;sex&quot;], values=[&quot;age&quot;, &quot;fare&quot;],
+               aggfunc={&quot;age&quot;: &quot;median&quot;, &quot;fare&quot;: [&quot;mean&quot;, &quot;max&quot;]}).round(1)
+</code></pre>
+<p><strong>Real example: a heat table of taxi trips by weekday and hour</strong></p>
+<pre><code class="language-python hljs-pending">taxis[&quot;weekday&quot;] = pd.Categorical(taxis[&quot;pickup&quot;].dt.day_name(),
+                                  categories=[&quot;Monday&quot;, &quot;Tuesday&quot;, &quot;Wednesday&quot;, &quot;Thursday&quot;,
+                                              &quot;Friday&quot;, &quot;Saturday&quot;, &quot;Sunday&quot;], ordered=True)
+taxis[&quot;hour&quot;] = taxis[&quot;pickup&quot;].dt.hour
+heat = pd.pivot_table(taxis, index=&quot;weekday&quot;, columns=&quot;hour&quot;, values=&quot;fare&quot;,
+                      aggfunc=&quot;size&quot;, fill_value=0, observed=False)
+heat
+</code></pre>
+<pre><code class="language-python hljs-pending"># Add colour to see busy and quiet times at a glance (Styler is pandas' built-in table formatting tool)
+heat.style.background_gradient(cmap=&quot;YlOrRd&quot;, axis=None)
+</code></pre>
+<h2 id="s5">5. <code>crosstab</code>: contingency tables</h2>
+<p><code>pd.crosstab(rows, cols)</code> is made for counting <strong>combinations of two categorical variables</strong>. The <code>normalize</code> parameter turns counts into proportions:</p>
+<ul>
+<li><code>normalize="index"</code>: each row sums to 1 (row percentages)</li>
+<li><code>normalize="columns"</code>: each column sums to 1</li>
+<li><code>normalize="all"</code>: the whole table sums to 1</li>
+</ul>
+<pre><code class="language-python hljs-pending">pd.crosstab(taxis[&quot;pickup_borough&quot;], taxis[&quot;dropoff_borough&quot;], margins=True)
+</code></pre>
+<pre><code class="language-python hljs-pending">pd.crosstab(titanic[&quot;class&quot;], titanic[&quot;alive&quot;], normalize=&quot;index&quot;).round(3)
+</code></pre>
+<pre><code class="language-python hljs-pending"># You can also pass values + aggfunc, similar to pivot_table
+pd.crosstab(taxis[&quot;payment&quot;], taxis[&quot;color&quot;], values=taxis[&quot;tip&quot;], aggfunc=&quot;mean&quot;).round(2)
+</code></pre>
+<h2 id="s6">6. <code>melt</code> and <code>pivot</code>: wide ↔ long</h2>
+<ul>
+<li><code>melt</code>: wide → long. <code>id_vars</code> are the columns that stay put; the other columns "melt" into two columns (variable name + value)</li>
+<li><code>pivot</code>: long → wide (no aggregation; each row/column combination must be unique; use <code>pivot_table</code> when there are duplicates)</li>
+</ul>
+<p><strong>Real example</strong>: many government statistical tables are wide (one column per year). Below is a "population of Canadian provinces" wide table (from Statistics Canada census data, in thousands):</p>
+<pre><code class="language-python hljs-pending">census = pd.DataFrame({
+    &quot;province&quot;: [&quot;Ontario&quot;, &quot;Quebec&quot;, &quot;British Columbia&quot;, &quot;Alberta&quot;],
+    &quot;2011&quot;: [12851, 7903, 4400, 3646],
+    &quot;2016&quot;: [13448, 8164, 4648, 4067],
+    &quot;2021&quot;: [14223, 8502, 5001, 4262],
+})
+census_long = census.melt(id_vars=&quot;province&quot;, var_name=&quot;year&quot;, value_name=&quot;pop_k&quot;)
+census_long[&quot;year&quot;] = census_long[&quot;year&quot;].astype(int)
+census_long
+</code></pre>
+<pre><code class="language-python hljs-pending">census_long[&quot;growth_pct&quot;] = census_long.sort_values(&quot;year&quot;).groupby(&quot;province&quot;)[&quot;pop_k&quot;].pct_change() * 100
+census_long.pivot(index=&quot;province&quot;, columns=&quot;year&quot;, values=&quot;growth_pct&quot;).round(1)
+</code></pre>
+<p><strong>Real example</strong>: <code>healthexp</code> is a long table; turn it into a "country × year" wide table for a report:</p>
+<pre><code class="language-python hljs-pending">spend_wide = health.pivot(index=&quot;Year&quot;, columns=&quot;Country&quot;, values=&quot;Spending_USD&quot;)
+spend_wide.loc[[1970, 1980, 1990, 2000, 2010, 2020]].round(0)
+</code></pre>
+<p><strong>Note</strong>: NaN appears in the wide table because some countries have no data for some years. In the long table these "gaps" are invisible (the row simply doesn't exist); they only show up after converting to wide.</p>
+<hr />
+<h2 id="s7">🧪 In-class exercises</h2>
+<h3>Exercise 1: Airline seasonality</h3>
+<p>Using <code>flights</code>:</p>
+<ol>
+<li>Use <code>pivot_table</code> to build a wide table <code>month_year</code> with months as rows (in January–December order) and years as columns;</li>
+<li>Compute each month's average passengers over the 12 years, <code>month_avg</code> (a Series in month order), and find the month with the highest average, <code>peak_month</code>;</li>
+<li>Compute each month's growth multiple from 1949 to 1960, <code>growth</code> (a Series).</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(peak_month)
+growth.round(2)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert list(month_year.index) == months and month_year.shape == (12, 12)
+assert peak_month == &quot;July&quot; and np.isclose(growth[&quot;January&quot;], 417 / 112)
+print(&quot;✅ Exercise 1 passed&quot;)
+</code></pre>
+<h3>Exercise 2: Selecting from a MultiIndex</h3>
+<p>Using <code>fl</code> (indexed by year, month):</p>
+<ol>
+<li>Take the passenger numbers for January–March 1958, as a Series <code>q1_1958</code>;</li>
+<li>Take every year's July passenger number, as a Series <code>julys</code> (indexed by year);</li>
+<li>Use <code>swaplevel</code> to turn the index into (month, year) and sort it, as <code>by_month</code>, then take all years for <code>"March"</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(q1_1958.tolist(), julys.head(3).tolist())
+march.head()
+</code></pre>
+<pre><code class="language-python hljs-pending">assert q1_1958.tolist() == [340, 318, 362]
+assert julys.loc[1960] == 622 and len(julys) == 12
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: A Titanic report</h3>
+<p>Build a pivot table <code>report</code>: rows are <code>class</code>, columns are <code>who</code> (man / woman / child), values are survival rates (as percentages, 1 decimal place), with "Total" rows and columns. Then use <code>crosstab</code> to compute the share of man / woman / child within each class, <code>composition</code> (row percentages).</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(report)
+composition
+</code></pre>
+<pre><code class="language-python hljs-pending">assert report.loc[&quot;Total&quot;, &quot;Total&quot;] == round(titanic[&quot;survived&quot;].mean() * 100, 1)
+assert np.allclose(composition.sum(axis=1), 1, atol=0.01)
+print(&quot;✅ Exercise 3 passed&quot;)
+</code></pre>
+<h3>Exercise 4: Wide table to long table</h3>
+<p>Below is a company's wide table of sales by region for four quarters.</p>
+<ol>
+<li>Use <code>melt</code> to turn it into a long table <code>sales_long</code> with columns <code>region</code>, <code>quarter</code>, <code>sales</code>;</li>
+<li>Compute the total sales of all regions in each quarter, <code>q_total</code> (a Series indexed Q1–Q4);</li>
+<li>Use <code>pivot</code> to turn it back into a wide table and add a <code>Total</code> column, as <code>sales_wide</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending">sales = pd.DataFrame({&quot;region&quot;: [&quot;East&quot;, &quot;West&quot;, &quot;North&quot;, &quot;South&quot;],
+                      &quot;Q1&quot;: [120, 95, 60, 88], &quot;Q2&quot;: [130, 101, 72, 91],
+                      &quot;Q3&quot;: [125, 110, 80, 97], &quot;Q4&quot;: [160, 120, 85, 105]})
+# TODO: write your code here
+...
+print(q_total)
+sales_wide
+</code></pre>
+<pre><code class="language-python hljs-pending">assert sales_long.shape == (16, 3) and q_total[&quot;Q4&quot;] == 470
+assert sales_wide.loc[&quot;East&quot;, &quot;Total&quot;] == 535
+print(&quot;✅ Exercise 4 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s8">📝 Homework</h2>
+<h3>Homework 1: A health spending and life expectancy report (50 points)</h3>
+<p>Using <code>health</code> (a long table):</p>
+<ol>
+<li>Build a wide table: rows are countries, columns are the years 1970, 1980, ..., 2020, values are spending per person; fill missing years with that country's <strong>nearest earlier year</strong> (hint: <code>pivot</code> to years × countries first, <code>ffill()</code>, then take the rows you need and transpose);</li>
+<li>Build a second table: rows are countries, columns are <code>spend_2020</code>, <code>life_2020</code>, <code>spend_growth_x</code> (2020 / 1970; use 1971 for Canada) and <code>life_gain</code> (life expectancy 2020 − 1970);</li>
+<li>Colour the second table with <code>.style.background_gradient</code> and export it as an HTML file (<code>to_html</code>);</li>
+<li>Write up your findings in 3 sentences.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: A taxi operations dashboard (50 points)</h3>
+<p>Using <code>taxis</code>, build three tables for the taxi company's operations manager:</p>
+<ol>
+<li><strong>Time period × area</strong>: rows are pickup boroughs (<code>pickup_borough</code>), columns are time periods (use <code>cut</code> to split the hour into <code>night 0-6</code>, <code>morning rush 6-10</code>, <code>daytime 10-16</code>, <code>evening rush 16-20</code>, <code>evening 20-24</code>), values are trip counts, with totals (<code>crosstab</code> is recommended);</li>
+<li><strong>Payment × taxi type</strong>: rows are <code>payment</code>, columns are <code>color</code>, showing both the average fare and the average tip (pass a list to <code>values</code> in <code>pivot_table</code>);</li>
+<li><strong>Flows between areas</strong>: <code>crosstab</code> of pickup borough × drop-off borough, converted to row percentages; find the pickup borough with the highest share of "cross-borough trips";</li>
+<li>Write the three tables into three sheets of one Excel file (hint: <code>with pd.ExcelWriter("dashboard.xlsx") as w: df.to_excel(w, sheet_name=...)</code>).</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<hr />
+<h2 id="s9">Lesson summary</h2>
+<ul>
+<li>Long tables suit computing and plotting, wide tables suit people; <code>stack</code> / <code>melt</code> make tables longer, <code>unstack</code> / <code>pivot</code> / <code>pivot_table</code> make them wider.</li>
+<li>MultiIndex: <code>loc[(a, b)]</code>, <code>xs(value, level=)</code>, slicing with <code>pd.IndexSlice</code> (<code>sort_index</code> first), <code>swaplevel</code>.</li>
+<li><code>pivot_table</code>: <code>index</code>, <code>columns</code>, <code>values</code>, <code>aggfunc</code>, <code>fill_value</code>, <code>margins</code>; <code>crosstab</code> for counts + <code>normalize</code>.</li>
+<li>Months, weekdays and the like need an ordered categorical or <code>reindex</code> to fix their order.</li>
+<li>Report styling: <code>df.style.background_gradient</code>; export with <code>to_excel</code> / <code>to_html</code>.</li>
+</ul>
+<p><strong>Next lesson</strong>: Advanced pandas III — <code>concat</code>, <code>merge</code> and <code>join</code>, for putting several tables together.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) The method that turns a long table into a wide one is: A. <code>melt</code> &nbsp; B. <code>stack</code> &nbsp; C. <code>unstack</code> &nbsp; D. <code>concat</code></li>
+<li>(S) The main difference between <code>pivot</code> and <code>pivot_table</code>: A. none &nbsp; B. <code>pivot_table</code> can aggregate duplicate combinations &nbsp; C. <code>pivot</code> can add total rows &nbsp; D. <code>pivot</code> is faster so it's always better</li>
+<li>(T/F) <code>pd.crosstab(a, b, normalize="index")</code> makes each row sum to 1.</li>
+<li>(S) After <code>unstack</code>, the month columns are in alphabetical order. The fix is: A. <code>sort_values</code> &nbsp; B. <code>reindex(columns=months)</code> or an ordered categorical &nbsp; C. <code>rename</code> &nbsp; D. it can't be fixed</li>
+<li>(C) Turn a wide table <code>region, Q1, Q2, Q3, Q4</code> into a long table <code>region, quarter, sales</code>.</li>
+<li>(C) Why do NaNs "pop up" after turning a long table into a wide one?</li>
+</ol>
+<details><summary>Show answers</summary><p>1-C; 2-B; 3-T; 4-B; 5-<code>df.melt(id_vars="region", var_name="quarter", value_name="sales")</code>; 6-In the long table a missing combination simply has no row, so you can't see it; the wide table lists every combination, which exposes the gaps.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L09_pandas_groupby.html">&larr; Lesson 9</a><a href="L11_pandas_merge_concat.html">Lesson 11 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

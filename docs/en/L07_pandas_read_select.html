@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 7 · pandas I — Series, DataFrame, Reading and Selecting Data</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L07_pandas_read_select">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L07_pandas_read_select.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" class="active" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L07_pandas_read_select.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L07_pandas_read_select.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 7: pandas I — Series, DataFrame, Reading and Selecting Data</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Explain what a <code>Series</code> and a <code>DataFrame</code> are, and how they relate to NumPy arrays and Python dicts;</li>
+<li>Read real data from various sources with <code>read_csv</code> (and its common parameters), <code>read_json</code> and <code>read_html</code>;</li>
+<li>Get to know a new dataset quickly with <code>head</code> / <code>info</code> / <code>describe</code> / <code>value_counts</code>;</li>
+<li>Select rows and columns with <code>[]</code>, <code>loc</code>, <code>iloc</code>, boolean conditions, <code>query</code>, <code>isin</code> and <code>between</code>, and set a meaningful index.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: objects and reading 35 min → getting to know the data 15 min → selecting and filtering 35 min (with the Titanic case) → in-class exercises 35 min</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+pd.set_option(&quot;display.max_columns&quot;, 20)
+print(&quot;pandas&quot;, pd.__version__)
+</code></pre>
+<h2 id="s1">1. The two core objects</h2>
+<ul>
+<li><strong>Series</strong>: a 1-D array with "labels" (an index). Think of it as "a NumPy array + dictionary keys".</li>
+<li><strong>DataFrame</strong>: a table. Every column is a Series, and all columns share the same row index.</li>
+</ul>
+<pre><code class="language-python hljs-pending">s = pd.Series([3.2, 4.8, 2.1], index=[&quot;Toronto&quot;, &quot;Vancouver&quot;, &quot;Montreal&quot;], name=&quot;gdp_growth&quot;)
+print(s)
+print(s[&quot;Vancouver&quot;], s.values, s.index.tolist())
+
+df = pd.DataFrame({
+    &quot;city&quot;: [&quot;Toronto&quot;, &quot;Waterloo&quot;, &quot;Ottawa&quot;, &quot;Montreal&quot;],
+    &quot;province&quot;: [&quot;ON&quot;, &quot;ON&quot;, &quot;ON&quot;, &quot;QC&quot;],
+    &quot;population_k&quot;: [2794, 121, 1017, 1762],
+    &quot;area_km2&quot;: [631, 64, 2790, 365],
+})
+df
+</code></pre>
+<h2 id="s2">2. Read real data and "take a look"</h2>
+<p><code>pd.read_csv</code> can read a URL directly. We use Seaborn's public sample dataset <strong>tips</strong> (restaurant tipping records, 244 rows).</p>
+<p>The "three moves" for any new dataset:</p>
+<ol>
+<li><code>df.head()</code> / <code>df.sample()</code>: see what a few rows look like</li>
+<li><code>df.info()</code>: how many rows, the type of each column, any missing values</li>
+<li><code>df.describe()</code>: a statistical summary of the numeric columns</li>
+</ol>
+<pre><code class="language-python hljs-pending">URL = &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/tips.csv&quot;
+tips = pd.read_csv(URL)
+tips.head()
+</code></pre>
+<pre><code class="language-python hljs-pending">tips.info()
+</code></pre>
+<pre><code class="language-python hljs-pending">tips.describe()
+</code></pre>
+<pre><code class="language-python hljs-pending">print(tips.shape, tips.columns.tolist())
+print(tips[&quot;day&quot;].unique())
+tips.describe(include=&quot;object&quot;)
+</code></pre>
+<h3>Common <code>read_csv</code> parameters</h3>
+<p>Real-world CSVs are rarely "just right". These parameters solve most problems:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Purpose</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sep</code></td>
+<td>Delimiter</td>
+<td><code>sep=";"</code> (common in Europe), <code>sep="\t"</code></td>
+</tr>
+<tr>
+<td><code>usecols</code></td>
+<td>Read only the columns you need</td>
+<td><code>usecols=["date", "fare"]</code></td>
+</tr>
+<tr>
+<td><code>parse_dates</code></td>
+<td>Parse columns as dates</td>
+<td><code>parse_dates=["pickup"]</code></td>
+</tr>
+<tr>
+<td><code>index_col</code></td>
+<td>Choose the index column</td>
+<td><code>index_col="id"</code></td>
+</tr>
+<tr>
+<td><code>na_values</code></td>
+<td>Which values count as missing</td>
+<td><code>na_values=["N/A", "-", "?"]</code></td>
+</tr>
+<tr>
+<td><code>dtype</code></td>
+<td>Specify types</td>
+<td><code>dtype={"zip": str}</code> (keeps leading zeros in postal/ZIP codes)</td>
+</tr>
+<tr>
+<td><code>nrows</code> / <code>skiprows</code></td>
+<td>Read only the first n rows / skip some rows</td>
+<td><code>nrows=1000</code> for a trial read</td>
+</tr>
+<tr>
+<td><code>encoding</code></td>
+<td>File encoding</td>
+<td><code>encoding="latin-1"</code> or <code>encoding="gbk"</code> (files exported by older Windows software)</td>
+</tr>
+<tr>
+<td><code>thousands</code></td>
+<td>Thousands separator</td>
+<td><code>thousands=","</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Real example: New York taxi trips</strong>. Read only the columns we need, and parse the pickup and drop-off times as dates:</p>
+<pre><code class="language-python hljs-pending">taxis = pd.read_csv(
+    &quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/taxis.csv&quot;,
+    usecols=[&quot;pickup&quot;, &quot;dropoff&quot;, &quot;distance&quot;, &quot;fare&quot;, &quot;tip&quot;, &quot;payment&quot;, &quot;pickup_borough&quot;],
+    parse_dates=[&quot;pickup&quot;, &quot;dropoff&quot;],
+)
+taxis.info()
+</code></pre>
+<p><strong>Real example: reading JSON</strong>. <code>pd.read_json</code> turns JSON in "list of dicts" form straight into a table. Compare that with the hand-written loop from last lesson:</p>
+<pre><code class="language-python hljs-pending">flights = pd.read_json(&quot;https://raw.githubusercontent.com/vega/vega-datasets/main/data/flights-2k.json&quot;)
+flights[&quot;date&quot;] = pd.to_datetime(flights[&quot;date&quot;], format=&quot;%Y/%m/%d %H:%M&quot;)
+print(flights.dtypes)
+flights.head()
+</code></pre>
+<p><strong>Real example: reading tables from a web page</strong>. <code>pd.read_html</code> reads the <code>&lt;table&gt;</code> elements in a web page directly into a list of DataFrames (it needs <code>lxml</code>, which Colab has preinstalled). Below we demonstrate with a small HTML string; in practice you just pass a URL.</p>
+<blockquote>
+<p>When reading web pages, respect the site's terms of use and don't scrape at high frequency.</p>
+</blockquote>
+<pre><code class="language-python hljs-pending">from io import StringIO
+html = &quot;&quot;&quot;&lt;table&gt;
+&lt;tr&gt;&lt;th&gt;Province&lt;/th&gt;&lt;th&gt;Capital&lt;/th&gt;&lt;th&gt;Population (2021)&lt;/th&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Ontario&lt;/td&gt;&lt;td&gt;Toronto&lt;/td&gt;&lt;td&gt;14,223,942&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Quebec&lt;/td&gt;&lt;td&gt;Quebec City&lt;/td&gt;&lt;td&gt;8,501,833&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;British Columbia&lt;/td&gt;&lt;td&gt;Victoria&lt;/td&gt;&lt;td&gt;5,000,879&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;&quot;&quot;&quot;
+provinces = pd.read_html(StringIO(html), thousands=&quot;,&quot;)[0]
+print(provinces.dtypes)
+provinces
+</code></pre>
+<p>Other common readers: <code>pd.read_excel</code> (Excel), <code>pd.read_parquet</code> (a columnar format common with big data, covered in Lesson 13), <code>pd.read_sql</code> (databases), <code>pd.read_clipboard</code> (reads a table you just copied; works in local Jupyter).</p>
+<h2 id="s3">3. "Navigating" a DataFrame: selecting columns and rows</h2>
+<table>
+<thead>
+<tr>
+<th>Syntax</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>df["col"]</code></td>
+<td>Select one column (gives a Series)</td>
+</tr>
+<tr>
+<td><code>df[["a", "b"]]</code></td>
+<td>Select several columns (gives a DataFrame)</td>
+</tr>
+<tr>
+<td><code>df.loc[row_labels, col_labels]</code></td>
+<td>Select <strong>by label</strong>; slices <strong>include</strong> the end point</td>
+</tr>
+<tr>
+<td><code>df.iloc[row_positions, col_positions]</code></td>
+<td>Select <strong>by position</strong> (integers); slices exclude the end point</td>
+</tr>
+<tr>
+<td><code>df[boolean_condition]</code> / <code>df.loc[boolean_condition, cols]</code></td>
+<td>Filter rows by a condition</td>
+</tr>
+<tr>
+<td><code>df.query("condition string")</code></td>
+<td>Write the condition as a string; easier to read</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-python hljs-pending">print(tips[&quot;total_bill&quot;].head(3))
+tips[[&quot;total_bill&quot;, &quot;tip&quot;]].head(3)
+</code></pre>
+<pre><code class="language-python hljs-pending">print(tips.loc[0, &quot;tip&quot;])               # row label 0, column tip
+print(tips.iloc[0, 1])                  # row 0, column 1
+tips.loc[2:4, &quot;total_bill&quot;:&quot;sex&quot;]       # note: a loc slice includes 4 and &quot;sex&quot;
+</code></pre>
+<pre><code class="language-python hljs-pending">tips.iloc[-3:, :3]                      # last 3 rows, first 3 columns
+</code></pre>
+<pre><code class="language-python hljs-pending"># Filtering: weekend dinners with a bill over $40
+big_weekend = tips[(tips[&quot;day&quot;].isin([&quot;Sat&quot;, &quot;Sun&quot;])) &amp; (tips[&quot;total_bill&quot;] &gt; 40)]
+big_weekend
+</code></pre>
+<pre><code class="language-python hljs-pending"># The same filter written with query
+tips.query(&quot;day in ['Sat', 'Sun'] and total_bill &gt; 40&quot;)[[&quot;total_bill&quot;, &quot;tip&quot;, &quot;size&quot;]]
+</code></pre>
+<h3>Setting a meaningful index</h3>
+<p>The default index is 0, 1, 2, .... If a column is itself a unique identifier (a city name, a student ID), you can make it the index so <code>loc</code> lookups are easy.</p>
+<pre><code class="language-python hljs-pending">cities = df.set_index(&quot;city&quot;)
+print(cities.loc[&quot;Waterloo&quot;])
+print(cities.loc[[&quot;Toronto&quot;, &quot;Ottawa&quot;], &quot;population_k&quot;])
+cities.reset_index().head(2)    # turn it back into a normal column
+</code></pre>
+<h3>Real example: Titanic passenger data</h3>
+<p>Records of 891 passengers on the Titanic in 1912: whether they survived, ticket class, sex, age, number of relatives aboard, fare, port of embarkation and more. It is one of the most classic beginner datasets in data science.</p>
+<p>We answer a few questions with "selecting + filtering":</p>
+<pre><code class="language-python hljs-pending">titanic = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/titanic.csv&quot;)
+titanic.head()
+</code></pre>
+<pre><code class="language-python hljs-pending"># Q1: what was the overall survival rate? And for women and men?
+print(&quot;Overall:&quot;, titanic[&quot;survived&quot;].mean().round(3))
+print(&quot;Women:&quot;, titanic.loc[titanic[&quot;sex&quot;] == &quot;female&quot;, &quot;survived&quot;].mean().round(3))
+print(&quot;Men:&quot;, titanic.loc[titanic[&quot;sex&quot;] == &quot;male&quot;, &quot;survived&quot;].mean().round(3))
+</code></pre>
+<pre><code class="language-python hljs-pending"># Q2: how many first-class children (&lt; 12 years old) were there? How many survived?
+kids_first = titanic.query(&quot;pclass == 1 and age &lt; 12&quot;)
+print(len(kids_first), &quot;children,&quot;, kids_first[&quot;survived&quot;].sum(), &quot;survived&quot;)
+kids_first[[&quot;sex&quot;, &quot;age&quot;, &quot;fare&quot;, &quot;survived&quot;]]
+</code></pre>
+<pre><code class="language-python hljs-pending"># Q3: who were the 5 passengers with the highest fares? Where did they board?
+titanic.sort_values(&quot;fare&quot;, ascending=False).head(5)[[&quot;pclass&quot;, &quot;sex&quot;, &quot;age&quot;, &quot;fare&quot;, &quot;embark_town&quot;, &quot;alive&quot;]]
+</code></pre>
+<pre><code class="language-python hljs-pending"># Q4: are many passengers missing an age? Which class are they mostly in?
+missing_age = titanic[titanic[&quot;age&quot;].isna()]
+print(&quot;Missing age:&quot;, len(missing_age), &quot;passengers&quot;)
+print(missing_age[&quot;class&quot;].value_counts())
+</code></pre>
+<p><strong>Observations</strong>: "women and children first" is clearly visible in the data; third-class passengers are most often missing an age, which shows that <strong>missingness itself can carry information</strong> (third-class records may have been kept less carefully). Lesson 12 picks this up again.</p>
+<h3><code>between</code>, <code>isin</code>, <code>str.contains</code>: handy filtering helpers</h3>
+<pre><code class="language-python hljs-pending">print(len(titanic[titanic[&quot;age&quot;].between(20, 30)]))           # both ends included
+print(len(titanic[titanic[&quot;embark_town&quot;].isin([&quot;Cherbourg&quot;, &quot;Queenstown&quot;])]))
+print(len(taxis[taxis[&quot;pickup_borough&quot;].str.contains(&quot;Man&quot;, na=False)]))   # na=False: treat missing values as no match
+</code></pre>
+<hr />
+<h2 id="s4">🧪 In-class exercises</h2>
+<p>Keep using the <code>tips</code> data.</p>
+<h3>Exercise 1: Data overview</h3>
+<p>Answer with code (store results in the matching variables):</p>
+<ol>
+<li>How many rows <code>n_rows</code> and columns <code>n_cols</code> are there?</li>
+<li>The average tip <code>tip_mean</code> (rounded to 2 decimals).</li>
+<li>How many records are from smokers (<code>smoker == "Yes"</code>), <code>n_smoker</code>?</li>
+<li>Which day has the most records, <code>busiest_day</code>?</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(n_rows, n_cols, tip_mean, n_smoker, busiest_day)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert (n_rows, n_cols) == (244, 7) and tip_mean == 3.0
+assert n_smoker == 93 and busiest_day == &quot;Sat&quot;
+print(&quot;✅ Exercise 1 passed&quot;)
+</code></pre>
+<h3>Exercise 2: Selecting and filtering</h3>
+<ol>
+<li>Use <code>iloc</code> to take rows 10 to 14 (5 rows) and the first 3 columns, as <code>block</code>.</li>
+<li>Find <strong>lunch</strong> records (<code>time == "Lunch"</code>) with a party <code>size</code> of 4 or more, keeping only the <code>total_bill</code>, <code>tip</code> and <code>size</code> columns, as <code>big_lunch</code>.</li>
+<li>Use <code>query</code> to find records where the payer is female (<code>sex == "Female"</code>) and the tip is over $5, as <code>generous_f</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(block.shape, big_lunch.shape, generous_f.shape)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert block.shape == (5, 3) and block.index.tolist() == [10, 11, 12, 13, 14]
+assert big_lunch.shape == (9, 3) and list(big_lunch.columns) == [&quot;total_bill&quot;, &quot;tip&quot;, &quot;size&quot;]
+assert len(generous_f) == 4
+print(&quot;✅ Exercise 2 passed&quot;)
+</code></pre>
+<h3>Exercise 3: Titanic detective</h3>
+<p>Answer using <code>titanic</code> (store results in the matching variables):</p>
+<ol>
+<li>The survival rate of passengers who boarded at Cherbourg (<code>embark_town == "Cherbourg"</code>), <code>p_cherbourg</code> (rounded to 3 decimals);</li>
+<li>How many third-class men were travelling alone (<code>alone == True</code>), <code>n_alone_3m</code>;</li>
+<li>Passengers whose fare is between 50 and 100 (both included), sorted by fare from highest to lowest; take the <code>age</code>, <code>fare</code> and <code>class</code> of the top 3 as <code>top_mid_fare</code>;</li>
+<li>Use <code>iloc</code> to take the passenger in row 100 (by position) as a Series <code>p100</code>. Did they survive?</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(p_cherbourg, n_alone_3m)
+print(top_mid_fare)
+print(p100[[&quot;sex&quot;, &quot;age&quot;, &quot;class&quot;, &quot;alive&quot;]])
+</code></pre>
+<pre><code class="language-python hljs-pending">assert p_cherbourg == 0.554 and n_alone_3m == 264
+assert len(top_mid_fare) == 3 and top_mid_fare[&quot;fare&quot;].iloc[0] &lt;= 100
+assert p100[&quot;age&quot;] == 28.0
+print(&quot;✅ Exercise 3 passed&quot;)
+</code></pre>
+<h3>Exercise 4: Taxi data</h3>
+<p>Using the <code>taxis</code> read in this lesson:</p>
+<ol>
+<li>How many trips were picked up in Manhattan (<code>pickup_borough == "Manhattan"</code>) and paid by credit card (<code>payment == "credit card"</code>), <code>n_mc</code>;</li>
+<li>Set <code>pickup</code> as the index to get <code>tx</code>, then use <code>loc</code> to take all trips on 2019-03-15 (hint: with a date index you can write <code>tx.loc["2019-03-15"]</code>), as <code>day15</code>;</li>
+<li>How many miles was the trip with the highest fare in <code>day15</code>, <code>far15</code>?</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+print(n_mc, len(day15), far15)
+</code></pre>
+<pre><code class="language-python hljs-pending">assert n_mc == ((taxis[&quot;pickup_borough&quot;] == &quot;Manhattan&quot;) &amp; (taxis[&quot;payment&quot;] == &quot;credit card&quot;)).sum()
+assert day15.index.min().day == 15 and day15.index.max().day == 15
+print(&quot;✅ Exercise 4 passed&quot;)
+</code></pre>
+<hr />
+<h2 id="s5">📝 Homework</h2>
+<h3>Homework 1: A first look at penguins (50 points)</h3>
+<p>Read Seaborn's <strong>penguins</strong> data (measurements of 3 penguin species from the Palmer Archipelago, Antarctica, from the Palmer LTER long-term ecological research station):</p>
+<pre><code class="language-python hljs-pending">peng = pd.read_csv(&quot;https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv&quot;)
+</code></pre>
+<ol>
+<li>How many rows and columns are there? Which columns have missing values, and how many each? (Hint: <code>isna().sum()</code>)</li>
+<li>How many species (<code>species</code>) and islands (<code>island</code>) are there? How many penguins of each species? Which species live on each island?</li>
+<li>Find the 5 heaviest penguins and show species, island, sex and body mass.</li>
+<li>How many male penguins on Biscoe island weigh more than 5,000 g? (First check how the values in the <code>sex</code> column are actually written!)</li>
+<li>Set <code>species</code> as the index and use <code>loc</code> to take the bill length (<code>bill_length_mm</code>) of all Chinstrap penguins, then compute the average.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: Find a dataset of your own (50 points)</h3>
+<p>Find a CSV that interests you (≥ 200 rows) on any of the sites below, read it in Colab, and complete the following:</p>
+<ul>
+<li>Suggested sources: <a href="https://ourworldindata.org" target="_blank" rel="noopener">Our World in Data</a> (every chart has Download → CSV underneath), <a href="https://www.kaggle.com/datasets" target="_blank" rel="noopener">Kaggle Datasets</a>, <a href="https://open.canada.ca" target="_blank" rel="noopener">Open Government Canada</a>, <a href="https://open.toronto.ca" target="_blank" rel="noopener">Toronto Open Data</a>, <a href="https://data.gov" target="_blank" rel="noopener">data.gov</a></li>
+<li>Or use this one directly: <code>https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv</code> (CO2 emissions by country and year)</li>
+</ul>
+<ol>
+<li>In Markdown, state clearly: the link to the data source, what each row represents, and the meaning of the 3 columns you care about;</li>
+<li>Use at least 2 <code>read_csv</code> parameters when reading (such as <code>usecols</code>, <code>parse_dates</code>, <code>na_values</code>);</li>
+<li>Run <code>info()</code> and <code>describe()</code>, and write down 2 "suspicious" things you find (missing values, outliers, wrong types, ...);</li>
+<li>Answer 2 questions you're interested in by filtering with <code>loc</code> / <code>query</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<hr />
+<h2 id="s6">Lesson summary</h2>
+<ul>
+<li><code>Series</code> = a labelled 1-D array; <code>DataFrame</code> = several Series sharing a row index.</li>
+<li>Reading: <code>read_csv</code> (<code>usecols</code>, <code>parse_dates</code>, <code>na_values</code>, <code>dtype</code>, <code>sep</code>, <code>encoding</code>, ...), <code>read_json</code>, <code>read_html</code>, <code>read_excel</code>.</li>
+<li>Three moves for new data: <code>head</code> → <code>info</code> → <code>describe</code> (plus <code>value_counts</code>).</li>
+<li>Selecting: <code>[]</code> for columns; <code>loc</code> by label (slices include the end); <code>iloc</code> by position; boolean conditions / <code>query</code> / <code>isin</code> / <code>between</code> to filter rows; <code>set_index</code> makes lookups easier.</li>
+</ul>
+<p><strong>Next lesson</strong>: pandas II — modifying and adding data, the speed of vectorization, dates and strings, binning.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) With the default integer index, how many rows do <code>df.loc[2:4]</code> and <code>df.iloc[2:4]</code> return? A. 3 and 2 &nbsp; B. 2 and 3 &nbsp; C. 3 and 3 &nbsp; D. 2 and 2</li>
+<li>(S) The <code>read_csv</code> argument that turns <code>"N/A"</code> and <code>"-"</code> into missing values is: A. <code>usecols</code> &nbsp; B. <code>na_values</code> &nbsp; C. <code>dtype</code> &nbsp; D. <code>parse_dates</code></li>
+<li>(T/F) <code>df["a", "b"]</code> selects columns a and b together.</li>
+<li>(S) The most direct way to see the types and missing values of new data is: A. <code>df.head()</code> &nbsp; B. <code>df.info()</code> &nbsp; C. <code>df.describe()</code> &nbsp; D. <code>df.shape</code></li>
+<li>(C) Using <code>query</code>, select Titanic passengers in first class who are younger than 18.</li>
+<li>(C) Why write <code>dtype={"zip": str}</code> when reading a postal code column?</li>
+</ol>
+<details><summary>Show answers</summary><p>1-A (loc includes the end point); 2-B; 3-F (write <code>df[["a", "b"]]</code>); 4-B; 5-<code>titanic.query("pclass == 1 and age &lt; 18")</code>; 6-Otherwise it is read as a number and loses leading zeros (<code>02134</code> becomes <code>2134</code>).</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L06_toolbox_regex_logging_testing.html">&larr; Lesson 6</a><a href="L08_pandas_transform.html">Lesson 8 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

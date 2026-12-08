@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem("lp.theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<title>Lesson 16 · Seaborn I — Distribution Plots and Relational Plots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+</head>
+<body data-page="L16_seaborn_distribution_relational">
+<header class="site"><div class="nav-inner"><a class="brand" href="index.html">Python <span class="py">Data Science</span></a><div class="nav-tools"><a class="lang-toggle" href="../L16_seaborn_distribution_relational.html" hreflang="zh-CN" title="中文版">中文</a><button class="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="Toggle theme"><span class="ti-moon" aria-hidden="true">&#9790;</span><span class="ti-sun" aria-hidden="true">&#9728;</span></button></div><nav class="nav-links"><a href="index.html">Home</a><a href="index.html#toc">Contents</a><a href="L02_numpy_basics.html" title="Lessons 2–4">NumPy</a><a href="L05_toolbox_time_files.html" title="Lessons 5–6">Toolbox</a><a href="L07_pandas_read_select.html" title="Lessons 7–8">pandas</a><a href="L09_pandas_groupby.html" title="Lessons 9–11">Adv. pandas</a><a href="L12_cleaning_missing_duplicates.html" title="Lessons 12–13">Cleaning</a><a href="L14_matplotlib_basics.html" title="Lessons 14–15">Matplotlib</a><a href="L16_seaborn_distribution_relational.html" class="active" title="Lessons 16–17">Seaborn</a><a href="L18_ml_regression.html" title="Lessons 18–19">ML</a><a href="syllabus.html">Syllabus</a><a class="dl" href="python2-notebooks.zip" download title="All student notebooks">.ipynb&nbsp;&#8595;</a></nav></div></header>
+<main>
+<article>
+<aside class="nb-bar">
+  <a class="nb-btn nb-primary" href="https://colab.research.google.com/github/yangnei/python-data-science/blob/main/docs/en/notebooks/L16_seaborn_distribution_relational.ipynb" target="_blank" rel="noopener">Open this lesson in Colab &#8599;</a>
+  <a class="nb-btn" href="notebooks/L16_seaborn_distribution_relational.ipynb" download>&#8595; Download .ipynb</a>
+  <span class="nb-tip">In Colab, first choose “File → Save a copy in Drive”, then start working.</span>
+</aside>
+  <div id="lesson" class="md"><h1>Lesson 16: Seaborn I — Distribution Plots and Relational Plots</h1>
+<p><strong>Learning goals</strong>: by the end of this lesson you should be able to</p>
+<ol>
+<li>Describe how Seaborn relates to Matplotlib, and Seaborn's core idea: <strong>long table + mappings</strong> (<code>x</code>, <code>y</code>, <code>hue</code>, <code>size</code>, <code>style</code>);</li>
+<li>Show and compare distributions with <code>histplot</code>, <code>kdeplot</code>, <code>ecdfplot</code> and <code>rugplot</code>, and understand parameters such as <code>stat</code>, <code>common_norm</code> and <code>multiple</code>;</li>
+<li>Show the relationship between two variables with <code>scatterplot</code> and <code>lineplot</code>, and understand the confidence interval <code>lineplot</code> computes automatically;</li>
+<li>Make <strong>faceted plots</strong> (split into several subplots by category) with <code>displot</code> and <code>relplot</code>;</li>
+<li>Tell "axes-level functions" from "figure-level functions", and know how to customize each.</li>
+</ol>
+<p><strong>Class pacing (about 2 hours)</strong>: the Seaborn idea 15 min → distribution plots 40 min → relational plots 35 min → in-class exercises 30 min</p>
+<pre><code class="language-python hljs-pending">import numpy as np
+import pandas as pd
+# -- Font setup: lets charts show CJK text too (run once; English labels work without it) --
+import os, urllib.request
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+FONT_FILE = &quot;NotoSansSC-Regular.otf&quot;
+if not os.path.exists(FONT_FILE):
+    urllib.request.urlretrieve(
+        &quot;https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf&quot;,
+        FONT_FILE)
+fm.fontManager.addfont(FONT_FILE)
+CN_FONT = fm.FontProperties(fname=FONT_FILE).get_name()
+plt.rcParams[&quot;font.family&quot;] = CN_FONT
+plt.rcParams[&quot;axes.unicode_minus&quot;] = False      # render minus signs correctly
+import seaborn as sns
+sns.set_theme(style=&quot;whitegrid&quot;, font=CN_FONT, rc={&quot;axes.unicode_minus&quot;: False})
+print(&quot;seaborn&quot;, sns.__version__)
+</code></pre>
+<h2 id="s1">1. Why Seaborn?</h2>
+<p>Seaborn is built on top of Matplotlib and specializes in <strong>statistical charts</strong>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Matplotlib</th>
+<th>Seaborn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Input</td>
+<td>Arrays</td>
+<td><strong>DataFrame + column names</strong></td>
+</tr>
+<tr>
+<td>Colouring by group</td>
+<td>Write a loop yourself</td>
+<td>One parameter: <code>hue="column"</code></td>
+</tr>
+<tr>
+<td>Statistical computation</td>
+<td>Do it yourself (binning, means, confidence intervals)</td>
+<td>Done automatically</td>
+</tr>
+<tr>
+<td>Appearance</td>
+<td>Needs tweaking</td>
+<td>Good by default</td>
+</tr>
+<tr>
+<td>Fine control</td>
+<td>✅ Strong</td>
+<td>Done through Matplotlib</td>
+</tr>
+</tbody>
+</table>
+<p>Compare: last lesson the "flipper length distribution of three penguin species" took a loop; in Seaborn it's one line:</p>
+<pre><code class="language-python hljs-pending">peng = sns.load_dataset(&quot;penguins&quot;)          # equivalent to pd.read_csv(&quot;.../penguins.csv&quot;)
+sns.histplot(data=peng, x=&quot;flipper_length_mm&quot;, hue=&quot;species&quot;)
+plt.show()
+</code></pre>
+<h3>The core of Seaborn: "mapping" columns to visual elements</h3>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Maps to</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x</code>, <code>y</code></td>
+<td>Position</td>
+<td><code>x="bill_length_mm"</code></td>
+</tr>
+<tr>
+<td><code>hue</code></td>
+<td>Colour</td>
+<td><code>hue="species"</code></td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td>Point size</td>
+<td><code>size="body_mass_g"</code></td>
+</tr>
+<tr>
+<td><code>style</code></td>
+<td>Point shape / line style</td>
+<td><code>style="sex"</code></td>
+</tr>
+<tr>
+<td><code>col</code>, <code>row</code></td>
+<td>Split into several subplots (figure-level functions only)</td>
+<td><code>col="island"</code></td>
+</tr>
+</tbody>
+</table>
+<p>The data needs to be a <strong>long table</strong> (one observation per row); <code>melt</code> from Lesson 10 is very useful here.</p>
+<h2 id="s2">2. Distribution plots</h2>
+<h3>2.1 Histograms with <code>histplot</code></h3>
+<p>Important parameters:</p>
+<ul>
+<li><code>bins</code> / <code>binwidth</code>: number of bins / bin width</li>
+<li><code>stat</code>: <code>"count"</code> (default), <code>"percent"</code>, <code>"density"</code> (area sums to 1), <code>"probability"</code></li>
+<li><code>multiple</code>: how to arrange several groups: <code>"layer"</code> (overlaid), <code>"stack"</code>, <code>"dodge"</code> (side by side), <code>"fill"</code> (filled, to see proportions)</li>
+<li><code>common_norm=False</code>: normalize each group separately (important when group sizes differ a lot)</li>
+<li><code>kde=True</code>: add a smooth curve</li>
+<li><code>log_scale=True</code>: log scale</li>
+</ul>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(2, 2, figsize=(13, 8))
+for ax, m in zip(axes.flat, [&quot;layer&quot;, &quot;stack&quot;, &quot;dodge&quot;, &quot;fill&quot;]):
+    sns.histplot(data=peng, x=&quot;body_mass_g&quot;, hue=&quot;species&quot;, multiple=m, bins=20, ax=ax)
+    ax.set_title(f'multiple=&quot;{m}&quot;')
+plt.tight_layout()
+plt.show()
+</code></pre>
+<p><strong>Real example: diamond prices</strong> (prices, carats, cut, colour and clarity of about 54,000 diamonds). Prices span a huge range (a few hundred to nearly $20,000), so a log scale shows them more clearly.</p>
+<pre><code class="language-python hljs-pending">diamonds = sns.load_dataset(&quot;diamonds&quot;)
+print(diamonds.shape)
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 4))
+sns.histplot(data=diamonds, x=&quot;price&quot;, ax=axes[0])
+axes[0].set_title(&quot;Linear scale: extremely right-skewed&quot;)
+sns.histplot(data=diamonds, x=&quot;price&quot;, log_scale=True, kde=True, ax=axes[1])
+axes[1].set_title(&quot;Log scale: two 'peaks' appear&quot;)
+plt.show()
+</code></pre>
+<h3>2.2 Kernel density estimates with <code>kdeplot</code></h3>
+<p>A KDE estimates the shape of a distribution with a <strong>smooth curve</strong>, which is better than a histogram for <strong>overlaying several groups</strong>.</p>
+<ul>
+<li><code>bw_adjust</code>: amount of smoothing (smaller is "jumpier", larger is smoother)</li>
+<li><code>fill=True</code>: fill the area</li>
+<li><code>common_norm=False</code>: the area under each group's curve is 1</li>
+</ul>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 3, figsize=(16, 4))
+for ax, bw in zip(axes, [0.3, 1, 3]):
+    sns.kdeplot(data=peng, x=&quot;flipper_length_mm&quot;, hue=&quot;species&quot;, fill=True, bw_adjust=bw, ax=ax)
+    ax.set_title(f&quot;bw_adjust = {bw}&quot;)
+plt.tight_layout()
+plt.show()
+</code></pre>
+<p><strong>Real example: does a better diamond cut mean a higher price?</strong></p>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(10, 4.5))
+sns.kdeplot(data=diamonds, x=&quot;price&quot;, hue=&quot;cut&quot;, log_scale=True, common_norm=False, ax=ax)
+ax.set_title(&quot;Surprise: the best cut (Ideal) clusters at low prices&quot;)
+plt.show()
+</code></pre>
+<p>This is a classic <strong>Simpson's paradox</strong>-style trap: Ideal-cut diamonds tend to be <strong>smaller in carat</strong>, and carat is the main driver of price. Before comparing prices, control for carat (we check this with a scatter plot below).</p>
+<h3>2.3 Empirical cumulative distributions with <code>ecdfplot</code></h3>
+<p>An ECDF answers "what share of the data is ≤ x?" It needs no choice of bins or bandwidth, <strong>no tuning at all</strong>, and is very clear when comparing several groups.</p>
+<pre><code class="language-python hljs-pending">taxis = sns.load_dataset(&quot;taxis&quot;)
+fig, ax = plt.subplots(figsize=(9, 4.5))
+sns.ecdfplot(data=taxis, x=&quot;distance&quot;, hue=&quot;color&quot;, ax=ax)
+ax.set(xlim=(0, 15), title=&quot;Green taxi trips are longer: half of them exceed about 2 miles&quot;, xlabel=&quot;Distance (miles)&quot;, ylabel=&quot;Cumulative share&quot;)
+ax.axhline(0.5, color=&quot;gray&quot;, linestyle=&quot;:&quot;)
+plt.show()
+</code></pre>
+<h3>2.4 Two-dimensional distributions</h3>
+<p>For the joint distribution of two numeric variables, <code>histplot(x=, y=)</code> draws a 2-D histogram (heat cells) and <code>kdeplot(x=, y=)</code> draws contours. With many points (tens of thousands) these are clearer than a scatter plot.</p>
+<pre><code class="language-python hljs-pending">fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+sns.histplot(data=diamonds, x=&quot;carat&quot;, y=&quot;price&quot;, bins=60, log_scale=(False, True), cmap=&quot;mako&quot;, ax=axes[0])
+axes[0].set_title(&quot;2-D histogram: carat vs price&quot;)
+sns.kdeplot(data=peng, x=&quot;bill_length_mm&quot;, y=&quot;bill_depth_mm&quot;, hue=&quot;species&quot;, ax=axes[1])
+axes[1].set_title(&quot;2-D KDE: bill shapes of the three species&quot;)
+plt.show()
+</code></pre>
+<h3>2.5 The figure-level function <code>displot</code>: faceting in one call</h3>
+<p><code>displot</code> can draw all the distribution plots above (<code>kind="hist"/"kde"/"ecdf"</code>) and supports splitting into subplots with <code>col</code> / <code>row</code>.</p>
+<pre><code class="language-python hljs-pending">g = sns.displot(data=peng, x=&quot;flipper_length_mm&quot;, hue=&quot;sex&quot;, col=&quot;species&quot;,
+                kind=&quot;kde&quot;, fill=True, height=3.5, aspect=1.1)
+g.set_axis_labels(&quot;Flipper length (mm)&quot;, &quot;Density&quot;)
+g.set_titles(&quot;{col_name}&quot;)
+g.figure.suptitle(&quot;Within every species, males have longer flippers&quot;, y=1.05)
+plt.show()
+</code></pre>
+<h2 id="s3">3. Relational plots</h2>
+<h3>3.1 Scatter plots with <code>scatterplot</code></h3>
+<pre><code class="language-python hljs-pending">mpg = sns.load_dataset(&quot;mpg&quot;).dropna()
+fig, ax = plt.subplots(figsize=(9, 5.5))
+sns.scatterplot(data=mpg, x=&quot;horsepower&quot;, y=&quot;mpg&quot;, hue=&quot;origin&quot;, size=&quot;weight&quot;,
+                sizes=(20, 200), alpha=0.6, ax=ax)
+ax.set(title=&quot;More horsepower, worse mileage; Japanese cars cluster at low power and high efficiency&quot;, xlabel=&quot;Horsepower&quot;, ylabel=&quot;Fuel economy (mpg)&quot;)
+ax.legend(bbox_to_anchor=(1.02, 1), loc=&quot;upper left&quot;)
+plt.show()
+</code></pre>
+<p><strong>Back to the diamond question</strong>: once carat is controlled for, are better-cut diamonds really more expensive?</p>
+<pre><code class="language-python hljs-pending">sub = diamonds[diamonds[&quot;carat&quot;].between(0.9, 1.1)]
+fig, axes = plt.subplots(1, 2, figsize=(15, 5))
+sns.scatterplot(data=diamonds.sample(5000, random_state=0), x=&quot;carat&quot;, y=&quot;price&quot;, hue=&quot;cut&quot;,
+                alpha=0.5, s=10, ax=axes[0])
+axes[0].set(yscale=&quot;log&quot;, title=&quot;Price is driven mainly by carat&quot;)
+sns.kdeplot(data=sub, x=&quot;price&quot;, hue=&quot;cut&quot;, common_norm=False, ax=axes[1])
+axes[1].set_title(&quot;Only 0.9–1.1 carats: the better the cut, the further right the prices&quot;)
+plt.show()
+</code></pre>
+<h3>3.2 Line plots with <code>lineplot</code>: automatic aggregation + confidence interval</h3>
+<p>When one x has <strong>several y values</strong>, <code>lineplot</code> automatically draws a line through the <strong>mean</strong> with a shaded <strong>95% confidence interval</strong> (computed by bootstrap, as in Lesson 4).</p>
+<ul>
+<li><code>errorbar=("ci", 95)</code>: confidence interval (default)</li>
+<li><code>errorbar="sd"</code>: standard deviation (describes how spread out the data is)</li>
+<li><code>errorbar=None</code>: draw nothing</li>
+<li><code>estimator="median"</code>: use the median instead</li>
+</ul>
+<p><strong>Real example: airline passengers</strong>. Each year has 12 months, and <code>lineplot</code> averages each year automatically:</p>
+<pre><code class="language-python hljs-pending">flights = sns.load_dataset(&quot;flights&quot;)
+fig, axes = plt.subplots(1, 2, figsize=(15, 4.5))
+sns.lineplot(data=flights, x=&quot;year&quot;, y=&quot;passengers&quot;, ax=axes[0])
+axes[0].set_title(&quot;Average passengers per year (shading = 95% confidence interval)&quot;)
+sns.lineplot(data=flights, x=&quot;year&quot;, y=&quot;passengers&quot;, errorbar=&quot;sd&quot;, ax=axes[1])
+axes[1].set_title(&quot;Shading = ±1 standard deviation (month-to-month variation)&quot;)
+plt.show()
+</code></pre>
+<pre><code class="language-python hljs-pending">fig, ax = plt.subplots(figsize=(11, 5))
+sns.lineplot(data=flights, x=&quot;month&quot;, y=&quot;passengers&quot;, hue=&quot;year&quot;, palette=&quot;viridis&quot;, marker=&quot;o&quot;, ax=ax)
+ax.set_title(&quot;Every year peaks in July and August&quot;)
+ax.legend(ncol=2, bbox_to_anchor=(1.02, 1), loc=&quot;upper left&quot;)
+plt.show()
+</code></pre>
+<p><strong>Real example: a brain-imaging (fMRI) experiment</strong>. The <code>fmri</code> dataset records signals over time from two brain regions in 14 subjects under two kinds of events. Each time point has data from 14 people, and <code>lineplot</code> automatically computes the mean and confidence interval:</p>
+<pre><code class="language-python hljs-pending">fmri = sns.load_dataset(&quot;fmri&quot;)
+print(fmri.head())
+fig, ax = plt.subplots(figsize=(10, 5))
+sns.lineplot(data=fmri, x=&quot;timepoint&quot;, y=&quot;signal&quot;, hue=&quot;event&quot;, style=&quot;region&quot;, ax=ax)
+ax.set(title=&quot;The signal peaks about 5 s after the stimulus (stim); the parietal region responds more strongly&quot;, xlabel=&quot;Time point (s)&quot;, ylabel=&quot;Signal&quot;)
+plt.show()
+</code></pre>
+<h3>3.3 The figure-level function <code>relplot</code>: relational plots + facets</h3>
+<p><code>relplot(kind="scatter"/"line", col=, row=)</code></p>
+<pre><code class="language-python hljs-pending">health = sns.load_dataset(&quot;healthexp&quot;)
+g = sns.relplot(data=health, x=&quot;Spending_USD&quot;, y=&quot;Life_Expectancy&quot;, hue=&quot;Country&quot;,
+                kind=&quot;line&quot;, sort=False, marker=&quot;o&quot;, markersize=3, height=5, aspect=1.4)
+g.set_axis_labels(&quot;Health spending per person (US$)&quot;, &quot;Life expectancy (years)&quot;)
+g.figure.suptitle(&quot;Spending more ≠ living longer: the USA is the clear exception&quot;, y=1.02)
+plt.show()
+</code></pre>
+<pre><code class="language-python hljs-pending">g = sns.relplot(data=taxis, x=&quot;distance&quot;, y=&quot;fare&quot;, col=&quot;pickup_borough&quot;, col_wrap=2,
+                hue=&quot;payment&quot;, alpha=0.4, height=3.5, aspect=1.3)
+g.set(xlim=(0, 25), ylim=(0, 90))
+g.set_titles(&quot;Pickup borough: {col_name}&quot;)
+plt.show()
+</code></pre>
+<h2 id="s4">4. Axes-level vs figure-level functions</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Axes-level</th>
+<th>Figure-level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Examples</td>
+<td><code>histplot</code>, <code>kdeplot</code>, <code>scatterplot</code>, <code>lineplot</code></td>
+<td><code>displot</code>, <code>relplot</code>, <code>catplot</code>, <code>jointplot</code>, <code>pairplot</code></td>
+</tr>
+<tr>
+<td>Where it draws</td>
+<td>On one <code>ax</code>, which you can pass with <code>ax=</code></td>
+<td>Creates the whole figure itself</td>
+</tr>
+<tr>
+<td>Facets <code>col</code>/<code>row</code></td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Controlling size</td>
+<td><code>plt.subplots(figsize=...)</code></td>
+<td><code>height=</code>, <code>aspect=</code></td>
+</tr>
+<tr>
+<td>Titles / axis labels</td>
+<td><code>ax.set(...)</code></td>
+<td><code>g.set_axis_labels</code>, <code>g.set_titles</code>, <code>g.figure.suptitle</code></td>
+</tr>
+<tr>
+<td>Returns</td>
+<td><code>Axes</code></td>
+<td>A <code>FacetGrid</code> or similar object (<code>g.axes</code> is the array of subplots)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rule of thumb</strong>: to combine with other charts → axes-level; to split into subplots by category → figure-level.</p>
+<hr />
+<h2 id="s5">🧪 In-class exercises</h2>
+<h3>Exercise 1: Comparing distributions</h3>
+<p>Using <code>tips = sns.load_dataset("tips")</code>:</p>
+<ol>
+<li>Draw a histogram of <code>total_bill</code> coloured by <code>time</code> (Lunch / Dinner), with <code>stat="density"</code>, <code>common_norm=False</code> and a KDE curve;</li>
+<li>Draw an ECDF of <code>tip</code> coloured by <code>day</code>;</li>
+<li>Put the two charts side by side, each with a title. What is your conclusion?</li>
+</ol>
+<pre><code class="language-python hljs-pending">tips = sns.load_dataset(&quot;tips&quot;)
+# TODO: write your code here
+...
+</code></pre>
+<h3>Exercise 2: Faceting with <code>displot</code></h3>
+<p>Using <code>diamonds</code>, draw a <code>displot</code>: x is <code>price</code> (log scale), <code>kind="hist"</code>, split into 7 subplots by <code>color</code> (diamond colour grades D–J) (<code>col="color", col_wrap=4</code>), each 2.5 high. Write your finding as the overall title (hint: D is the best colour).</p>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Exercise 3: Relational plots</h3>
+<p>Using <code>mpg</code>:</p>
+<ol>
+<li>Draw a <code>lineplot</code>: x is <code>model_year</code>, y is <code>mpg</code>, coloured by <code>origin</code>, showing the 95% confidence interval. Make the title a conclusion;</li>
+<li>Draw a <code>relplot</code>: x is <code>weight</code>, y is <code>acceleration</code>, coloured by <code>cylinders</code>, with one column per <code>origin</code>.</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<hr />
+<h2 id="s6">📝 Homework</h2>
+<h3>Homework 1: Analyzing diamond prices (50 points)</h3>
+<p>You're a data analyst at an online jeweller, and your boss asks: "What determines the price of a diamond?" Answer with Seaborn (at least 4 charts):</p>
+<ol>
+<li>The overall distribution of price (choose a suitable scale and chart type);</li>
+<li>The relationship between carat and price (too many points: consider a 2-D histogram, or sampling + transparency);</li>
+<li>After controlling for carat (e.g. only 0.95–1.05 carats), how do <code>cut</code>, <code>color</code> and <code>clarity</code> each affect price? (KDE or ECDF, <code>common_norm=False</code>)</li>
+<li>Use <code>relplot</code> facets to show the carat vs price relationship for each <code>clarity</code>;</li>
+<li>Write a conclusion of about 100 words for your boss (no jargon).</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<h3>Homework 2: World development trends (50 points)</h3>
+<p>Using the OWID CO2 data (used in Lesson 14 homework) or your own data:</p>
+<ol>
+<li>Pick 6–8 countries and use <code>relplot(kind="line")</code> to draw the path over time of GDP per person (<code>gdp / population</code>) against emissions per person (<code>sort=False</code>, like the health spending chart above);</li>
+<li>Use <code>displot</code> to draw the distribution of emissions per person across countries in 2022 (log scale), marking where China, the USA, Canada and India sit (<code>ax.axvline</code> + text);</li>
+<li>Both charts need conclusion-style titles. Do you see an "environmental Kuznets curve" (rise, then fall)?</li>
+</ol>
+<pre><code class="language-python hljs-pending"># TODO: write your code here
+...
+</code></pre>
+<hr />
+<h2 id="s7">Lesson summary</h2>
+<ul>
+<li>Seaborn = DataFrame + column mappings (<code>x</code>, <code>y</code>, <code>hue</code>, <code>size</code>, <code>style</code>), with the statistics computed automatically.</li>
+<li>Distributions: <code>histplot</code> (<code>stat</code>, <code>multiple</code>, <code>common_norm</code>, <code>log_scale</code>), <code>kdeplot</code> (<code>bw_adjust</code>, <code>fill</code>), <code>ecdfplot</code> (no tuning needed), 2-D <code>histplot</code> / <code>kdeplot</code>.</li>
+<li>Relationships: <code>scatterplot</code>; <code>lineplot</code> aggregates automatically and draws confidence intervals (<code>errorbar=</code>).</li>
+<li>The figure-level <code>displot</code> / <code>relplot</code> support <code>col</code> and <code>row</code> facets, sized with <code>height</code> and <code>aspect</code>.</li>
+<li>Before comparing, ask "is there a confounder?" (diamond cut vs carat).</li>
+</ul>
+<p><strong>Next lesson</strong>: Seaborn II — charts for categorical data (bar, count, box, violin), joint plots, pair plots, heat maps, and customizing themes and colours.</p></div>
+
+  <h2 class="sec">Quiz</h2>
+  <div id="quiz" class="md"><ol>
+<li>(S) To color by species, the argument is: A. <code>color=</code> &nbsp; B. <code>hue=</code> &nbsp; C. <code>style=</code> &nbsp; D. <code>col=</code></li>
+<li>(S) To compare distribution shapes of two groups of very different sizes, <code>histplot</code> should set: A. <code>multiple="stack"</code> &nbsp; B. <code>common_norm=False</code> &nbsp; C. <code>kde=False</code> &nbsp; D. <code>bins=5</code></li>
+<li>(T/F) When <code>lineplot</code> sees several y values for the same x, it draws the mean and a 95% confidence interval.</li>
+<li>(S) The function that supports faceting with <code>col=</code> is: A. <code>histplot</code> &nbsp; B. <code>scatterplot</code> &nbsp; C. <code>relplot</code> &nbsp; D. <code>kdeplot</code></li>
+<li>(C) Why are "Ideal-cut diamonds cheaper" on average? How should you compare them properly?</li>
+<li>(C) What advantages does an ECDF plot have over a histogram?</li>
+</ol>
+<details><summary>Show answers</summary><p>1-B; 2-B; 3-T; 4-C (also displot and catplot); 5-Ideal-cut diamonds tend to have smaller carats, and carat drives price; control for carat (e.g. compare only 0.9–1.1 carat stones) or use a model that accounts for several factors at once; 6-No bin count or bandwidth to choose, so no subjectivity from tuning, and comparing several groups is clear.</p></details></div>
+  <div class="page-foot">
+    <button id="complete-btn" class="complete-btn" type="button">Mark lesson complete</button>
+    <div class="foot-nav"><a href="L15_matplotlib_charts_layout.html">&larr; Lesson 15</a><a href="L17_seaborn_categorical_advanced.html">Lesson 17 &rarr;</a></div>
+  </div>
+</article>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>
